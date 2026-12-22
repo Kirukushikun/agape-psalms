@@ -26,7 +26,7 @@ class SettingsPeopleTest extends TestCase
         $this->get('/settings')->assertOk()->assertSee('Tester')->assertSee('Text size')->assertSee('People')->assertSee('Sign out of this phone');
         Livewire::test(Settings::class)->call('signOut')->assertRedirect(route('sign-in'));
         $this->assertGuest();
-        $this->get('/')->assertRedirect('/sign-in');
+        $this->get('/')->assertRedirect('/welcome');
     }
 
     public function test_members_do_not_see_the_people_link(): void

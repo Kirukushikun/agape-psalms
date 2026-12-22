@@ -23,9 +23,9 @@ class AuthScreensTest extends TestCase
         return User::factory()->create(['name' => $name, 'instrument' => 'Keys'] + $with);
     }
 
-    public function test_guests_are_sent_to_sign_in_and_signed_in_people_to_the_library(): void
+    public function test_guests_see_the_home_page_or_sign_in_and_signed_in_people_the_library(): void
     {
-        $this->get('/')->assertRedirect('/sign-in');
+        $this->get('/')->assertRedirect('/welcome');
         $this->get('/people')->assertRedirect('/sign-in');
 
         $this->signIn();

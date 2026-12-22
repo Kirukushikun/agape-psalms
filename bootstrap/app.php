@@ -13,7 +13,8 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        $middleware->redirectGuestsTo('/sign-in');
+        // A guest at the front door sees the home page; a guest following any other link is asked to sign in.
+        $middleware->redirectGuestsTo(fn (Request $request) => $request->is('/') ? '/welcome' : '/sign-in');
         $middleware->redirectUsersTo('/');
     })
     ->withExceptions(function (Exceptions $exceptions): void {

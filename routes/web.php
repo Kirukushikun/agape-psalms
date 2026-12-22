@@ -21,6 +21,9 @@ use Illuminate\Support\Facades\Route;
 | The mockup's screen switcher and demo PIN are mockup-only and are not ported.
 */
 
+// The public home page: what the app does, with the install button. Guests opening / land here.
+Route::view('/welcome', 'welcome')->name('welcome');
+
 // 00 / 00b: sign in and invite (no tab bar). Signed-in people are sent to the library.
 Route::get('/sign-in', SignIn::class)->middleware('guest')->name('sign-in');
 Route::get('/invite/{token}', AcceptInvite::class)->name('invite');
