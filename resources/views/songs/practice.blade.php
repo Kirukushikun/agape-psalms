@@ -14,14 +14,14 @@
             </div>
 
             <div class="met" id="met" aria-hidden="true">
-                <div class="mh"><span><x-ui.icon name="metro" /><b id="metBpm">{{ $song->tempo_bpm ?? '–' }}</b> BPM · {{ $song->time_signature ?? '4/4' }}</span><span id="metMode">Free</span></div>
+                <div class="mh"><span><x-ui.icon name="metro" /><b id="metBpm">{{ $song?->tempo_bpm ?? '–' }}</b> BPM · {{ $song?->time_signature ?? '4/4' }}</span><span id="metMode">Free</span></div>
                 <div class="mb" id="metBars"><i></i><i></i><i></i><i></i></div>
             </div>
 
             <div class="ks">
                 <div class="stp">
                     <button type="button" id="kDown" aria-label="Key down"><x-ui.icon name="minus" /></button>
-                    <div class="v"><small>Key</small><b id="pKey">{{ $song->key }}</b></div>
+                    <div class="v"><small>Key</small><b id="pKey">{{ $song?->key ?? "G" }}</b></div>
                     <button type="button" id="kUp" aria-label="Key up"><x-ui.icon name="plus" /></button>
                 </div>
                 <div class="stp">

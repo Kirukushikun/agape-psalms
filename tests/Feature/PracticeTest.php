@@ -84,6 +84,15 @@ class PracticeTest extends TestCase
         $this->get("/tracks/{$this->track->id}/practice")->assertSee('id="lyEdit"', false);
     }
 
+    public function test_a_track_with_no_song_still_opens_practice(): void
+    {
+        $track = SongRequest::create(['title' => 'Alone', 'requested_by' => auth()->id(), 'source' => 'upload', 'status' => 'ready']);
+        foreach (Stem::cases() as $s) {
+            Track::create(['song_request_id' => $track->id, 'stem' => $s, 'path' => 'x', 'size' => 1]);
+        }
+        $this->get("/tracks/{$track->id}/practice")->assertOk()->assertSee('Alone')->assertDontSee('>Chart<', false);
+    }
+
     public function test_the_song_menu_links_to_requesting_tracks(): void
     {
         $this->get('/songs/amazing-grace')->assertSee(route('tracks.new', ['title' => $this->song->title]), false);
