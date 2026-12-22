@@ -10,20 +10,10 @@ const RATE = 44100, MAX_MINUTES = 10;
 const api = (path, o = {}) => fetch(path, { credentials: 'same-origin', ...o, headers: { Accept: 'application/json', 'X-XSRF-TOKEN': xsrf(), ...(o.headers || {}) } });
 
 export async function initSplitter() {
-  let gpu = false;
-  try { gpu = !!(navigator.gpu && await navigator.gpu.requestAdapter()); } catch { /* none */ }
+  // Always runs on the processor (WebAssembly), never the graphics card.
   const isolated = self.crossOriginIsolated, cores = navigator.hardwareConcurrency || 4, threads = isolated ? Math.min(cores, 8) : 1;
-  $('#spGpu').textContent = gpu ? 'Graphics card ready' : 'No graphics card access';
-  $('#spGpu').classList.toggle('off', !gpu);
   $('#spCores').textContent = isolated ? `${cores} processor cores` : '1 processor core usable';
   if (!window.isSecureContext) $('#spWarn').hidden = false;
-
-  const KEY = 'agape-splitter-engine';
-  let engine = gpu && localStorage.getItem(KEY) !== 'wasm' ? 'webgpu' : 'wasm';
-  const engBtns = [...document.querySelectorAll('[data-engine]')];
-  const showEngine = () => engBtns.forEach((b) => b.setAttribute('aria-pressed', b.dataset.engine === engine));
-  engBtns.forEach((b) => { b.disabled = b.dataset.engine === 'webgpu' && !gpu; b.onclick = () => { engine = b.dataset.engine; localStorage.setItem(KEY, engine); showEngine(); }; });
-  showEngine();
 
   let on = false, ctl = null, worker = null, job = null, pct = 0;
   const show = (title, text, p) => {
@@ -88,7 +78,7 @@ export async function initSplitter() {
         else { signal.removeEventListener('abort', stop); Promise.all(sent).then(ok, no); }
       };
       const left = audio.left.slice(), right = audio.right.slice();
-      worker.postMessage({ left, right, engine, threads }, [left.buffer, right.buffer]);
+      worker.postMessage({ left, right, engine: 'wasm', threads }, [left.buffer, right.buffer]);
     });
   }
 
@@ -106,8 +96,8 @@ export async function initSplitter() {
       addDone(j.title);
     } catch (e) {
       if (ctl.signal.aborted) { await api(`${j.base}/release`, { method: 'POST' }).catch(() => {}); show(j.title, 'Stopped. The song is back in line.', 0); return; }
-      const splitting = /session|run|webgpu|model|wasm/i.test(e.message || '');
-      const reason = splitting ? `Splitting failed: ${e.message}` + (engine === 'webgpu' ? ' Try running on the processor.' : '') : (e.message || String(e));
+      const splitting = /session|run|model|wasm/i.test(e.message || '');
+      const reason = splitting ? `Splitting failed: ${e.message}` : (e.message || String(e));
       await api(`${j.base}/fail`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ reason }) }).catch(() => {});
       show(j.title, reason, 0); $('#spErr').textContent = reason;
     } finally { clearInterval(beat); job = null; }
