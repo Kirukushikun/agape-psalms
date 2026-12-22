@@ -3,7 +3,7 @@
 @endphp
 <div>
     <div class="lt">
-        <div><div class="eyebrow">Shared with the team</div><h1>Setlists</h1></div>
+        <div><div class="eyebrow"><span class="wm" role="img" aria-label="Agape Psalms" style="height:12px;opacity:.85"></span></div><h1>Setlists</h1></div>
         @can('edit-setlists')
             <button type="button" class="ib acc" aria-label="New setlist" wire:click="startNew"><x-ui.icon name="plus" /></button>
         @endcan
