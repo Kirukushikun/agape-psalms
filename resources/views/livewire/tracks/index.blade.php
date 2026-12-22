@@ -92,7 +92,6 @@
             <div class="seg" role="tablist">
                 <button type="button" role="tab" @class(['on' => $source === 'upload']) wire:click="setSource('upload')">Upload file</button>
                 <button type="button" role="tab" @class(['on' => $source === 'link']) wire:click="setSource('link')">YouTube link</button>
-                @if ($canSplit)<button type="button" role="tab" @class(['on' => $source === 'stems']) wire:click="setSource('stems')">I have stems</button>@endif
             </div>
             @if ($source === 'upload')
                 <label class="drop" style="width:100%;cursor:pointer">
@@ -102,15 +101,6 @@
                     <input type="file" accept="audio/*" hidden wire:model="audio">
                 </label>
                 @error('audio')<div class="errmsg">{{ $message }}</div>@enderror
-            @elseif ($source === 'stems')
-                <p style="margin:10px 0 6px;font-size:12.5px;color:var(--t3);line-height:1.45">Already split, for example by Moises? Add the files here. The song is ready when all six are in.</p>
-                @foreach ($stems as $st)
-                    <label class="field" style="cursor:pointer;margin-top:8px;display:flex;align-items:center;gap:8px"><x-ui.icon :name="$st->icon()" /><span style="flex:1">{{ $st->label() }}</span>
-                        <span style="color:var(--t3);font-size:12.5px">{{ isset($stemFiles[$st->value]) && $stemFiles[$st->value] ? $stemFiles[$st->value]->getClientOriginalName() : 'Choose file' }}</span>
-                        <input type="file" accept="audio/*" hidden wire:model="stemFiles.{{ $st->value }}"></label>
-                @endforeach
-                @error('stemFiles')<div class="errmsg">{{ $message }}</div>@enderror
-                @error('stemFiles.*')<div class="errmsg">{{ $message }}</div>@enderror
             @else
                 <div @class(['field', 'bad' => $errors->has('link')]) style="margin-top:12px"><input wire:model="link" type="url" placeholder="https://youtube.com/watch?v=…" aria-label="YouTube link" autocomplete="off"></div>
                 @error('link')<div class="errmsg">{{ $message }}</div>@enderror
@@ -126,7 +116,7 @@
 
             <div class="foot">
                 <p>The church PC does the splitting. You can close the app.</p>
-                <button type="button" class="big" wire:click="addToQueue" wire:loading.attr="disabled" wire:target="addToQueue,audio,stemFiles">{{ $source === 'stems' ? 'Add stems' : 'Add to queue' }}</button>
+                <button type="button" class="big" wire:click="addToQueue" wire:loading.attr="disabled" wire:target="addToQueue,audio">Add to queue</button>
             </div>
         </div>
     </x-ui.sheet>

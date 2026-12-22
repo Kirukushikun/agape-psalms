@@ -128,13 +128,10 @@ class TracksTest extends TestCase
         $this->assertSame(6, $song->tracks()->count());
     }
 
-    public function test_the_stems_sheet_is_for_editors(): void
+    public function test_the_new_split_sheet_has_no_stems_tab(): void
     {
-        $this->signIn(Role::Member);
-        Livewire::test(Index::class)->assertDontSee('I have stems')->call('setSource', 'stems')->set('title', 'X')
-            ->call('addToQueue')->assertForbidden();
         $this->signIn(Role::Editor);
-        Livewire::test(Index::class)->assertSee('I have stems');
+        Livewire::test(Index::class)->assertDontSee('I have stems');
     }
 
     public function test_stems_are_served_to_signed_in_people_only_with_range(): void
