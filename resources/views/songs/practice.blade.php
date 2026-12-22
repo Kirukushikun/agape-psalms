@@ -57,9 +57,11 @@
         <div class="pedit" id="pEdit">
             <div class="scroll edScroll"><div class="edl edList"></div></div>
             <div class="pseg"><div class="seg" id="pEdMode"><button type="button" class="on" data-mode="chords">Chords &amp; sections</button><button type="button" data-mode="timing">Line timing</button></div></div>
-            <div class="pep glass" style="padding-right:14px">
+            <div class="pep glass">
                 <button type="button" class="pp2" id="pepPlay" aria-label="Play"><x-ui.icon name="play" /></button>
-                <div class="mid"><input class="rng" id="pepSeek" type="range" min="0" max="600" step="0.1" value="0" style="--c:#fff" aria-label="Position"><div class="tt2"><span id="pepT">0:30.0</span><span id="pepD">0:00</span></div></div>
+                <span class="tm" id="pepT">0:00.0</span>
+                <input class="rng" id="pepSeek" type="range" min="0" max="600" step="0.1" value="0" style="--c:#fff" aria-label="Position">
+                <span class="tm" id="pepD">0:00</span>
             </div>
             <div class="chrome glass">
                 <div class="nav">

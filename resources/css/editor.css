@@ -74,10 +74,8 @@
 #pEdit.mode-timing .eln{cursor:pointer;border-radius:8px}
 #pEdit.mode-timing .eln:active{background:rgba(201,243,106,.08)}
 .pseg{position:absolute;left:0;right:0;top:106px;z-index:39;padding:10px 20px 8px;background:linear-gradient(var(--bg) 70%,transparent)}
-#pEdit .edScroll{padding-top:168px;padding-bottom:360px}
-#pEdit.mode-timing .edScroll{padding-top:236px;padding-bottom:60px}
-#pEdit .pep{display:none}
-#pEdit.mode-timing .pep{display:flex}
+#pEdit .edScroll{padding-top:176px;padding-bottom:360px}
+#pEdit.mode-timing .edScroll{padding-top:176px;padding-bottom:60px}
 #pEdit.mode-timing .sheet,#pEdit.mode-timing .edToast{display:none}
 #pEdit.mode-timing .emk{cursor:default}
 #pEdit.mode-timing .emk .gp{display:none}
@@ -88,12 +86,12 @@
 #pEdit.mode-timing .eln{padding-top:4px;line-height:1.45;margin-bottom:0}
 #pEdit.mode-timing .eln .c{padding-right:0 !important}
 #pEdit.mode-timing .etm{margin:14px 0 2px}
-.pep{position:absolute;left:10px;right:10px;top:166px;z-index:39;height:62px;border-radius:20px;border:1px solid var(--line2);display:flex;align-items:center;gap:10px;padding:0 8px;box-shadow:0 12px 30px rgba(0,0,0,.5)}
-.pep .pp2{width:44px;height:44px;border-radius:50%;flex:none;display:grid;place-items:center;background:var(--t1);color:var(--bg)}
-.pep .pp2 svg{width:20px;height:20px}
-.pep .mid{flex:1;min-width:0}
-.pep .mid .rng{width:100%;display:block}
-.pep .tt2{display:flex;justify-content:space-between;font-size:11px;color:var(--t3);font-variant-numeric:tabular-nums;margin-top:3px}
+.pep{position:absolute;left:10px;right:10px;top:166px;z-index:39;height:46px;border-radius:16px;border:1px solid var(--line2);display:flex;align-items:center;gap:8px;padding:0 12px 0 7px;box-shadow:0 10px 24px rgba(0,0,0,.45)}
+.pep .pp2{width:32px;height:32px;border-radius:50%;flex:none;display:grid;place-items:center;background:var(--t1);color:var(--bg)}
+.pep .pp2 svg{width:15px;height:15px}
+.pep .rng{flex:1;min-width:0;display:block}
+.pep .tm{flex:none;font-size:11px;color:var(--t3);font-variant-numeric:tabular-nums;min-width:38px}
+.pep .tm:last-child{text-align:right}
 .pedit.open{display:block}
 .cb{touch-action:none;user-select:none;-webkit-user-select:none}
 .cb.drag{opacity:.35}
