@@ -34,9 +34,16 @@
 .ss.sortable-chosen,.ss[data-sorting]{background:var(--s2)}
 .sw{cursor:pointer}
 
-/* Add songs sheet: tick several, grouped by letter, scrolls without a visible bar */
-.lead.pick{max-height:46vh;overflow-y:auto;scrollbar-width:none;-ms-overflow-style:none;overscroll-behavior:contain}
-.lead.pick::-webkit-scrollbar{display:none}
-.pk-lh{position:sticky;top:0;z-index:2;padding:8px 14px 4px;font-size:12.5px;font-weight:700;letter-spacing:.06em;color:var(--acc);background:rgba(20,20,24,.92);backdrop-filter:blur(10px)}
-.lead.pick .tick{width:24px;height:24px;flex:none;border-radius:50%;border:1.5px solid var(--line2);display:grid;place-items:center;color:transparent}
-.lead.pick button.on .tick{background:var(--acc);border-color:var(--acc);color:var(--accInk)}
+/* Add songs sheet: a plain list like the Library, no card around it */
+.pick{max-height:46vh;overflow-y:auto;scrollbar-width:none;-ms-overflow-style:none;overscroll-behavior:contain;margin-top:6px}
+.pick::-webkit-scrollbar{display:none}
+.pk-lh{position:sticky;top:0;z-index:2;padding:12px 0 6px;font-size:13px;font-weight:700;letter-spacing:.06em;color:var(--acc);background:rgba(23,23,27,.92);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.pick button{width:100%;display:flex;align-items:center;gap:14px;height:64px;padding:0;text-align:left;color:inherit;background:none;border:0;cursor:pointer}
+.pick .art{width:44px;height:44px;border-radius:12px;font-size:13px}
+.pick .m{flex:1;min-width:0;align-self:stretch;display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--line)}
+.pick button:has(+ .pk-lh) .m,.pick button:last-child .m{border-bottom:0}
+.pick .tx{flex:1;min-width:0}
+.pick b{display:block;font-size:16px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pick .tx span{display:block;font-size:14px;color:var(--t2)}
+.pick .tick{width:24px;height:24px;flex:none;border-radius:50%;border:1.5px solid var(--line2);display:grid;place-items:center;color:transparent}
+.pick button.on .tick{background:var(--acc);border-color:var(--acc);color:var(--accInk)}
