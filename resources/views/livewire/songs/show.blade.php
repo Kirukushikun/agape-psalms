@@ -1,6 +1,8 @@
 <div x-data="{
         size: 1, scrolling: false, raf: null,
         sizes: ['16px', '19px', '22px'],
+        // wire:navigate swaps the page out: stop autoscroll so it doesn't carry on scrolling the next page
+        destroy() { this.scrolling = false; cancelAnimationFrame(this.raf) },
         toggleScroll() {
             this.scrolling = !this.scrolling;
             // while scrolling, the line at reading height (a third down the screen) gets the lime marker
@@ -17,7 +19,7 @@
 
     <div class="chrome glass">
         <div class="nav">
-            <a href="{{ route('library') }}" class="ib sm" aria-label="Back"><x-ui.icon name="chl" /></a>
+            <a href="{{ route('library') }}" wire:navigate class="ib sm" aria-label="Back"><x-ui.icon name="chl" /></a>
             <div class="tt"></div>
             @can('lead-live')
                 <form method="post" action="{{ route('live.start') }}" style="display:contents">@csrf<input type="hidden" name="song" value="{{ $slug }}"><button type="submit" class="golive"><span class="dot"></span>Go live</button></form>
