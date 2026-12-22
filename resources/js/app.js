@@ -23,3 +23,4 @@ document.addEventListener('click', (e) => {
 // The chord editor is shared by the chart editor and the practice lyric editor; pages call window.ChordEditor.
 import * as ChordEditor from './chord-editor';
 window.ChordEditor = ChordEditor;
+import './setlist-swipe';

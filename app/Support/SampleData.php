@@ -112,4 +112,39 @@ class SampleData
             ['Mark', 'F', 'Used 2 Nov', '#86EFAC', '#15803D'],
         ];
     }
+
+    /**
+     * Charts for the four setlist songs, each written in its own key. A song with no entry here
+     * falls back to Amazing Grace's chart (see chartFor).
+     *
+     * @return array<string, array{key:string, sections:list<array{0:string, 1:list<string>}>}>
+     */
+    public static function charts(): array
+    {
+        $grace = self::chart();
+
+        return [
+            'Come Thou Fount' => ['key' => 'D', 'sections' => [['Verse 1', ['[D]Come, Thou Fount of [G]every [D]blessing,', '[D]Tune my heart to [A]sing Thy [D]grace;', '[D]Streams of mercy, [G]never [D]ceasing,', '[D]Call for songs of [A]loudest [D]praise.']]]],
+            'Holy, Holy, Holy' => ['key' => 'D', 'sections' => [['Verse 1', ['[D]Holy, holy, [Bm]holy! [G]Lord God Al[D]mighty!', '[D]Early in the [Bm]morning [G]our song shall [A]rise to Thee;', '[D]Holy, holy, [Bm]holy, [G]merciful and [D]mighty!', '[G]God in three [D]Persons, [G]blessed [A]Trini[D]ty!']]]],
+            'Amazing Grace' => ['key' => 'G', 'sections' => $grace],
+            'It Is Well' => ['key' => 'C', 'sections' => [
+                ['Verse 1', ['[C]When peace like a [F]river at[C]tendeth my way,', 'When [Am]sorrows like [D7]sea billows [G]roll;', 'What[C]ever my [F]lot, Thou hast [C]taught me to say,', 'It is [F]well, it is [G7]well with my [C]soul.']],
+                ['Refrain', ['[C]It is well [G7]with my soul,', 'It is [G7]well, it is [C]well with my soul.']],
+            ]],
+        ];
+    }
+
+    /**
+     * The chart for a song slug, and the key it is written in. Songs without their own sample
+     * chart show Amazing Grace's words (written in G) under their own title.
+     *
+     * @return array{written:string, sections:list<array{0:string, 1:list<string>}>}
+     */
+    public static function chartFor(string $slug): array
+    {
+        $song = self::song($slug);
+        $own = $song ? (self::charts()[$song['title']] ?? null) : null;
+
+        return $own ? ['written' => $own['key'], 'sections' => $own['sections']] : ['written' => 'G', 'sections' => self::chart()];
+    }
 }

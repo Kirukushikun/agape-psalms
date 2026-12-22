@@ -5,6 +5,7 @@
 @import './chart.css';
 @import './editor.css';
 @import './setlists.css';
+@import './slsong.css';
 
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../../storage/framework/views/*.php';

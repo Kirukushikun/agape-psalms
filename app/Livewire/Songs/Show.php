@@ -14,8 +14,6 @@ use Livewire\Component;
 #[Layout('components.layouts.app', ['title' => 'Song chart', 'tabs' => false])]
 class Show extends Component
 {
-    public const WRITTEN_IN = 'G';
-
     public string $slug = '';
 
     /** The key it sounds in. */
@@ -81,13 +79,14 @@ class Show extends Component
     /** The chart as ChordPro lines, with chords moved to the chosen key and capo. */
     public function sections(): array
     {
-        $steps = Chords::steps(self::WRITTEN_IN, $this->key) - $this->capo;
+        $chart = SampleData::chartFor($this->slug);
+        $steps = Chords::steps($chart['written'], $this->key) - $this->capo;
         $flats = Chords::prefersFlats(Chords::shiftKey($this->key, -$this->capo));
 
         return array_map(fn ($s) => [
             $s[0],
             array_map(fn ($l) => Chords::parse(Chords::transposeLine($l, $steps, $flats)), $s[1]),
-        ], SampleData::chart());
+        ], $chart['sections']);
     }
 
     public function render()

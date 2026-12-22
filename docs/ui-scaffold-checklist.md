@@ -79,11 +79,14 @@ Branch: `design/ui-v2-mockup` holds the mockup. Start the scaffold on its own br
 - *(actual: New setlist, the card's ⋯ and Add a song only show the "nothing saved" toast. The switch is component state only; real offline storage is Phase 4.)*
 
 ## Step 7 — Setlist song and transitions (04b)
-- [ ] Normal chart with the usual top actions.
-- [ ] Segmented progress line (current song green); swipe left = next, right = previous; "Next · song" pill; peeks of the neighbours.
-- [ ] "+ ADD TRANSITION" header and its sheet: From (chord picker, last chord by default), Into (section of the next song), suggestions (Direct, Dominant, ii–V, Sus lift), custom chords.
-- [ ] Saved state: `TRANSITION ✎`, chords `D - D7 - G`, "into X · Section".
-- [ ] Re-resolution when the order changes (sample data only), with the "section missing" fallback and "written for X" warnings.
+- [x] Normal chart with the usual top actions (back, Go live, Aa, auto-scroll, edit, ⋯, Key/Capo dock, Practice). Aa, auto-scroll, ⋯ and the dock steppers toast "comes later" here; they work on the song chart (Step 4).
+- [x] Segmented progress line (current song lime), swipe left = next and right = previous with the slide animation and the neighbour "peek", "Next · song" pill, rubber-band at both ends, the URL follows (`/setlists/1/3`).
+- [x] "+ ADD TRANSITION" header opens the sheet: From (chord picker with the last chord marked "last"), Into (a section of the next song, with its first chord), the four suggestions (Direct, Dominant, ii–V, Sus lift) with a live preview of each, and "Your own" chords.
+- [x] Saved state: `TRANSITION ✎`, `D - D7 - G`, "into X · Section". Edit pencil reopens the sheet; the trash button removes it.
+- [x] **Re-resolution:** what is saved is the From chord, the section name and the style. Reorder the setlist and the chords are worked out again for whatever song is now next; a missing section falls back to the first with a warning; custom chords get "Written for X in Y. Check it still fits." (Verified in a browser run after dragging songs on the Setlists screen.)
+- `App\Services\TransitionResolver` is real, unit-tested code (10 tests) that survives into the real build. `App\Livewire\Setlists\Show`, `resources/js/setlist-swipe.js` (Alpine), `resources/css/slsong.css`. Saved transitions live in the session, keyed by slot, as a stand-in for the `setlist_transitions` table.
+- Also added: a real chart for each of the four setlist songs, each written in its own key (`SampleData::charts()`), used by the song chart and the editor too; the shared `x-chart` component; `SampleSetlist::withCharts()`.
+- *(actual: the mockup's key and capo steppers did nothing on this screen either. Transition chords stay fixed to the song's own key; whether they should follow each person's key and capo is still an open question in PLAN.md. Setlists 2 and 3 reuse the four sample songs.)*
 
 ## Step 8 — Tracks and new split (05, 06)
 - [ ] Track list with status (Pending, Splitting, Ready, Failed with reason and retry).
@@ -136,4 +139,5 @@ Branch: `design/ui-v2-mockup` holds the mockup. Start the scaffold on its own br
 | 4 | Done, committed | 42 tests; Chrome run: text size cycles, key up gives Ab, leader Joy gives Bb and closes the sheets, auto-scroll moves the page. Dock made more opaque so chart text does not show through. |
 | 5 | Done, committed | 43 tests; Chrome run through the editor: 12 lines and 3 markers load, tap Am gives `G - Am`, drag D onto a letter shows the slice and lands, Chorus/Verse/Intro drag in, verses renumber to 4, double-tap removes, chord line `G C D`, Save toast. No console errors. |
 | 6 | Done, committed | 48 tests; Chrome run: the handle drag moved a song, the order survived a reload, the switch and Past tab work, no console errors. |
-| 7–Final | Not started | |
+| 7 | Done, committed | 70 tests (12 new feature tests, 10 unit); Chrome run: swipe left/right/edge, pill, sheet open and close, saved `D - Am - D - G`, reorder re-resolves to `D - Em - A - D`. No console errors. |
+| 8–Final | Not started | |

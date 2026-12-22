@@ -1,0 +1,75 @@
+/* Setlist song and transitions (Step 7), from the v2 mockup. */
+/* setlist: transition into the next song */
+.addtr{display:block;width:100%;text-align:left;padding-top:30px}
+.addtr .sec-h{color:var(--t3);opacity:.7;margin:0}
+.addtr .sec-h svg{width:14px;height:14px;margin-right:-4px}
+.addtr:hover .sec-h{opacity:1}
+.addtr .sec-h::after{background:repeating-linear-gradient(90deg,rgba(255,255,255,.16) 0 6px,transparent 6px 11px)}
+.trsec .sec-h .pen{order:2;width:30px;height:30px;margin:-8px -6px -8px 0;border-radius:10px;display:grid;place-items:center;color:var(--t2)}
+.trsec .sec-h .pen svg{width:16px;height:16px}
+.trsec .sec-h .pen:hover{background:var(--s2);color:var(--t1)}
+.trline{font-size:19px;font-weight:800;color:var(--acc);letter-spacing:.01em}
+.trline i{font-style:normal;color:var(--t3);font-weight:600;margin:0 7px}
+.trto{margin-top:6px;font-size:13px;color:var(--t3)}
+.trto b{color:var(--t2);font-weight:600}
+.tft{display:flex;align-items:stretch;gap:8px;margin-top:16px}
+.tft button{flex:1;border-radius:16px;background:var(--s2);border:1px solid var(--line);padding:10px 12px;text-align:left}
+.tft button.on{border-color:rgba(201,243,106,.55);box-shadow:0 0 0 3px rgba(201,243,106,.12)}
+.tft small{display:block;font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--t3)}
+.tft b{display:block;font-size:24px;font-weight:800;color:var(--acc);margin:2px 0 1px}
+.tft span{font-size:12px;color:var(--t3)}
+.tft .ar{align-self:center;width:18px;height:18px;color:var(--t3);flex:none}
+.tpick{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.tpick button{min-width:44px;height:36px;padding:0 10px;border-radius:11px;background:var(--s2);font-weight:750;font-size:14px;color:var(--t1)}
+.tpick button.on{background:var(--acc);color:var(--accInk)}
+.tlab{margin:16px 0 8px;font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--t3)}
+.tsecs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
+.tsecs button{flex:none;height:32px;padding:0 12px;border-radius:999px;background:var(--s2);color:var(--t2);font-size:13px;font-weight:650}
+.tsecs button.on{background:var(--t1);color:var(--bg)}
+.tsug{border-radius:18px;background:var(--s1);border:1px solid var(--line);overflow:hidden}
+.tsug button{width:100%;display:flex;align-items:center;gap:12px;padding:11px 14px;border-bottom:1px solid var(--line);text-align:left}
+.tsug button:last-child{border-bottom:0}
+.tsug .rd{width:20px;height:20px;border-radius:50%;border:2px solid var(--t3);flex:none;display:grid;place-items:center}
+.tsug button.on .rd{border-color:var(--acc)}
+.tsug button.on .rd::after{content:"";width:10px;height:10px;border-radius:50%;background:var(--acc)}
+.tsug .tx{flex:1;min-width:0}
+.tsug .tx b{display:block;font-size:14.5px;font-weight:650}
+.tsug .tx span{display:block;font-size:12px;color:var(--t3);margin-top:1px}
+.tsug .tcp{font-size:14px;font-weight:800;color:var(--acc);white-space:nowrap}
+.tsug .tcp i{font-style:normal;color:var(--t3);font-weight:600;margin:0 3px}
+.tsug input{width:100%;margin-top:6px;height:38px;border-radius:11px;background:var(--s2);border:1px solid var(--line2);color:var(--t1);font:700 14px/1 inherit;padding:0 10px;outline:none}
+.tsug input:focus{border-color:rgba(201,243,106,.5)}
+.tinto{flex:1;border-radius:16px;background:rgba(201,243,106,.07);border:1px dashed rgba(201,243,106,.3);padding:10px 12px}
+.tinto small{display:block;font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--t3)}
+.tinto b{display:block;font-size:24px;font-weight:800;color:var(--acc);margin:2px 0 1px}
+.tinto span{font-size:12px;color:var(--t3)}
+.tsecs button em,.tpick button em{font-style:normal;font-weight:800;color:var(--acc);margin-left:4px}
+.tsecs button.on em{color:#4a6a10}
+.tpick button em{font-size:10px;font-weight:700;color:var(--t3);margin-left:3px}
+.tpick button.on em{color:var(--accInk);opacity:.7}
+.trwarn{margin-top:8px;padding:8px 11px;border-radius:12px;background:rgba(255,196,107,.1);color:var(--amber);font-size:12.5px;font-weight:600}
+#trSheet{max-height:calc(100% - 56px);overflow-y:auto;scrollbar-width:none;padding-bottom:36px}
+
+/* setlist song: swipe between songs */
+.sltrack{will-change:transform}
+.slchrome{border-bottom:0}
+.slbar{position:absolute;left:0;right:0;bottom:-1px;display:flex;gap:4px;height:2px}
+.slbar i{flex:1;background:rgba(255,255,255,.22);transition:background .25s,box-shadow .25s}
+.slbar i.on{background:var(--acc);box-shadow:0 0 8px rgba(201,243,106,.45)}
+.upnext{position:absolute;left:50%;transform:translateX(-50%);bottom:106px;z-index:34;height:36px;padding:0 8px 0 14px;border-radius:999px;border:1px solid var(--line2);display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:var(--t2);white-space:nowrap}
+.upnext b{color:var(--t1);font-weight:700}
+.upnext svg{width:16px;height:16px;color:var(--acc)}
+.peek{position:absolute;top:50%;z-index:33;display:flex;align-items:center;gap:6px;max-width:150px;padding:10px 12px;border-radius:16px;background:rgba(201,243,106,.12);color:var(--acc);font-size:13px;font-weight:700;opacity:0;pointer-events:none;transform:translateY(-50%)}
+.peek span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.peek.l{left:10px}
+.peek.r{right:10px;flex-direction:row-reverse}
+
+
+.slchrome .slbar{position:absolute}
+.upnext{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(98px + env(safe-area-inset-bottom));cursor:pointer}
+.peek{position:fixed}
+.peek.l{left:max(10px,calc(50% - 205px))}
+.peek.r{right:max(10px,calc(50% - 205px))}
+.sltrack{overflow-x:clip}
+.trsec .sec-h{align-items:center}
+.row .btn.acc{flex:1}

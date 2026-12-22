@@ -24,14 +24,7 @@
     <div class="ctitle"><h1>{{ $song['title'] }}</h1><p>{{ $song['artist'] }}@if ($who)<span class="lk"> · {{ $who }}'s key</span>@endif</p></div>
 
     <div class="chart" :style="'--cfs:' + sizes[size]">
-        @foreach ($sections as [$name, $lines])
-            <div class="sec">
-                <div class="sec-h">{{ $name }}</div>
-                @foreach ($lines as $segments)
-                    <div class="ln">@foreach ($segments as [$chord, $text])<span class="sg"><span class="ch">{!! $chord !== '' ? e($chord) : '&nbsp;' !!}</span><span>{!! $text !== '' ? e($text) : '&nbsp;' !!}</span></span>@endforeach</div>
-                @endforeach
-            </div>
-        @endforeach
+        <x-chart :sections="$sections" />
     </div>
 
     <div class="dock glass">

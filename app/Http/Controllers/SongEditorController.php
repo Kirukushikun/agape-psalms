@@ -15,8 +15,8 @@ class SongEditorController extends Controller
         // Sample chart as flat ChordPro lines plus a section marker at the start of each verse.
         $lines = [];
         $marks = [];
-        foreach (SampleData::chart() as $section) {
-            $marks[] = ['type' => 'verse', 'at' => count($lines)];
+        foreach (SampleData::chartFor($song)['sections'] as $section) {
+            $marks[] = ['type' => str_starts_with($section[0], 'Verse') ? 'verse' : 'chorus', 'at' => count($lines)];
             array_push($lines, ...$section[1]);
         }
 

@@ -49,4 +49,26 @@ class SampleSetlist
         array_splice($titles, max(0, min($position, count($titles))), 0, [$title]);
         self::save($titles);
     }
+
+    /** The setlist's songs with their charts, in order. Only setlist 1 follows the saved order. */
+    public static function withCharts(int $id): ?array
+    {
+        $titles = match ($id) {
+            1 => array_column(self::songs(), 0),
+            2 => ['Amazing Grace', 'It Is Well', 'Come Thou Fount', 'Holy, Holy, Holy'],
+            3 => ['Come Thou Fount', 'It Is Well'],
+            default => null,
+        };
+        if ($titles === null) {
+            return null;
+        }
+
+        $base = collect(SampleData::setlist())->keyBy(0);
+        $charts = SampleData::charts();
+
+        return array_map(fn ($t) => [
+            'title' => $t, 'artist' => $base[$t][2], 'key' => $charts[$t]['key'], 'sections' => $charts[$t]['sections'],
+            'slug' => \Illuminate\Support\Str::slug($t),
+        ], $titles);
+    }
 }
