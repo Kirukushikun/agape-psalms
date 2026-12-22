@@ -189,7 +189,9 @@ class SetlistsTest extends TestCase
 
     public function test_the_library_hero_is_the_next_real_setlist(): void
     {
-        $this->get('/')->assertSee('Next up · Sun 27 Dec')->assertSee('Sunday service')->assertSee('4 songs');
+        $this->get('/')->assertSee('Next up · Sun 27 Dec')->assertSee('Sunday service')->assertSee('4 songs')->assertDontSee(' min<');
+        $this->sunday->update(['leader_user_id' => User::factory()->create(['name' => 'Grace'])->id]);
+        $this->get('/')->assertSee('led by <b style="color:var(--acc);font-weight:600">Grace</b>', false);
         $this->travelTo('2027-02-01');
         $this->get('/')->assertDontSee('Next up');
     }

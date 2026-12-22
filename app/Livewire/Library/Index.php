@@ -103,7 +103,7 @@ class Index extends Component
             'total' => $total,
             'shown' => $songs->count(),
             'letters' => $letters,
-            'next' => Setlist::with('items.song')->whereDate('service_date', '>=', today())->orderBy('service_date')->orderBy('id')->first(),
+            'next' => Setlist::with(['items.song', 'leader'])->whereDate('service_date', '>=', today())->orderBy('service_date')->orderBy('id')->first(),
         ]);
     }
 }
