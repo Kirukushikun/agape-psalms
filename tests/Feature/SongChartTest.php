@@ -1,0 +1,97 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Livewire\Songs\Show;
+use App\Services\Chords;
+use Livewire\Livewire;
+use Tests\TestCase;
+
+class SongChartTest extends TestCase
+{
+    public function test_parse_splits_chords_over_text(): void
+    {
+        $this->assertSame([['G', 'Amazing '], ['G7', 'grace! How '], ['C', 'sweet']], Chords::parse('[G]Amazing [G7]grace! How [C]sweet'));
+        $this->assertSame([['', 'Plain words']], Chords::parse('Plain words'));
+        $this->assertSame([['', 'Intro '], ['G', ''], ['C', '']], Chords::parse('Intro [G][C]'));
+    }
+
+    public function test_transpose_moves_roots_and_bass_notes(): void
+    {
+        $this->assertSame('A', Chords::transpose('G', 2));
+        $this->assertSame('Em7', Chords::transpose('Dm7', 2));
+        $this->assertSame('G/B', Chords::transpose('F/A', 2));
+        $this->assertSame('F#', Chords::transpose('G', -1));
+        $this->assertSame('Gb', Chords::transpose('G', -1, true));
+        $this->assertSame('Dsus4', Chords::transpose('Csus4', 2));
+        $this->assertSame('Cadd9', Chords::transpose('Cadd9', 12));
+    }
+
+    public function test_steps_and_key_shifts(): void
+    {
+        $this->assertSame(2, Chords::steps('G', 'A'));
+        $this->assertSame(10, Chords::steps('G', 'F'));
+        $this->assertSame('Ab', Chords::shiftKey('G', 1)); // spelled with flats, as keys usually are
+        $this->assertSame('Gb', Chords::shiftKey('G', -1));
+        $this->assertSame('Bb', Chords::shiftKey('F', 5));
+        $this->assertSame('A', Chords::shiftKey('G', 2));
+    }
+
+    public function test_transpose_line_keeps_the_words(): void
+    {
+        $this->assertSame('[A]Amazing [A7]grace', Chords::transposeLine('[G]Amazing [G7]grace', 2));
+    }
+
+    public function test_chart_page_renders_the_title_and_chords(): void
+    {
+        $this->get('/songs/amazing-grace')->assertOk()->assertSee('Amazing Grace')->assertSee('John Newton')->assertSee('Verse 3')
+            ->assertSee('Key')->assertSee('Capo')->assertSee('Leader keys');
+        $this->get('/songs/no-such-song')->assertNotFound();
+    }
+
+    public function test_each_song_opens_in_its_own_original_key(): void
+    {
+        Livewire::test(Show::class, ['song' => 'come-thou-fount'])->assertSet('key', 'D');
+        Livewire::test(Show::class, ['song' => 'it-is-well'])->assertSet('key', 'C');
+        Livewire::test(Show::class, ['song' => 'oceans'])->assertSet('key', 'G');
+    }
+
+    public function test_key_steppers_transpose_the_chart(): void
+    {
+        Livewire::test(Show::class, ['song' => 'amazing-grace'])
+            ->assertSeeHtml('<span class="ch">G7</span>')
+            ->call('keyUp')->assertSet('key', 'Ab')->assertSeeHtml('<span class="ch">Ab7</span>')
+            ->call('keyDown')->call('keyDown')->assertSet('key', 'Gb');
+    }
+
+    public function test_capo_shows_easier_shapes_without_changing_the_key(): void
+    {
+        Livewire::test(Show::class, ['song' => 'amazing-grace'])
+            ->call('useLeader', 'Joy')->assertSet('key', 'Bb')         // sounds in Bb
+            ->call('capoUp')->call('capoUp')->call('capoUp')            // capo 3: play shapes in G
+            ->assertSet('capo', 3)->assertSeeHtml('<span class="ch">G7</span>')
+            ->call('capoDown')->call('capoDown')->call('capoDown')->call('capoDown')->assertSet('capo', 0);
+    }
+
+    public function test_capo_stops_at_7(): void
+    {
+        $c = Livewire::test(Show::class, ['song' => 'amazing-grace']);
+        foreach (range(1, 9) as $_) {
+            $c->call('capoUp');
+        }
+        $c->assertSet('capo', 7);
+    }
+
+    public function test_leader_key_moves_the_whole_chart_and_says_whose(): void
+    {
+        Livewire::test(Show::class, ['song' => 'amazing-grace'])
+            ->call('useLeader', 'Mark')->assertSet('key', 'F')->assertSet('who', 'Mark')
+            ->assertSee("Mark's key", false)->assertSeeHtml('<span class="ch">Bb</span>')   // C in G becomes Bb in F
+            ->call('useLeader', '')->assertSet('key', 'G')->assertSet('who', '');
+    }
+
+    public function test_unknown_leader_is_a_404(): void
+    {
+        Livewire::test(Show::class, ['song' => 'amazing-grace'])->call('useLeader', 'Nobody')->assertNotFound();
+    }
+}

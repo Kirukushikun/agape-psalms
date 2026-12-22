@@ -72,4 +72,44 @@ class SampleData
             'ini' => $ini,
         ];
     }
+
+    /** The song for a slug, or null. The key is the song's original key. */
+    public static function song(string $slug): ?array
+    {
+        foreach (self::songs() as $s) {
+            if ($s['slug'] === $slug) {
+                $key = collect(self::setlist())->firstWhere(0, $s['title'])[1] ?? 'G';
+
+                return $s + ['key' => $key];
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * The sample chart, written in G. Every sample song shows Amazing Grace's words until the
+     * real data exists; only the title, artist and original key differ.
+     *
+     * @return list<array{0:string, 1:list<string>}>
+     */
+    public static function chart(): array
+    {
+        return [
+            ['Verse 1', ['[G]Amazing [G7]grace! How [C]sweet the [G]sound', 'That [G]saved a [Em]wretch like [D]me!', 'I [G]once was [G7]lost, but [C]now am [G]found,', 'Was [Em]blind, but [D]now I [G]see.']],
+            ['Verse 2', ["'Twas [G]grace that [G7]taught my [C]heart to [G]fear,", 'And [G]grace my [Em]fears re[D]lieved;', 'How [G]precious [G7]did that [C]grace ap[G]pear', 'The [Em]hour I [D]first be[G]lieved.']],
+            ['Verse 3', ['Through [G]many [G7]dangers, [C]toils, and [G]snares,', 'I [G]have al[Em]ready [D]come;', "'Tis [G]grace hath [G7]brought me [C]safe thus [G]far,", 'And [Em]grace will [D]lead me [G]home.']],
+        ];
+    }
+
+    /** Song leaders and the key each one uses for a song: [name, key, last used, from, to]. */
+    public static function leaders(): array
+    {
+        return [
+            ['Ana', 'A', 'Used 14 Dec · Sunday service', '#FFB86B', '#C2410C'],
+            ['Ben', 'G', 'Used 7 Dec', '#7CC4FF', '#1D4ED8'],
+            ['Joy', 'Bb', 'Used 30 Nov', '#F9A8D4', '#BE185D'],
+            ['Mark', 'F', 'Used 2 Nov', '#86EFAC', '#15803D'],
+        ];
+    }
 }

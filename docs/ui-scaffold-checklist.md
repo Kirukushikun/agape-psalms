@@ -55,9 +55,13 @@ Branch: `design/ui-v2-mockup` holds the mockup. Start the scaffold on its own br
 - *(actual: the mockup has no group-by-artist toggle, although PLAN.md lists one, so it is not built. The search box says "lyrics" like the mockup, but the sample data has no lyrics to search yet.)*
 
 ## Step 4 — Song chart (02, 02b)
-- [ ] Chart with sections, chords over lyrics, transpose and capo, auto-scroll, text size (Aa).
-- [ ] ⋯ menu, **Go live**, leader keys sheet (who, key, last used; choosing one moves the chart).
-- [ ] Bottom bar: Key, Capo, Practice.
+- [x] Chart with sections, chords over lyrics, text size (Aa cycles 16/19/22 px), auto-scroll (stops on touch or wheel).
+- [x] Key and capo steppers. Key up/down transposes the chart; capo shows easier shapes (the chart moves down by the capo, the key stays the sounding key); capo 0–7.
+- [x] ⋯ menu: Leader keys, Add to setlist, Request practice tracks, Search on Ultimate Guitar (a real link that opens in a new tab), Export ChordPro, Delete song; write actions show the "nothing saved" toast.
+- [x] Leader keys sheet (Original, Ana, Ben, Joy, Mark with last used): choosing one moves the whole chart, shows "· Joy's key" and closes the sheet; "Save current key" toasts.
+- [x] **Go live** links to the operator stub; Edit links to the editor; Practice links to practice.
+- `App\Services\Chords` (ChordPro parse, transpose, key spelling) is real code with tests and survives into the real build. `App\Livewire\Songs\Show`, styles in `resources/css/chart.css`.
+- *(actual: every sample song shows Amazing Grace's words, written in G, with its own title, artist and original key (D, D, G, C for the setlist songs, G otherwise). The mockup's "now" line marker belongs to live mode and is not here.)*
 
 ## Step 5 — Chart editor (03)
 - [ ] Visual mode: chord palette (two rows, scrolls on the third), tap to stack (`G - Am - Bm`), drag onto a letter with the slice, double-tap removes, check button saves.
@@ -124,4 +128,5 @@ Branch: `design/ui-v2-mockup` holds the mockup. Start the scaffold on its own br
 | 1 | Done, staged for review | Gallery page checked at 390x844 in Chrome: toast, sheet (Esc closes), PIN dots, slider fill and the segmented control all work, no console errors. |
 | 2 | Done, committed | Tested with Livewire tests and a Chrome run at 390x844: wrong PIN, success redirect, invite mismatch and done. No console errors. |
 | 3 | Done, committed | 31 tests; Chrome run: 19 rows, search to 3, A-Z sheet scrolls to W, row opens the chart route. |
-| 4–Final | Not started | |
+| 4 | Done, committed | 42 tests; Chrome run: text size cycles, key up gives Ab, leader Joy gives Bb and closes the sheets, auto-scroll moves the page. Dock made more opaque so chart text does not show through. |
+| 5–Final | Not started | |

@@ -1,0 +1,92 @@
+<div x-data="{
+        size: 1, scrolling: false, raf: null,
+        sizes: ['16px', '19px', '22px'],
+        toggleScroll() {
+            this.scrolling = !this.scrolling;
+            const step = () => { if (!this.scrolling) return; window.scrollBy(0, 0.6); this.raf = requestAnimationFrame(step) };
+            if (this.scrolling) this.raf = requestAnimationFrame(step); else cancelAnimationFrame(this.raf);
+        }
+     }"
+     x-on:wheel.window="scrolling = false" x-on:touchstart.window.passive="scrolling = false">
+
+    <div class="chrome glass">
+        <div class="nav">
+            <a href="{{ route('library') }}" class="ib sm" aria-label="Back"><x-ui.icon name="chl" /></a>
+            <div class="tt"></div>
+            <a href="{{ route('live.operator') }}" class="golive"><span class="dot"></span>Go live</a>
+            <button type="button" class="ib sm" aria-label="Text size" x-on:click="size = (size + 1) % 3"><x-ui.icon name="text" /></button>
+            <button type="button" class="ib sm" :class="{ on: scrolling }" aria-label="Auto-scroll" x-on:click="toggleScroll()"><x-ui.icon name="scroll" /></button>
+            <a href="{{ route('songs.edit', $slug) }}" class="ib sm" aria-label="Edit"><x-ui.icon name="edit" /></a>
+            <button type="button" class="ib sm" aria-label="More" data-sheet="menu"><x-ui.icon name="more" /></button>
+        </div>
+    </div>
+
+    <div class="ctitle"><h1>{{ $song['title'] }}</h1><p>{{ $song['artist'] }}@if ($who)<span class="lk"> · {{ $who }}'s key</span>@endif</p></div>
+
+    <div class="chart" :style="'--cfs:' + sizes[size]">
+        @foreach ($sections as [$name, $lines])
+            <div class="sec">
+                <div class="sec-h">{{ $name }}</div>
+                @foreach ($lines as $segments)
+                    <div class="ln">@foreach ($segments as [$chord, $text])<span class="sg"><span class="ch">{!! $chord !== '' ? e($chord) : '&nbsp;' !!}</span><span>{!! $text !== '' ? e($text) : '&nbsp;' !!}</span></span>@endforeach</div>
+                @endforeach
+            </div>
+        @endforeach
+    </div>
+
+    <div class="dock glass">
+        <div class="stp">
+            <button type="button" wire:click="keyDown" aria-label="Key down"><x-ui.icon name="minus" /></button>
+            <div class="v"><small>Key</small><b class="kv">{{ $key }}</b></div>
+            <button type="button" wire:click="keyUp" aria-label="Key up"><x-ui.icon name="plus" /></button>
+        </div>
+        <div class="stp">
+            <button type="button" wire:click="capoDown" aria-label="Capo down"><x-ui.icon name="minus" /></button>
+            <div class="v"><small>Capo</small><b>{{ $capo }}</b></div>
+            <button type="button" wire:click="capoUp" aria-label="Capo up"><x-ui.icon name="plus" /></button>
+        </div>
+        <a href="{{ route('practice', $slug) }}" class="pp"><x-ui.icon name="wave" />Practice</a>
+    </div>
+
+    {{-- ⋯ menu --}}
+    <x-ui.sheet name="menu">
+        <div class="row" style="gap:12px;margin-bottom:10px">
+            <x-ui.art :title="$song['title']" :size="44" />
+            <div><h4>{{ $song['title'] }}</h4><div class="sub">{{ $song['artist'] }} · original key {{ $song['key'] }}</div></div>
+        </div>
+        <div class="menu">
+            <button type="button" x-on:click="$dispatch('close-sheet'); $dispatch('open-sheet', { name: 'keys' })">
+                <span class="mi" style="--c:#C9F36A"><x-ui.icon name="user" /></span>
+                <span class="tx"><b>Leader keys</b><span>{{ collect($leaders)->map(fn ($l) => $l[0].' '.$l[1])->implode(' · ') }}</span></span><x-ui.icon name="chr" class="ch" />
+            </button>
+            <button type="button" data-toast="Setlists aren't saved yet (scaffold)"><span class="mi" style="--c:#7CC4FF"><x-ui.icon name="list" /></span><span class="tx"><b>Add to setlist</b></span><x-ui.icon name="chr" class="ch" /></button>
+            <button type="button" data-toast="Requests aren't saved yet (scaffold)"><span class="mi" style="--c:#B49CFF"><x-ui.icon name="wave" /></span><span class="tx"><b>Request practice tracks</b></span><x-ui.icon name="chr" class="ch" /></button>
+            <a href="https://www.ultimate-guitar.com/search.php?search_type=title&value={{ urlencode($song['title']) }}" target="_blank" rel="noopener noreferrer" style="display:flex;align-items:center;gap:14px;padding:12px 14px;border-bottom:1px solid var(--line);color:inherit;text-decoration:none">
+                <span class="mi" style="--c:#FFC46B"><x-ui.icon name="search" /></span><span class="tx"><b>Search on Ultimate Guitar</b><span>Opens in a new tab</span></span><x-ui.icon name="link" class="ch" />
+            </a>
+            <button type="button" data-toast="Export isn't built yet (scaffold)"><span class="mi" style="--c:#6BF0C8"><x-ui.icon name="doc" /></span><span class="tx"><b>Export ChordPro</b></span><x-ui.icon name="chr" class="ch" /></button>
+            <button type="button" class="del" data-toast="Nothing is deleted (scaffold)"><span class="mi" style="--c:#FF7A7A"><x-ui.icon name="trash" /></span><span class="tx"><b>Delete song</b></span></button>
+        </div>
+    </x-ui.sheet>
+
+    {{-- 02b Leader keys --}}
+    <x-ui.sheet name="keys">
+        <div class="row" style="justify-content:space-between;align-items:flex-start">
+            <div><h4>Leader keys</h4><div class="sub">Each song leader's key for {{ $song['title'] }}</div></div>
+            <button type="button" class="ib sm" aria-label="Close" x-on:click="$dispatch('close-sheet')"><x-ui.icon name="close" /></button>
+        </div>
+        <div class="lead">
+            <button type="button" @class(['on' => $who === '']) wire:click="useLeader('')" x-on:click="setTimeout(() => $dispatch('close-sheet'), 260)">
+                <span class="av" style="background:#33333B"><x-ui.icon name="music" :size="18" /></span>
+                <span class="tx"><b>Original</b><span>As written</span></span><span class="kp">{{ $song['key'] }}</span>
+            </button>
+            @foreach ($leaders as [$name, $k, $used, $from, $to])
+                <button type="button" @class(['on' => $who === $name]) wire:click="useLeader('{{ $name }}')" x-on:click="setTimeout(() => $dispatch('close-sheet'), 260)">
+                    <span class="av" style="background:linear-gradient(140deg,{{ $from }},{{ $to }})">{{ strtoupper(substr($name, 0, 2)) }}</span>
+                    <span class="tx"><b>{{ $name }}</b><span>{{ $used }}</span></span><span class="kp">{{ $k }}</span>
+                </button>
+            @endforeach
+        </div>
+        <button type="button" class="pill btn" data-toast="Leader keys aren't saved yet (scaffold)"><x-ui.icon name="plus" />Save current key for a leader</button>
+    </x-ui.sheet>
+</div>
