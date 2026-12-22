@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 #[Fillable(['slug', 'title', 'artist', 'key', 'tempo_bpm', 'time_signature', 'lyrics', 'arrangement', 'created_by'])]
 class Song extends Model
@@ -27,5 +28,15 @@ class Song extends Model
     public function leaderKeys(): HasMany
     {
         return $this->hasMany(LeaderKey::class);
+    }
+
+    public function tracks(): HasMany
+    {
+        return $this->hasMany(Track::class);
+    }
+
+    public function request(): HasOne
+    {
+        return $this->hasOne(SongRequest::class);
     }
 }

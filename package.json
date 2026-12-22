@@ -17,6 +17,7 @@
         "@laravel/multiplex": "^0.4.1"
     },
     "dependencies": {
+        "@soundtouchjs/audio-worklet": "^2.1.1",
         "laravel-echo": "^2.6.3",
         "pusher-js": "^8.6.0"
     }

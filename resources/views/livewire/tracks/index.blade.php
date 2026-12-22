@@ -4,42 +4,50 @@
         <button type="button" class="pill acc" data-sheet="new-split"><x-ui.icon name="plus" :size="18" />New split</button>
     </div>
 
-    <div class="job">
-        <div class="top">
-            <div class="ring"><svg viewBox="0 0 68 68"><circle cx="34" cy="34" r="29" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="6"/><circle cx="34" cy="34" r="29" fill="none" stroke="#C9F36A" stroke-width="6" stroke-linecap="round" stroke-dasharray="182.2" stroke-dashoffset="69.2"/></svg><b>62%</b></div>
-            <div style="flex:1;min-width:0"><div class="k">Splitting now</div><h2>Be Thou My Vision</h2><p>About 2 min left · you can close the app</p></div>
+    @foreach ($splitting as $job)
+        @php $pct = $job->progress; @endphp
+        <div class="job" wire:key="job-{{ $job->id }}" wire:poll.10s>
+            <div class="top">
+                <div class="ring"><svg viewBox="0 0 68 68"><circle cx="34" cy="34" r="29" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="6"/><circle cx="34" cy="34" r="29" fill="none" stroke="#C9F36A" stroke-width="6" stroke-linecap="round" stroke-dasharray="182.2" stroke-dashoffset="{{ round(182.2 * (1 - $pct / 100), 1) }}"/></svg><b>{{ $pct }}%</b></div>
+                <div style="flex:1;min-width:0"><div class="k">Splitting now</div><h2>{{ $job->song->title }}</h2><p>On {{ $job->claimer?->name ?? 'the church PC' }} · you can close the app</p></div>
+            </div>
+            <div class="stems">
+                @foreach ($stems as $n => $st)
+                    <span @class(['d' => $job->song->tracks->contains('stem', $st)]) style="--c:{{ $st->color() }}"><x-ui.icon :name="$st->icon()" />{{ $st->label() }}</span>
+                @endforeach
+            </div>
         </div>
-        <div class="stems">
-            @foreach ($stems as $n => [$name, $icon, $color])
-                <span @class(['d' => $n < 3, 'w' => $n === 3]) style="--c:{{ $color }}"><x-ui.icon :name="$icon" />{{ $name }}</span>
-            @endforeach
-        </div>
-    </div>
+    @endforeach
 
-    @if ($failed)
+    @if ($failed->isNotEmpty())
         <x-ui.section-header title="Needs attention" />
-        @foreach ($failed as $i => $f)
-            <div class="alert" wire:key="failed-{{ $f['title'] }}">
+        @foreach ($failed as $f)
+            <div class="alert" wire:key="failed-{{ $f->id }}">
                 <div class="hd">
-                    <x-ui.art :title="$f['title']" :size="44" />
-                    <div class="tx"><b>{{ $f['title'] }}</b><span>{{ $f['note'] }}</span></div>
+                    <x-ui.art :title="$f->song->title" :size="44" />
+                    <div class="tx"><b>{{ $f->song->title }}</b><span>Requested {{ $f->created_at->diffForHumans() }}</span></div>
                     <span class="tag red"><span class="dot"></span>Failed</span>
                 </div>
-                <p>{{ $f['reason'] }}</p>
-                <div class="acts">
-                    <button type="button" class="btn acc" data-toast="Uploading isn't built yet (scaffold)"><x-ui.icon name="upload" />Upload file</button>
-                    <button type="button" class="btn" wire:click="retry({{ $i }})"><x-ui.icon name="retry" />Try again</button>
-                </div>
+                <p>{{ $f->failed_reason }}</p>
+                @if ($canSplit || $f->requested_by === auth()->id())
+                    <div class="acts">
+                        <label class="btn acc" style="cursor:pointer"><x-ui.icon name="upload" />Upload file
+                            <input type="file" accept="audio/*" hidden wire:model="replacement" wire:click="chooseFor({{ $f->id }})" x-on:livewire-upload-finish="$wire.replaceAudio()">
+                        </label>
+                        <button type="button" class="btn" wire:click="retry({{ $f->id }})"><x-ui.icon name="retry" />Try again</button>
+                    </div>
+                @endif
             </div>
         @endforeach
+        @error('replacement')<div class="errmsg">{{ $message }}</div>@enderror
     @endif
 
     <x-ui.section-header title="In line" :meta="count($waiting)" />
     @forelse ($waiting as $w)
-        <div class="q" wire:key="wait-{{ $w['title'] }}">
-            <x-ui.art :title="$w['title']" />
+        <div class="q" wire:key="wait-{{ $w->id }}">
+            <x-ui.art :title="$w->song->title" />
             <div class="m" @style(['border:0' => $loop->last])>
-                <div class="tx"><b>{{ $w['title'] }}</b><span>{{ $w['note'] }}</span></div>
+                <div class="tx"><b>{{ $w->song->title }}</b><span>{{ $loop->first ? 'Next' : 'Waiting' }} · by {{ $w->requester?->name ?? 'someone' }}</span></div>
                 <span class="tag"><x-ui.icon name="clock" :size="13" />Waiting</span>
             </div>
         </div>
@@ -49,11 +57,11 @@
 
     <x-ui.section-header title="Ready" :meta="count($ready)" />
     @foreach ($ready as $r)
-        <div class="q" wire:key="ready-{{ $r['title'] }}">
-            <x-ui.art :title="$r['title']" />
+        <div class="q" wire:key="ready-{{ $r['request']->id }}">
+            <x-ui.art :title="$r['request']->song->title" />
             <div class="m" @style(['border:0' => $loop->last])>
-                <div class="tx"><b>{{ $r['title'] }}</b><span>{{ $r['note'] }}</span></div>
-                <a href="{{ route('practice', \Illuminate\Support\Str::slug($r['title'])) }}" class="pill" style="height:32px;color:var(--acc)">Practice</a>
+                <div class="tx"><b>{{ $r['request']->song->title }}</b><span>{{ $r['count'] }} stems · {{ \Illuminate\Support\Number::fileSize($r['size'], 0) }}</span></div>
+                <a href="{{ route('practice', $r['request']->song) }}" class="pill" style="height:32px;color:var(--acc)">Practice</a>
             </div>
         </div>
     @endforeach
@@ -81,13 +89,25 @@
             <div class="seg" role="tablist">
                 <button type="button" role="tab" @class(['on' => $source === 'upload']) wire:click="setSource('upload')">Upload file</button>
                 <button type="button" role="tab" @class(['on' => $source === 'link']) wire:click="setSource('link')">YouTube link</button>
+                @if ($canSplit)<button type="button" role="tab" @class(['on' => $source === 'stems']) wire:click="setSource('stems')">I have stems</button>@endif
             </div>
             @if ($source === 'upload')
-                <button type="button" class="drop" style="width:100%" data-toast="Choosing a file isn't built yet (scaffold)">
+                <label class="drop" style="width:100%;cursor:pointer;display:block">
                     <div class="ic"><x-ui.icon name="upload" /></div>
-                    <b>Choose an audio file</b>
+                    <b>{{ $audio ? $audio->getClientOriginalName() : 'Choose an audio file' }}</b>
                     <span>MP3, WAV or M4A from your phone</span>
-                </button>
+                    <input type="file" accept="audio/*" hidden wire:model="audio">
+                </label>
+                @error('audio')<div class="errmsg">{{ $message }}</div>@enderror
+            @elseif ($source === 'stems')
+                <p style="margin:10px 0 6px;font-size:12.5px;color:var(--t3);line-height:1.45">Already split, for example by Moises? Add the files here. The song is ready when all six are in.</p>
+                @foreach ($stems as $st)
+                    <label class="field" style="cursor:pointer;margin-top:8px;display:flex;align-items:center;gap:8px"><x-ui.icon :name="$st->icon()" /><span style="flex:1">{{ $st->label() }}</span>
+                        <span style="color:var(--t3);font-size:12.5px">{{ isset($stemFiles[$st->value]) && $stemFiles[$st->value] ? $stemFiles[$st->value]->getClientOriginalName() : 'Choose file' }}</span>
+                        <input type="file" accept="audio/*" hidden wire:model="stemFiles.{{ $st->value }}"></label>
+                @endforeach
+                @error('stemFiles')<div class="errmsg">{{ $message }}</div>@enderror
+                @error('stemFiles.*')<div class="errmsg">{{ $message }}</div>@enderror
             @else
                 <div @class(['field', 'bad' => $errors->has('link')]) style="margin-top:12px"><input wire:model="link" type="url" placeholder="https://youtube.com/watch?v=…" aria-label="YouTube link" autocomplete="off"></div>
                 @error('link')<div class="errmsg">{{ $message }}</div>@enderror
@@ -97,13 +117,13 @@
             <div class="get">
                 <b>You'll get 6 stems</b>
                 <div class="chs">
-                    @foreach ($stems as [$name, $icon, $color])<span style="--c:{{ $color }}"><x-ui.icon :name="$icon" />{{ $name }}</span>@endforeach
+                    @foreach ($stems as $st)<span style="--c:{{ $st->color() }}"><x-ui.icon :name="$st->icon()" />{{ $st->label() }}</span>@endforeach
                 </div>
             </div>
 
             <div class="foot">
                 <p>The church PC does the splitting. You can close the app.</p>
-                <button type="button" class="big" wire:click="addToQueue">Add to queue</button>
+                <button type="button" class="big" wire:click="addToQueue" wire:loading.attr="disabled" wire:target="addToQueue,audio,stemFiles">{{ $source === 'stems' ? 'Add stems' : 'Add to queue' }}</button>
             </div>
         </div>
     </x-ui.sheet>

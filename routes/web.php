@@ -4,6 +4,8 @@ use App\Http\Controllers\LiveController;
 use App\Http\Controllers\OfflineController;
 use App\Http\Controllers\PracticeController;
 use App\Http\Controllers\SongEditorController;
+use App\Http\Controllers\SplitterController;
+use App\Http\Controllers\StemController;
 use App\Livewire\Auth\AcceptInvite;
 use App\Livewire\Auth\SignIn;
 use App\Livewire\Library\Index;
@@ -44,6 +46,19 @@ Route::middleware('auth')->group(function () {
     // 05 / 06 Tracks
     Route::get('/tracks', App\Livewire\Tracks\Index::class)->name('tracks');
     Route::get('/tracks/new', App\Livewire\Tracks\Index::class)->defaults('new', true)->name('tracks.new');
+
+    Route::get('/songs/{song}/tracks/{stem}', [StemController::class, 'show'])->name('tracks.stem');
+
+    // The splitting PC (Editors and Admins)
+    Route::middleware('can:split-songs')->prefix('/tracks/splitter')->name('splitter.')->group(function () {
+        Route::post('/claim', [SplitterController::class, 'claim'])->name('claim');
+        Route::get('/{songRequest}/audio', [SplitterController::class, 'audio'])->name('audio');
+        Route::post('/{songRequest}/heartbeat', [SplitterController::class, 'heartbeat'])->name('heartbeat');
+        Route::put('/{songRequest}/stems/{stem}', [SplitterController::class, 'stem'])->name('stem');
+        Route::post('/{songRequest}/complete', [SplitterController::class, 'complete'])->name('complete');
+        Route::post('/{songRequest}/fail', [SplitterController::class, 'fail'])->name('fail');
+        Route::post('/{songRequest}/release', [SplitterController::class, 'release'])->name('release');
+    });
 
     // 07 Practice
     Route::get('/songs/{song}/practice', PracticeController::class)->name('practice');

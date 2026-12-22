@@ -2,7 +2,16 @@
 
 namespace Tests\Feature;
 
+use App\Enums\RequestStatus;
+use App\Enums\Role;
+use App\Enums\Stem;
 use App\Livewire\Tracks\Index;
+use App\Models\Song;
+use App\Models\SongRequest;
+use App\Services\SongBook;
+use App\Services\SongRequests;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -11,63 +20,212 @@ class TracksTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->signIn();
+        Storage::fake('local');
     }
 
-    public function test_it_shows_the_queue_in_its_sections(): void
+    private function request(string $title = 'Doxology', string $source = 'link'): SongRequest
     {
-        $this->get('/tracks')->assertOk()->assertSee('Splitting now')->assertSee('Be Thou My Vision')->assertSee('62%')
-            ->assertSee('Needs attention')->assertSee('Blessed Assurance')->assertSee('Failed')
-            ->assertSee('In line')->assertSee('It Is Well')->assertSee('Second in line')
-            ->assertSee('Ready')->assertSee('6 stems · 17 MB');
+        return app(SongRequests::class)->request(auth()->user(), $title, 'Ken', $source, 'https://youtube.com/watch?v=a')[0];
+    }
+
+    private function allStems(Song $song): void
+    {
+        foreach (Stem::cases() as $s) {
+            app(SongRequests::class)->attachStems(auth()->user(), $song, [$s->value => UploadedFile::fake()->createWithContent($s->value.'.mp3', str_repeat('a', 1000))]);
+        }
+    }
+
+    public function test_the_queue_shows_each_state(): void
+    {
+        $this->signIn();
+        $a = $this->request('Alpha');
+        $b = $this->request('Bravo');
+        $c = $this->request('Charlie');
+        app(SongRequests::class)->claim(auth()->user());                  // Alpha: splitting
+        $b->update(['status' => RequestStatus::Failed, 'failed_reason' => 'YouTube blocked it']);
+        $this->allStems($c->song);
+
+        $this->get('/tracks')->assertOk()->assertSee('Splitting now')->assertSee('Alpha')
+            ->assertSee('Needs attention')->assertSee('YouTube blocked it')
+            ->assertSee('Ready')->assertSee('6 stems')->assertSee(route('practice', $c->song), false);
     }
 
     public function test_new_split_route_opens_the_sheet(): void
     {
+        $this->signIn();
         $this->get('/tracks/new')->assertOk()->assertSee("open-sheet', { name: 'new-split' }", false);
         $this->get('/tracks')->assertDontSee("open-sheet', { name: 'new-split' }", false);
     }
 
-    public function test_adding_a_song_puts_it_in_line(): void
+    public function test_a_member_can_ask_for_a_song_by_link_and_it_creates_the_song(): void
     {
-        Livewire::test(Index::class)
-            ->set('title', 'Doxology')->call('addToQueue')->assertHasNoErrors()
-            ->assertDispatched('close-sheet')->assertDispatched('toast')
-            ->assertSee('Doxology')->assertSet('title', '')
-            ->assertCount('waiting', 3);
+        $this->signIn(Role::Member);
+        Livewire::test(Index::class)->call('setSource', 'link')->set('title', 'Doxology')->set('link', 'https://youtube.com/watch?v=abc')
+            ->call('addToQueue')->assertHasNoErrors()->assertDispatched('close-sheet')->assertDispatched('toast')->assertSet('title', '');
+        $this->assertSame('pending', SongRequest::first()->status->value);
+        $this->assertSame('Doxology', SongRequest::first()->song->title);
     }
 
-    public function test_a_title_is_required(): void
+    public function test_an_uploaded_file_is_stored_privately(): void
     {
+        $this->signIn();
+        Livewire::test(Index::class)->set('title', 'Doxology')->set('audio', UploadedFile::fake()->create('d.mp3', 200))
+            ->call('addToQueue')->assertHasNoErrors();
+        $req = SongRequest::first();
+        $this->assertSame('upload', $req->source);
+        Storage::disk('local')->assertExists($req->source_path);
+    }
+
+    public function test_validation(): void
+    {
+        $this->signIn();
         Livewire::test(Index::class)->call('addToQueue')->assertHasErrors(['title' => 'required'])->assertSee('Type the song title.');
+        Livewire::test(Index::class)->set('title', 'X')->call('addToQueue')->assertHasErrors(['audio' => 'required']);
+        Livewire::test(Index::class)->set('title', 'X')->set('audio', UploadedFile::fake()->create('a.pdf', 5))->call('addToQueue')->assertHasErrors('audio');
+        Livewire::test(Index::class)->call('setSource', 'link')->set('title', 'X')->call('addToQueue')->assertHasErrors(['link' => 'required'])
+            ->set('link', 'nope')->call('addToQueue')->assertHasErrors(['link' => 'url']);
     }
 
-    public function test_a_song_already_requested_or_split_is_not_added_again(): void
+    public function test_a_song_already_requested_is_not_added_again(): void
     {
-        Livewire::test(Index::class)->set('title', 'way maker')->call('addToQueue')
-            ->assertHasErrors('title')->assertSee('already in Ready')->assertCount('waiting', 2);
-        Livewire::test(Index::class)->set('title', 'It Is Well')->call('addToQueue')->assertSee('already in In line');
-        Livewire::test(Index::class)->set('title', 'Blessed Assurance')->call('addToQueue')->assertSee('already in Needs attention');
-        Livewire::test(Index::class)->set('title', 'Be Thou My Vision')->call('addToQueue')->assertSee('already in Splitting now');
+        $this->signIn();
+        $this->request('Way Maker');
+        Livewire::test(Index::class)->call('setSource', 'link')->set('title', 'way maker')->set('link', 'https://youtube.com/x')
+            ->call('addToQueue')->assertHasErrors('title')->assertSee('already in In line');
+        $this->assertSame(1, SongRequest::count());
     }
 
-    public function test_a_youtube_link_must_be_a_link(): void
+    public function test_try_again_puts_a_failed_request_back_in_line(): void
     {
-        Livewire::test(Index::class)->call('setSource', 'link')->set('title', 'Doxology')
-            ->call('addToQueue')->assertHasErrors(['link' => 'required'])
-            ->set('link', 'not a link')->call('addToQueue')->assertHasErrors(['link' => 'url'])
-            ->set('link', 'https://youtube.com/watch?v=abc')->call('addToQueue')->assertHasNoErrors()->assertCount('waiting', 3);
+        $this->signIn();
+        $r = $this->request();
+        $r->update(['status' => RequestStatus::Failed, 'failed_reason' => 'no']);
+        Livewire::test(Index::class)->call('retry', $r->id)->assertDontSee('Needs attention');
+        $this->assertSame(RequestStatus::Pending, $r->fresh()->status);
     }
 
-    public function test_try_again_moves_a_failed_song_back_into_line(): void
+    public function test_a_member_cannot_retry_someone_elses_failed_request(): void
     {
-        Livewire::test(Index::class)->call('retry', 0)
-            ->assertCount('failed', 0)->assertCount('waiting', 3)->assertDontSee('Needs attention')
-            ->call('retry', 5)->assertCount('waiting', 3);   // unknown row: ignored
+        $this->signIn(Role::Admin);
+        $r = $this->request();
+        $r->update(['status' => RequestStatus::Failed, 'failed_reason' => 'no']);
+        $this->signIn(Role::Member);
+        Livewire::test(Index::class)->call('retry', $r->id)->assertForbidden();
+        $this->assertSame(RequestStatus::Failed, $r->fresh()->status);
     }
 
-    public function test_ready_songs_link_to_practice(): void
+    public function test_stems_made_elsewhere_are_attached_and_the_request_is_ready_at_six(): void
     {
-        $this->get('/tracks')->assertSee(route('practice', 'amazing-grace'), false);
+        $this->signIn();
+        $song = Song::first() ?? app(SongBook::class)->create(['title' => 'Own'], []);
+        $svc = app(SongRequests::class);
+        $svc->attachStems(auth()->user(), $song, ['vocals' => UploadedFile::fake()->create('v.mp3', 10)]);
+        $this->assertNull($song->fresh()->request);
+        $this->allStems($song->fresh());
+        $this->assertSame(RequestStatus::Ready, $song->fresh()->request->status);
+        $this->assertSame(6, $song->tracks()->count());
+    }
+
+    public function test_the_stems_sheet_is_for_editors(): void
+    {
+        $this->signIn(Role::Member);
+        Livewire::test(Index::class)->assertDontSee('I have stems')->call('setSource', 'stems')->set('title', 'X')
+            ->call('addToQueue')->assertForbidden();
+        $this->signIn(Role::Editor);
+        Livewire::test(Index::class)->assertSee('I have stems');
+    }
+
+    public function test_stems_are_served_to_signed_in_people_only_with_range(): void
+    {
+        $this->signIn();
+        $song = $this->request()->song;
+        $this->allStems($song);
+        $this->get(route('tracks.stem', [$song, 'vocals']))->assertOk()->assertHeader('Accept-Ranges', 'bytes');
+        $this->withHeader('Range', 'bytes=0-9')->get(route('tracks.stem', [$song, 'drums']))->assertStatus(206);
+        $this->get("/songs/{$song->slug}/tracks/kazoo")->assertNotFound();
+
+        auth()->logout();
+        $this->get(route('tracks.stem', [$song, 'vocals']))->assertRedirect('/sign-in');
+    }
+
+    // ---- the splitter protocol --------------------------------------------------------------
+
+    public function test_the_splitter_runs_a_request_from_claim_to_ready(): void
+    {
+        $this->signIn(Role::Editor);
+        $r = $this->request();
+        $this->postJson(route('splitter.claim'))->assertOk()->assertJsonPath('id', $r->id)->assertJsonPath('title', 'Doxology');
+        $this->postJson(route('splitter.heartbeat', $r), ['progress' => 40])->assertOk();
+        $this->assertSame(40, $r->fresh()->progress);
+
+        $this->postJson(route('splitter.complete', $r))->assertStatus(422);   // no stems yet
+        foreach (Stem::cases() as $s) {
+            $this->call('PUT', route('splitter.stem', [$r, $s->value]), [], [], [], ['CONTENT_TYPE' => 'audio/mpeg'], 'AUDIODATA')->assertOk();
+        }
+        $this->postJson(route('splitter.complete', $r))->assertOk();
+        $this->assertSame(RequestStatus::Ready, $r->fresh()->status);
+        $this->assertSame(6, $r->song->tracks()->count());
+        Storage::disk('local')->assertExists('tracks/'.$r->song_id.'/vocals');
+    }
+
+    public function test_claiming_takes_the_oldest_and_nothing_when_empty(): void
+    {
+        $this->signIn(Role::Editor);
+        $this->postJson(route('splitter.claim'))->assertNoContent();
+        $a = $this->request('Alpha');
+        $this->request('Bravo');
+        $this->postJson(route('splitter.claim'))->assertJsonPath('id', $a->id);
+        $this->postJson(route('splitter.claim'))->assertJsonPath('title', 'Bravo');
+        $this->postJson(route('splitter.claim'))->assertNoContent();
+    }
+
+    public function test_only_the_claimer_can_change_a_request(): void
+    {
+        $one = $this->signIn(Role::Editor);
+        $r = $this->request();
+        $this->postJson(route('splitter.claim'));
+        $this->signIn(Role::Editor);
+        $this->postJson(route('splitter.heartbeat', $r), ['progress' => 5])->assertStatus(409);
+        $this->postJson(route('splitter.complete', $r))->assertStatus(409);
+        $this->postJson(route('splitter.fail', $r), ['reason' => 'x'])->assertStatus(409);
+        $this->assertSame(RequestStatus::Splitting, $r->fresh()->status);
+    }
+
+    public function test_fail_and_release(): void
+    {
+        $this->signIn(Role::Editor);
+        $r = $this->request();
+        $this->postJson(route('splitter.claim'));
+        $this->postJson(route('splitter.fail', $r), ['reason' => 'No audio found'])->assertOk();
+        $this->assertSame('No audio found', $r->fresh()->failed_reason);
+        $this->postJson(route('splitter.fail', $r), ['reason' => 'again'])->assertStatus(409);
+
+        app(SongRequests::class)->retry($r->fresh(), auth()->user());
+        $this->postJson(route('splitter.claim'));
+        $this->postJson(route('splitter.release', $r))->assertOk();
+        $this->assertSame(RequestStatus::Pending, $r->fresh()->status);
+    }
+
+    public function test_a_quiet_claim_goes_back_in_line(): void
+    {
+        $this->signIn(Role::Editor);
+        $r = $this->request();
+        $this->postJson(route('splitter.claim'));
+        $r->update(['claimed_at' => now()->subMinutes(31)]);
+        $this->postJson(route('splitter.claim'))->assertJsonPath('id', $r->id);   // given back, then taken again
+    }
+
+    public function test_the_splitter_is_for_editors_and_audio_only_for_the_claimer(): void
+    {
+        $this->signIn(Role::Member);
+        $this->postJson(route('splitter.claim'))->assertForbidden();
+
+        $this->signIn(Role::Editor);
+        $r = $this->request('Up', 'upload');
+        $r->update(['source_path' => 'sources/1.mp3']);
+        Storage::disk('local')->put('sources/1.mp3', 'x');
+        $this->get(route('splitter.audio', $r))->assertNotFound();           // not claimed by me
+        $this->postJson(route('splitter.claim'));
+        $this->get(route('splitter.audio', $r))->assertOk();
     }
 }
