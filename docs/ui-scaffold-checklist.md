@@ -27,7 +27,7 @@ Branch: `design/ui-v2-mockup` holds the mockup. Start the scaffold on its own br
 - [x] The wordmark (`public/img/wordmark.png`, 47 KB, extracted from the mockup's embedded copy, used by `.wm`): `public/AgapePsalms.png` (use a scaled copy rather than the 1 MB original; the mockup's is 1543×151).
 - [x] Bottom navigation, safe-area padding *(actual: the mockup has no tab bar, only a mini player; added a minimal Library / Setlists / Tracks bar so the routes are reachable. Revisit when Step 3 ports the library)*.
 - [x] All routes from the mapping table stubbed and returning 200 (`routes/web.php`; `tests/Feature/ScaffoldRoutesTest.php`, 17 tests passing). *(actual: live uses `/live/operator` and `/live/follower` stubs; the real `/live/{session}` route comes with Phase 5.)*
-- [x] PWA basics stubbed: manifest (`public/manifest.webmanifest`). *(actual: **icons are still missing**; the wordmark is not square, so a proper app icon needs designing. The service worker comes in Phase 4.)*
+- [x] PWA basics stubbed: manifest (`public/manifest.webmanifest`). *(actual: **icons were missing at first and were added in the Final step**; the wordmark is not square, so a proper app icon needs designing. The service worker comes in Phase 4.)*
 
 ## Step 1 — Shared components
 - [x] Toast: `window.toast()` and `data-toast="…"` on any button (`resources/js/app.js`, document-level delegation).
@@ -128,12 +128,13 @@ Branch: `design/ui-v2-mockup` holds the mockup. Start the scaffold on its own br
 - *(actual: these two screens were not in the mockup, so they are designed from the rules in PLAN.md "Signing in" with the existing components. QR codes for invites are not drawn; the link is shown and copyable. "Leaders only" is a label for now: no policy until Phase 1. The invite link is made but not stored, so it does not open a real invite yet.)*
 
 ## Final step — Polish and mockup cross-check
-- [ ] Every mockup screen exists as a routed component; all routes return 200.
-- [ ] Every control the mockup shows is reachable and has a handler or a "nothing saved" toast.
-- [ ] Empty states, link behaviour, back navigation.
-- [ ] Compare each screen with the mockup at 390×844.
-- [ ] Remove or mark anything "mockup only".
-- [ ] Update the Development Plan's status line: scaffold complete, deviations listed.
+- [x] Every mockup screen exists as a routed component; all 23 sample routes return 200 with no console errors or horizontal overflow at 390 wide.
+- [x] Every control the mockup shows is reachable and has a handler or a "nothing saved" toast.
+- [x] Empty states, link behaviour, back navigation (checked per step).
+- [x] Compared each screen with the mockup at 390×844 during its own step.
+- [x] Removed the `$stub` route closure, `scaffold/stub.blade.php` and the unused `welcome.blade.php`. The component gallery stays, routed outside production only.
+- [x] Update the Development Plan's status line: scaffold complete, deviations listed.
+- *(actual: app icons added (`public/img/icon-192.png`, `icon-512.png`, `apple-touch-icon.png`, an "AP" mark, since the wordmark is not square) and wired into the manifest and layout; this closes the Step 0 icons gap. Deviations to carry into Stage 3: the bottom tab bar is not in the mockup; playback is simulated; live sync uses `BroadcastChannel` as a stand-in for Reverb; setlist order and transitions live in the session; Settings and People are designed from PLAN.md.)*
 
 ---
 
@@ -153,4 +154,4 @@ Branch: `design/ui-v2-mockup` holds the mockup. Start the scaffold on its own br
 | 9–11 | Done, committed | 79 tests. One Chrome run covered: 9 sections, 30 lyric lines, centred to 0 px and wheel-proof, play brings the metronome in (72 BPM, 4 bars), 90% gives 65 BPM, section tap loops, playhead drag keeps the loop, line tap jumps, mute/solo, editor with 28 lines and 9 markers, timing with 30 rows, Start now set 0:40.0 and + gave 0:40.5, chords hidden in timing and back after. No console errors. |
 | 12 | Done, committed | 82 tests; two-tab Chrome run: tap section 5 moved both pages, header at 96 px on each, leave kept the follower still while the operator went to Bridge, Rejoin returned to Bridge. No console errors. |
 | 13 | Done, committed | 89 tests; Chrome run: settings from the Library profile button, text size, People, validation, invite link made and copied to the clipboard, pending list, role cycle, sign out. Fixed a Livewire morph bug (the link field reused the Name input; each sheet branch now has a `wire:key`). |
-| Final | Not started | |
+| Final | Done | Stubs removed, icons added, all routes swept clean, 89 tests passing. |

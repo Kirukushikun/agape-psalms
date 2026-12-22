@@ -6,14 +6,9 @@ use Illuminate\Support\Facades\Route;
 |--------------------------------------------------------------------------
 | Scaffold routes (Stage 2: pure UI, sample data, no auth)
 |--------------------------------------------------------------------------
-| Every screen in "Agape Psalms UI v2.html" has a route here. Each returns a
-| stub until its checklist step ports it (docs/ui-scaffold-checklist.md).
+| Every screen in "Agape Psalms UI v2.html" has a route here (docs/ui-scaffold-checklist.md).
 | The mockup's screen switcher and demo PIN are mockup-only and are not ported.
 */
-
-$stub = fn (string $title, string $screen, string $step, string $note, array $extra = []) => [
-    'title' => $title, 'screen' => $screen, 'step' => $step, 'note' => $note, ...$extra,
-];
 
 // 00 / 00b: sign in and invite (no tab bar)
 Route::get('/sign-in', \App\Livewire\Auth\SignIn::class)->name('sign-in');

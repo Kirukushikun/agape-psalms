@@ -3,7 +3,7 @@
 **Stack baseline:** Laravel 13.17 (PHP ^8.3) · Livewire 4.4 · MySQL (Laragon locally; production DB to decide, see §1) · Vite · PHPUnit 12 · Laravel Reverb + Echo (live mode, added in Phase 6)
 **References:** `docs/PLAN.md` (behavior spec) · `Agape Psalms UI v2.html` (UI contract, screens 00–09; the screen switcher and demo PIN are "mockup only") · `docs/ui-scaffold-checklist.md` (Stage 2 progress) · `docs/Development Playbook.md` (the method)
 
-> **Status update:** the mockup (Stage 1) is done and approved. Stage 2, the UI scaffold, is **not started**; it comes before the phases in §5, and `ui-scaffold-checklist.md` tracks it. Once it is finished, §5 starts from "swap hardcoded data for real data". Log deviations below as *(actual: …)* when they happen.
+> **Status update:** the mockup (Stage 1) is done and approved. Stage 2, the UI scaffold, is **complete** (Steps 0–13 and Final; deviations are in `ui-scaffold-checklist.md`). §5 now starts from "swap hardcoded data for real data". Log deviations below as *(actual: …)* when they happen.
 
 **Gaps in the spec to close before Phase 2** (the playbook's rule: if you can't write the table, you can't code it):
 
