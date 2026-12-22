@@ -1,0 +1,68 @@
+<div>
+    <div class="lt">
+        <div>
+            <div class="eyebrow"><span class="wm" role="img" aria-label="Agape Psalms" style="height:12px;opacity:.85"></span></div>
+            <h1>Library</h1>
+        </div>
+        <div class="row">
+            <a href="{{ route('settings') }}" class="ib" aria-label="Profile"><x-ui.icon name="user" /></a>
+            <x-ui.icon-button icon="plus" label="Add a song" variant="acc" data-toast="Adding songs isn't saved yet (scaffold)" />
+        </div>
+    </div>
+
+    <label class="search">
+        <x-ui.icon name="search" />
+        <input type="search" wire:model.live.debounce.150ms="q" placeholder="Songs, artists or lyrics" aria-label="Search songs">
+    </label>
+
+    @if ($q === '')
+        <div class="hero">
+            <div class="k">Next up · Sun 27 Dec</div>
+            <h2>Sunday service</h2>
+            <p>4 songs · about 22 min · saved offline</p>
+            <div class="foot">
+                <div class="stack">
+                    @foreach ($setlist as [$title])<x-ui.art :title="$title" />@endforeach
+                </div>
+                <a href="{{ route('setlists') }}" class="pill acc">Open setlist<x-ui.icon name="chr" :size="16" /></a>
+            </div>
+        </div>
+    @endif
+
+    <x-ui.section-header title="All songs" :meta="$q === '' ? $total : $shown.' of '.$total" />
+
+    <div>
+        @forelse ($groups as $letter => $songs)
+            <section data-l="{{ $letter }}" id="letter-{{ $letter }}">
+                <div class="lh"><button type="button" data-sheet="az">{{ $letter }}</button></div>
+                @foreach ($songs as $s)
+                    <a class="song" href="{{ route('songs.show', $s['slug']) }}" wire:key="song-{{ $s['slug'] }}">
+                        <x-ui.art :title="$s['title']" />
+                        <div class="m">
+                            <div class="tx"><b>{{ $s['title'] }}</b><span>{{ $s['artist'] }}</span></div>
+                            <span class="more"><x-ui.icon name="more" /></span>
+                        </div>
+                    </a>
+                @endforeach
+            </section>
+        @empty
+            <x-ui.empty icon="search" title="No songs match “{{ $q }}”" text="Try a title or an artist." />
+        @endforelse
+    </div>
+
+    <a class="mini glass" href="{{ route('practice', 'amazing-grace') }}">
+        <x-ui.art title="Amazing Grace" />
+        <div style="flex:1;min-width:0"><b>Amazing Grace</b><span>Practicing · Verse 1</span></div>
+        <button type="button" class="ib sm" style="background:none" aria-label="Play" data-toast="Playback comes with the Practice screen" onclick="event.preventDefault()"><x-ui.icon name="play" /></button>
+        <div class="bar"></div>
+    </a>
+
+    <x-ui.sheet name="az" title="Jump to" sub="Dimmed letters have no songs">
+        <div class="azg">
+            @foreach (range('A', 'Z') as $l)
+                <button type="button" @class(['no' => ! in_array($l, $letters)])
+                        x-on:click="$dispatch('close-sheet'); document.getElementById('letter-{{ $l }}')?.scrollIntoView({ behavior: 'smooth' })">{{ $l }}</button>
+            @endforeach
+        </div>
+    </x-ui.sheet>
+</div>

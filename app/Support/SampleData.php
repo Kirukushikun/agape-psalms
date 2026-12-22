@@ -28,4 +28,48 @@ class SampleData
     {
         return "linear-gradient(140deg,{$person['from']},{$person['to']})";
     }
+
+    /** @return list<array{title:string, artist:string, slug:string}> */
+    public static function songs(): array
+    {
+        $rows = [
+            ['Amazing Grace', 'John Newton'], ['Be Thou My Vision', 'Irish hymn'], ['Blessed Assurance', 'Fanny Crosby'],
+            ['Come Thou Fount', 'Robert Robinson'], ['Doxology', 'Thomas Ken'], ['Great Is Thy Faithfulness', 'Thomas Chisholm'],
+            ['Holy, Holy, Holy', 'Reginald Heber'], ['How Great Thou Art', 'Carl Boberg'], ['It Is Well', 'Horatio Spafford'],
+            ['Jesus Paid It All', 'Elvina Hall'], ['Joyful, Joyful', 'Henry van Dyke'], ['Oceans', 'Hillsong United'],
+            ['Rock of Ages', 'Augustus Toplady'], ['Take My Life', 'Frances Havergal'], ['Victory in Jesus', 'Eugene Bartlett'],
+            ['Way Maker', 'Sinach'], ['What a Beautiful Name', 'Hillsong Worship'],
+            ['What a Friend We Have in Jesus', 'Joseph Scriven'], ['Worthy Is the Lamb', 'Hillsong Worship'],
+        ];
+
+        return array_map(fn ($r) => ['title' => $r[0], 'artist' => $r[1], 'slug' => \Illuminate\Support\Str::slug($r[0])], $rows);
+    }
+
+    /** Sunday's setlist: [title, key, artist]. */
+    public static function setlist(): array
+    {
+        return [
+            ['Come Thou Fount', 'D', 'Robert Robinson'], ['Holy, Holy, Holy', 'D', 'Reginald Heber'],
+            ['Amazing Grace', 'G', 'John Newton'], ['It Is Well', 'C', 'Horatio Spafford'],
+        ];
+    }
+
+    /** Generated artwork: a stable two-tone gradient and initials per title (same maths as the mockup). */
+    public static function art(string $title): array
+    {
+        $h = 0;
+        foreach (mb_str_split($title) as $c) {
+            $h = ($h * 31 + mb_ord($c)) % 360;
+        }
+        $words = array_values(array_filter(
+            explode(' ', preg_replace('/[^A-Za-z ]/', '', $title)),
+            fn ($w) => $w !== '' && ! preg_match('/^(a|an|the|in|is|of|we|to|it)$/i', $w),
+        ));
+        $ini = implode('', array_map(fn ($w) => strtoupper($w[0]), array_slice($words, 0, 2))) ?: $title[0];
+
+        return [
+            'bg' => 'linear-gradient(140deg,hsl('.$h.' 55% 52%),hsl('.(($h + 50) % 360).' 60% 26%))',
+            'ini' => $ini,
+        ];
+    }
 }

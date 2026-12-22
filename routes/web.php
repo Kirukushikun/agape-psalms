@@ -20,7 +20,7 @@ Route::get('/sign-in', \App\Livewire\Auth\SignIn::class)->name('sign-in');
 Route::get('/invite/{token}', \App\Livewire\Auth\AcceptInvite::class)->name('invite');
 
 // 01 Library
-Route::view('/', 'scaffold.stub', $stub('Library', '01', 'Step 3', 'Songs, A-Z jump and search.', ['active' => 'library']))->name('library');
+Route::get('/', \App\Livewire\Library\Index::class)->name('library');
 
 // 02 / 02b / 03 Songs
 Route::view('/songs/{song}', 'scaffold.stub', $stub('Song chart', '02 · 02b', 'Step 4', 'The chart, transpose and capo, leader keys.', ['tabs' => false]))->name('songs.show');

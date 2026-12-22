@@ -48,9 +48,11 @@ Branch: `design/ui-v2-mockup` holds the mockup. Start the scaffold on its own br
 - *(actual: after a right PIN, or "Open the songbook" on the invite, the app goes to the Library; the mockup only reset the screen. Lockout is a counter on the component, not a real rate limiter; that arrives in Phase 1.)*
 
 ## Step 3 — Library (01)
-- [ ] Song list, A–Z jump rail, search, group by title or artist.
-- [ ] Add-song button; "nothing saved" toast on write actions.
-- [ ] Wordmark in the eyebrow.
+- [x] Song list grouped by letter with sticky letter headers, A–Z jump sheet (dimmed letters have no songs), live search (title and artist; hides the "Next up" card while searching), empty state.
+- [x] Add-song button shows the "nothing saved" toast; profile button goes to Settings.
+- [x] Wordmark in the eyebrow; "Next up" card; mini player (links to Practice).
+- `App\Livewire\Library\Index`, `x-ui.art` (generated artwork), sample songs and setlist in `SampleData` (the 19 songs and Sunday's four, as in the mockup). Styles in `resources/css/library.css`.
+- *(actual: the mockup has no group-by-artist toggle, although PLAN.md lists one, so it is not built. The search box says "lyrics" like the mockup, but the sample data has no lyrics to search yet.)*
 
 ## Step 4 — Song chart (02, 02b)
 - [ ] Chart with sections, chords over lyrics, transpose and capo, auto-scroll, text size (Aa).
@@ -121,4 +123,5 @@ Branch: `design/ui-v2-mockup` holds the mockup. Start the scaffold on its own br
 | 0 | Done, staged for review | Dropped the Bunny font (system stack from the mockup) and the Vite font plugin. Checked at 390x844 in Chrome, no console errors. |
 | 1 | Done, staged for review | Gallery page checked at 390x844 in Chrome: toast, sheet (Esc closes), PIN dots, slider fill and the segmented control all work, no console errors. |
 | 2 | Done, committed | Tested with Livewire tests and a Chrome run at 390x844: wrong PIN, success redirect, invite mismatch and done. No console errors. |
-| 3–Final | Not started | |
+| 3 | Done, committed | 31 tests; Chrome run: 19 rows, search to 3, A-Z sheet scrolls to W, row opens the chart route. |
+| 4–Final | Not started | |
