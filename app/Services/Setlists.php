@@ -15,8 +15,8 @@ class Setlists
 {
     public function __construct(private SongBook $book) {}
 
-    /** The leader is chosen by whoever adds the song (and can be changed later on the song's page). */
-    public function addSong(Setlist $setlist, Song $song, ?User $leader = null): ?SetlistSong
+    /** $withLeader: the screens set it, so a song added by hand always arrives with its usual leader. */
+    public function addSong(Setlist $setlist, Song $song, bool $withLeader = false): ?SetlistSong
     {
         if ($setlist->items()->where('song_id', $song->id)->exists()) {
             return null;
@@ -24,8 +24,10 @@ class Setlists
 
         $item = $setlist->items()->create(['song_id' => $song->id, 'position' => ($setlist->items()->max('position') ?? -1) + 1]);
 
-        if ($leader) {
-            $this->setLeader($item, $leader);
+        // Whoever led it last, in the key they lead it in. It can be changed on the song's page.
+        $last = ! $withLeader ? null : LeaderKey::where('song_id', $song->id)->orderByRaw('last_used_at is null')->orderByDesc('last_used_at')->orderBy('id')->first();
+        if ($last && $last->user) {
+            $this->setLeader($item, $last->user);
         }
 
         return $item->fresh();
@@ -71,10 +73,9 @@ class Setlists
             return;
         }
 
-        // A leader who has saved a key for this song plays it in that key; anyone else leads it in the song's own.
-        $lk = LeaderKey::where('song_id', $item->song_id)->where('user_id', $leader->id)->first();
-        $item->update(['leader_user_id' => $leader->id, 'key_override' => $lk && $lk->key !== $item->song->key ? $lk->key : null]);
-        $lk?->update(['last_used_at' => now()]);
+        $lk = LeaderKey::where('song_id', $item->song_id)->where('user_id', $leader->id)->firstOrFail();
+        $item->update(['leader_user_id' => $leader->id, 'key_override' => $lk->key === $item->song->key ? null : $lk->key]);
+        $lk->update(['last_used_at' => now()]);
     }
 
     /**

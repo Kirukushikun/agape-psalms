@@ -24,7 +24,7 @@ class SetlistSeeder extends Seeder
             $setlist = Setlist::firstOrCreate(['name' => $name, 'service_date' => $date], ['created_by' => $by?->id]);
             foreach ($titles as $title) {
                 if ($song = Song::where('title', $title)->first()) {
-                    $setlists->addSong($setlist, $song, $song->leaderKeys()->orderBy('id')->first()?->user);   // led by the first leader who has a key for it
+                    $setlists->addSong($setlist, $song);
                 }
             }
         }

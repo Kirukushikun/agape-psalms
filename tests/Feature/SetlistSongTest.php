@@ -19,7 +19,6 @@ class SetlistSongTest extends TestCase
     {
         parent::setUp();
         $this->seed(\Database\Seeders\DemoSeeder::class);
-        \App\Models\SetlistSong::query()->update(['leader_user_id' => null, 'key_override' => null]);   // these tests start with no leaders chosen
         $this->signIn();
         $this->sunday = Setlist::firstWhere('name', 'Sunday service');
     }
