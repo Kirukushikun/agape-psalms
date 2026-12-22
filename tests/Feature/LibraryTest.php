@@ -4,6 +4,8 @@ namespace Tests\Feature;
 
 use App\Enums\Role;
 use App\Livewire\Library\Index;
+use App\Models\Setlist;
+use App\Models\Song;
 use App\Support\SampleData;
 use Livewire\Livewire;
 use Tests\TestCase;
@@ -69,5 +71,38 @@ class LibraryTest extends TestCase
         $this->assertSame(SampleData::art('Amazing Grace'), SampleData::art('Amazing Grace'));
         $this->assertSame('AG', SampleData::art('Amazing Grace')['ini']);
         $this->assertSame('HH', SampleData::art('Holy, Holy, Holy')['ini']);
+    }
+
+    public function test_the_row_menu_offers_the_song_actions_to_editors(): void
+    {
+        Livewire::test(Index::class)->call('openMenu', 'amazing-grace')->assertDispatched('open-sheet', name: 'rowmenu')
+            ->assertSee('Add to setlist')->assertSee('Delete song')->assertSee('Request practice tracks')->assertSee('Open chart');
+    }
+
+    public function test_a_member_sees_no_add_or_delete_in_the_row_menu(): void
+    {
+        $this->signIn(Role::Member);
+        Livewire::test(Index::class)->call('openMenu', 'amazing-grace')->assertSee('Request practice tracks')
+            ->assertDontSee('Add to setlist')->assertDontSee('Delete song');
+        Livewire::test(Index::class)->call('openMenu', 'amazing-grace')->call('pickSetlist')->assertForbidden();
+        Livewire::test(Index::class)->call('openMenu', 'amazing-grace')->call('deleteSong')->assertForbidden();
+        $this->assertNotNull(Song::firstWhere('slug', 'amazing-grace'));
+    }
+
+    public function test_adding_a_song_from_the_row_menu_puts_it_at_the_end_of_a_setlist(): void
+    {
+        $setlist = Setlist::whereDate('service_date', '>=', today())->orderBy('service_date')->first();
+        $before = $setlist->items()->count();
+        $c = Livewire::test(Index::class)->call('openMenu', 'oceans')->call('pickSetlist')->assertSee($setlist->name)
+            ->call('addToSetlist', $setlist->id)->assertDispatched('toast')->assertDispatched('close-sheet');
+        $this->assertSame($before + 1, $setlist->items()->count());
+        $c->call('openMenu', 'oceans')->call('pickSetlist')->call('addToSetlist', $setlist->id)->assertDispatched('toast', message: "Already in {$setlist->name}");
+        $this->assertSame($before + 1, $setlist->items()->count());
+    }
+
+    public function test_deleting_a_song_from_the_row_menu(): void
+    {
+        Livewire::test(Index::class)->call('openMenu', 'oceans')->call('deleteSong')->assertDispatched('close-sheet')->assertDontSee('Oceans');
+        $this->assertNull(Song::firstWhere('slug', 'oceans'));
     }
 }

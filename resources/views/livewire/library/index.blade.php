@@ -41,7 +41,7 @@
                         <x-ui.art :title="$s['title']" />
                         <div class="m">
                             <div class="tx"><b>{{ $s['title'] }}</b><span>{{ $s['artist'] }}</span></div>
-                            <span class="more"><x-ui.icon name="more" /></span>
+                            <button type="button" class="more" aria-label="More for {{ $s['title'] }}" wire:click.prevent.stop="openMenu('{{ $s['slug'] }}')"><x-ui.icon name="more" /></button>
                         </div>
                     </a>
                 @endforeach
@@ -72,6 +72,41 @@
             } catch (e) { /* no storage: no shortcut */ }
         })();
     </script>
+
+    {{-- ⋯ on a row: the same actions as a song's own menu --}}
+    <x-ui.sheet name="rowmenu">
+        @if ($open)
+            <div class="row" style="gap:12px;margin-bottom:10px">
+                <x-ui.art :title="$open->title" :size="44" />
+                <div><h4>{{ $open->title }}</h4><div class="sub">{{ $open->artist }} · original key {{ $open->key }}</div></div>
+            </div>
+            @if ($picking)
+                <div class="lead" wire:key="menu-pick">
+                    <div class="sub" style="margin-bottom:6px">{{ $open->title }} goes at the end of:</div>
+                    @forelse ($upcoming as $sl)
+                        <button type="button" wire:key="pick-{{ $sl->id }}" wire:click="addToSetlist({{ $sl->id }})">
+                            <span class="av" style="background:#33333B"><x-ui.icon name="list" :size="18" /></span>
+                            <span class="tx"><b>{{ $sl->name }}</b><span>{{ $sl->service_date->format('D j M') }}</span></span>
+                        </button>
+                    @empty
+                        <x-ui.empty icon="list" title="No upcoming setlists" text="Make one on the Setlists tab first." />
+                    @endforelse
+                </div>
+            @else
+                <div class="menu" wire:key="menu-actions">
+                    <a href="{{ route('songs.show', $open->slug) }}" style="display:flex;align-items:center;gap:14px;padding:12px 14px;border-bottom:1px solid var(--line);color:inherit;text-decoration:none"><span class="mi" style="--c:#C9F36A"><x-ui.icon name="doc" /></span><span class="tx"><b>Open chart</b></span><x-ui.icon name="chr" class="ch" /></a>
+                    @can('edit-setlists')
+                        <button type="button" wire:click="pickSetlist"><span class="mi" style="--c:#7CC4FF"><x-ui.icon name="list" /></span><span class="tx"><b>Add to setlist</b></span><x-ui.icon name="chr" class="ch" /></button>
+                    @endcan
+                    <a href="{{ route('tracks.new', ['title' => $open->title]) }}" style="display:flex;align-items:center;gap:14px;padding:12px 14px;border-bottom:1px solid var(--line);color:inherit;text-decoration:none"><span class="mi" style="--c:#B49CFF"><x-ui.icon name="wave" /></span><span class="tx"><b>Request practice tracks</b></span><x-ui.icon name="chr" class="ch" /></a>
+                    <a href="{{ route('songs.export', $open->slug) }}" style="display:flex;align-items:center;gap:14px;padding:12px 14px;border-bottom:1px solid var(--line);color:inherit;text-decoration:none"><span class="mi" style="--c:#6BF0C8"><x-ui.icon name="doc" /></span><span class="tx"><b>Export ChordPro</b></span><x-ui.icon name="chr" class="ch" /></a>
+                    @can('edit-songs')
+                        <button type="button" class="del" wire:click="deleteSong" wire:confirm="Delete {{ $open->title }} for everyone? This can't be undone."><span class="mi" style="--c:#FF7A7A"><x-ui.icon name="trash" /></span><span class="tx"><b>Delete song</b></span></button>
+                    @endcan
+                </div>
+            @endif
+        @endif
+    </x-ui.sheet>
 
     <x-ui.sheet name="az" title="Jump to" sub="Dimmed letters have no songs">
         <div class="azg">

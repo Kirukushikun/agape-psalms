@@ -4,6 +4,8 @@ namespace App\Livewire\Library;
 
 use App\Models\Setlist;
 use App\Models\Song;
+use App\Services\Setlists;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Url;
@@ -15,6 +17,47 @@ class Index extends Component
 {
     #[Url(as: 'q', except: '')]
     public string $q = '';
+
+    /** The song whose ⋯ menu is open (its slug), and whether it is choosing a setlist. */
+    public ?string $menu = null;
+
+    public bool $picking = false;
+
+    public function openMenu(string $slug): void
+    {
+        $this->menu = Song::where('slug', $slug)->value('slug');
+        $this->picking = false;
+        if ($this->menu) {
+            $this->dispatch('open-sheet', name: 'rowmenu');
+        }
+    }
+
+    public function pickSetlist(): void
+    {
+        Gate::authorize('edit-setlists');
+        $this->picking = true;
+    }
+
+    public function addToSetlist(int $setlistId, Setlists $setlists): void
+    {
+        Gate::authorize('edit-setlists');
+        $song = Song::where('slug', $this->menu)->firstOrFail();
+        $setlist = Setlist::findOrFail($setlistId);
+        $added = $setlists->addSong($setlist, $song);
+        $this->reset('menu', 'picking');
+        $this->dispatch('close-sheet');
+        $this->dispatch('toast', message: $added ? "Added to {$setlist->name}" : "Already in {$setlist->name}");
+    }
+
+    public function deleteSong(): void
+    {
+        Gate::authorize('edit-songs');
+        $song = Song::where('slug', $this->menu)->firstOrFail();
+        $song->delete();
+        $this->reset('menu', 'picking');
+        $this->dispatch('close-sheet');
+        $this->dispatch('toast', message: "Deleted {$song->title}");
+    }
 
     public function render()
     {
@@ -51,7 +94,11 @@ class Index extends Component
         $letters = Song::pluck('title')
             ->map(fn ($n) => Str::upper(Str::substr(ltrim($n, " \"'("), 0, 1)))->unique()->values()->all();
 
+        $open = $this->menu ? Song::firstWhere('slug', $this->menu) : null;
+
         return view('livewire.library.index', [
+            'open' => $open,
+            'upcoming' => $open && Gate::allows('edit-setlists') ? Setlist::whereDate('service_date', '>=', today())->orderBy('service_date')->get(['id', 'name', 'service_date']) : collect(),
             'groups' => $groups,
             'total' => $total,
             'shown' => $songs->count(),
