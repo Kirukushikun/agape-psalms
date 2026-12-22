@@ -4,7 +4,7 @@
 .pbg{position:absolute;inset:0;background:radial-gradient(130% 55% at 50% -5%,rgba(201,243,106,.20),transparent 60%),radial-gradient(80% 40% at 100% 0%,rgba(124,196,255,.10),transparent 60%),var(--bg)}
 .pr{position:absolute;inset:0;overflow-y:auto;padding-top:54px;padding-bottom:190px;scrollbar-width:none}
 .pr::-webkit-scrollbar{display:none}
-.lyr{margin:14px 12px 0;padding:16px 18px;border-radius:24px;background:rgba(255,255,255,.04);border:1px solid var(--line)}
+.lyr{margin:14px 20px 0;padding:16px 18px;border-radius:24px;background:rgba(255,255,255,.04);border:1px solid var(--line)}
 .lyr{position:relative;overflow:hidden;padding:0 !important}
 .lyrs{height:100%;overflow:hidden;padding:0 18px;touch-action:none;-webkit-mask:linear-gradient(rgba(0,0,0,.45),#000 10%,#000 78%,rgba(0,0,0,.45));mask:linear-gradient(rgba(0,0,0,.45),#000 10%,#000 78%,rgba(0,0,0,.45))}
 .lyrs::before{content:"";display:block;height:14px}
@@ -54,7 +54,7 @@
 .ks .stp button{width:44px;height:46px}
 .ks .stp .v{display:flex;align-items:baseline;gap:6px}
 .ks .stp .v small{font-size:11px}
-.mix{margin:20px 12px 0;border-radius:24px;background:rgba(255,255,255,.03);border:1px solid var(--line);padding:6px 0 8px}
+.mix{margin:20px 20px 0;border-radius:24px;background:rgba(255,255,255,.03);border:1px solid var(--line);padding:6px 0 8px}
 .mix .hd{display:flex;align-items:center;justify-content:space-between;padding:10px 16px 6px}
 .mix .hd b{font-size:16px;font-weight:700}
 .stem{display:flex;align-items:center;gap:12px;height:50px;padding:0 12px 0 16px}
