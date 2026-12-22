@@ -16,6 +16,8 @@ return Application::configure(basePath: dirname(__DIR__))
         // A guest at the front door sees the home page; a guest following any other link is asked to sign in.
         $middleware->redirectGuestsTo(fn (Request $request) => $request->is('/') ? '/welcome' : '/sign-in');
         $middleware->redirectUsersTo('/');
+        $middleware->appendToGroup('web', \App\Http\Middleware\SecurityHeaders::class);
+        $middleware->alias(['active' => \App\Http\Middleware\EnsureActive::class]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

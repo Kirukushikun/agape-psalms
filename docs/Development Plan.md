@@ -210,13 +210,15 @@ Each phase ends runnable and demoable. Don't start a phase before the previous o
 - Backups copied off the VM, storage cap and cleanup, the danger-zone flows (preview → confirm → execute).
 
 ### Phase 9 — Hardening *(checklist-driven)*
-- [ ] Every route and action authorized by policy, not menu visibility.
-- [ ] No chart, track URL or setlist reachable by direct link that the list would hide.
-- [ ] Every state-table transition has a reachable control and a real handler.
-- [ ] Only the operator can change the live section; test with a follower's token.
-- [ ] PINs hashed, attempts throttled, invites single use and expiring.
-- [ ] Test coverage: happy path, every branch of the state tables, every role × action combination.
-- [ ] Copyright: the app sits behind logins; check the church's CCLI licence.
+- [x] Every route and action authorized by policy, not menu visibility. *(`RoleMatrixTest` runs every route and every Livewire action once per role and as a guest; a test also fails if any GET route other than the home page, sign-in and invites is reachable without `auth`.)*
+- [x] No chart, track URL or setlist reachable by direct link that the list would hide. *(A deleted song's old links all 404; a stem is served only once all six exist, so a half-split song is not reachable; every signed-in person sees every song and setlist by design, the team being one group.)*
+- [x] Every state-table transition has a reachable control and a real handler. *(Invite: PIN set, expiry, Cancel, Reset PIN. Request: ask, claim, complete, fail, Try again, release, timeout. Live: start, section, song, hand over, end, leave, rejoin. Transition: add, edit, remove, re-resolve, warning. Each has a test in `AuthScreensTest`, `SettingsPeopleTest`, `TracksTest`, `LiveModeTest`, `SetlistSongTest` or `TransitionResolverTest`.)*
+- [x] Only the operator can change the live section; test with a follower's token. *(`HardeningTest`: a follower's Livewire calls and every service call are refused, the session is unchanged, and `/live/operator` sends a follower back.)*
+- [x] PINs hashed, attempts throttled, invites single use and expiring. *(Existing tests, plus `HardeningTest`: hashes only, 4 to 6 digits only, nothing sensitive in the sign-in page.)*
+- [x] Test coverage: happy path, every branch of the state tables, every role × action combination.
+- [ ] Copyright: the app sits behind logins; check the church's CCLI licence. **Left for the church:** nothing in the code can settle whether the licence covers projecting or sharing lyrics and chords in an app, or storing split recordings. Practice tracks are the riskiest part: they are copies of recordings, so only upload what the church may copy.
+- *(actual, added)* Deactivated people are signed out on their next request (`EnsureActive`, also re-run on every Livewire action). Every response carries `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy` (and HSTS over HTTPS). File uploads need a signed-in person and are throttled. `composer audit` and `npm audit` are clean. `.env.example` lists the production settings (`APP_DEBUG=false`, `SESSION_SECURE_COOKIE=true`).
+- **Still to do before real use (needs the live site):** HTTPS; `APP_ENV=production`, `APP_DEBUG=false`; change the seeded PINs (the seeder refuses in production, but the local data has 1234); a test with two real phones.
 
 ---
 

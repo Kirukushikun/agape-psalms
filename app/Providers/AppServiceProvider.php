@@ -21,6 +21,9 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // Livewire re-runs these on every action, so a person deactivated mid-session is out on their next tap.
+        \Livewire\Livewire::addPersistentMiddleware([\App\Http\Middleware\EnsureActive::class]);
+
         // Members can't edit songs or setlists; only Admins manage people. Enforced here, not in the UI alone.
         Gate::define('edit-songs', fn (User $u) => $u->active && $u->role->canEditSongs());
         Gate::define('edit-setlists', fn (User $u) => $u->active && $u->role->canEditSongs());

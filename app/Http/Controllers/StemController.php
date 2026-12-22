@@ -13,6 +13,8 @@ class StemController extends Controller
     public function show(Song $song, string $stem): BinaryFileResponse
     {
         $stem = Stem::tryFrom($stem) ?? abort(404);
+        // Only a finished set is reachable: stems arrive one by one while a song is being split.
+        abort_unless($song->tracks()->count() === count(Stem::cases()), 404);
         $track = $song->tracks()->where('stem', $stem->value)->firstOrFail();
         $disk = Storage::disk('local');
         abort_unless($disk->exists($track->path), 404);

@@ -29,7 +29,7 @@ Route::view('/welcome', 'welcome')->name('welcome');
 Route::get('/sign-in', SignIn::class)->middleware('guest')->name('sign-in');
 Route::get('/invite/{token}', AcceptInvite::class)->name('invite');
 
-Route::middleware('auth')->group(function () {
+Route::middleware(['auth', 'active'])->group(function () {
 
     // 01 Library
     Route::get('/', Index::class)->name('library');
