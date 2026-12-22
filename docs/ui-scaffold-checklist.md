@@ -89,8 +89,11 @@ Branch: `design/ui-v2-mockup` holds the mockup. Start the scaffold on its own br
 - *(actual: the mockup's key and capo steppers did nothing on this screen either. Transition chords stay fixed to the song's own key; whether they should follow each person's key and capo is still an open question in PLAN.md. Setlists 2 and 3 reuse the four sample songs.)*
 
 ## Step 8 — Tracks and new split (05, 06)
-- [ ] Track list with status (Pending, Splitting, Ready, Failed with reason and retry).
-- [ ] New split: file upload, link request, computer-only note.
+- [x] Track list: the "Splitting now" card (62% ring, six stems with done/working states), Needs attention (Failed with reason, Upload file, Try again), In line (Waiting), Ready (with Practice links).
+- [x] New split sheet: song (required, with a tick), optional artist, Upload file / YouTube link switch, the drop zone, "You'll get 6 stems", Add to queue. It is a sheet, not a page; `/tracks/new` opens it on load.
+- [x] Real behaviour with component state: Add to queue validates (title required; a YouTube link must be a link), refuses a song that is **already requested or split** and says where it is (a PLAN.md rule), appends to In line and toasts. Try again moves a failed song back into line.
+- `App\Livewire\Tracks\Index`, styles in `resources/css/tracks.css`; server toasts via `$this->dispatch('toast', message: …)`.
+- *(actual: choosing a file and Upload file only toast; the queue resets on reload because there is no storage yet. "Computer only" is not enforced; the sheet says the church PC does the splitting.)*
 
 ## Step 9 — Practice player (07)
 - [ ] Layout: metronome beats (when on), Key and Speed, lyrics card, stem mixer, bottom bar.
@@ -140,4 +143,5 @@ Branch: `design/ui-v2-mockup` holds the mockup. Start the scaffold on its own br
 | 5 | Done, committed | 43 tests; Chrome run through the editor: 12 lines and 3 markers load, tap Am gives `G - Am`, drag D onto a letter shows the slice and lands, Chorus/Verse/Intro drag in, verses renumber to 4, double-tap removes, chord line `G C D`, Save toast. No console errors. |
 | 6 | Done, committed | 48 tests; Chrome run: the handle drag moved a song, the order survived a reload, the switch and Past tab work, no console errors. |
 | 7 | Done, committed | 70 tests (12 new feature tests, 10 unit); Chrome run: swipe left/right/edge, pill, sheet open and close, saved `D - Am - D - G`, reorder re-resolves to `D - Em - A - D`. No console errors. |
-| 8–Final | Not started | |
+| 8 | Done, committed | 78 tests; Chrome run: validation messages, link error, add closes the sheet and shows the toast, Try again, `/tracks/new` auto-opens. No console errors. |
+| 9–Final | Not started | |

@@ -147,4 +147,13 @@ class SampleData
 
         return $own ? ['written' => $own['key'], 'sections' => $own['sections']] : ['written' => 'G', 'sections' => self::chart()];
     }
+
+    /** The six stems: [name, icon, colour]. */
+    public static function stems(): array
+    {
+        return [
+            ['Vocals', 'mic', '#C9F36A'], ['Drums', 'drum', '#7CC4FF'], ['Bass', 'bass', '#B49CFF'],
+            ['Guitar', 'guitar', '#FFC46B'], ['Piano', 'piano', '#6BF0C8'], ['Other', 'spark', '#FF8F8F'],
+        ];
+    }
 }

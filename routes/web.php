@@ -31,8 +31,8 @@ Route::get('/setlists', \App\Livewire\Setlists\Index::class)->name('setlists');
 Route::get('/setlists/{setlist}/{position}', \App\Livewire\Setlists\Show::class)->whereNumber(['setlist', 'position'])->name('setlists.show');
 
 // 05 / 06 Tracks
-Route::view('/tracks', 'scaffold.stub', $stub('Tracks', '05', 'Step 8', 'Split songs and their status.', ['active' => 'tracks']))->name('tracks');
-Route::view('/tracks/new', 'scaffold.stub', $stub('New split', '06', 'Step 8', 'Upload a file or request a song. Computer only.', ['tabs' => false]))->name('tracks.new');
+Route::get('/tracks', \App\Livewire\Tracks\Index::class)->name('tracks');
+Route::get('/tracks/new', \App\Livewire\Tracks\Index::class)->defaults('new', true)->name('tracks.new');
 
 // 07 Practice
 Route::view('/songs/{song}/practice', 'scaffold.stub', $stub('Practice', '07', 'Steps 9 · 10 · 11', 'Mixer, seek line, metronome, practice lyrics.', ['tabs' => false]))->name('practice');
