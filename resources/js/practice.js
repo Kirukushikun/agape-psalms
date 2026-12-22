@@ -27,6 +27,11 @@ const SHORT = { x: 'All', i: 'In', o: 'Out', c: 'C', b: 'B', p: 'PC', t: 'T' };
 const MAJ = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'];
 const MIN = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'G#', 'A', 'Bb', 'B'];
 const PC = { C: 0, 'C#': 1, Db: 1, D: 2, 'D#': 3, Eb: 3, E: 4, F: 5, 'F#': 6, Gb: 6, G: 7, 'G#': 8, Ab: 8, A: 9, 'A#': 10, Bb: 10, B: 11 };
+// A chord symbol moved by n semitones: "Em" to "Gm" at +3, and any bass note ("D/F#") moves with it.
+function shiftChord(chord, n) {
+  if (!n) return chord;
+  return chord.replace(/[A-G][#b]?/g, (note) => MAJ[(((PC[note] + n) % 12) + 12) % 12]);
+}
 function shiftKey(key, n) {
   const m = /^([A-G][#b]?)(.*)$/.exec(key || '');
   if (!m || PC[m[1]] === undefined) return key || '';
@@ -190,6 +195,7 @@ export function initPractice(cfg) {
     semis = Math.max(-6, Math.min(6, semis + n));
     $('#pKey').textContent = shiftKey(cfg.key, semis);
     applySoundTouch();
+    if (ready) { lyrBuild(); lyrUpdate(true); }   // the chords in the lyrics move with the key
   }
 
   // ---- metronome: clicks are put on the audio clock a little ahead, on the song's own beat grid -------------
@@ -239,30 +245,14 @@ export function initPractice(cfg) {
   }
   $('#metBars').innerHTML = Array.from({ length: BEATS }, () => '<i></i>').join('');
 
-  // ---- the chord on now and the one next, moved with the key change ----------------------------------------------
-  let chordKey = '';
-  function chordShow(p) {
-    if (!CHORDS.length) return;
-    const i = CHORDS.findIndex((g) => p < g.e);                          // the first chord that hasn't ended
-    const on = i >= 0 && p >= CHORDS[i].s;                                // a gap between chords is no chord
-    const nx = i < 0 ? null : CHORDS[on ? i + 1 : i];
-    const now = on ? CHORDS[i].c : '', next = nx ? nx.c : '';
-    const sig = `${now}|${next}|${semis}`;
-    if (sig === chordKey) return;
-    chordKey = sig;
-    $('#chNow').textContent = now ? shiftKey(now, semis) : '–';
-    $('#chNext').textContent = next ? shiftKey(next, semis) : '–';
-  }
-
   function frame() {
     if (pPlaying) { pPos = position(); seekUpdate(); pepUI(); }
-    chordShow(pPos);
     metShowBeat(pPos);
     requestAnimationFrame(frame);
   }
 
   // ---- practice lyrics: the timeline; the current line follows playback ---------------------------------------
-  const sgs = (l) => parse(l).map(([c, t]) => `<span class="sg"><span class="ch">${c || '&nbsp;'}</span><span>${t || '&nbsp;'}</span></span>`).join('');
+  const sgs = (l) => parse(l).map(([c, t]) => `<span class="sg"><span class="ch">${c ? shiftChord(c, semis) : '&nbsp;'}</span><span>${t || '&nbsp;'}</span></span>`).join('');
   let LYR = [], lyrCur = -1;
   const pmStart = (k) => { const m = PMK[k], end = k < PMK.length - 1 ? PMK[k + 1].at : PLINE.length; return m.at < end ? PLINE[m.at].t : (m.t ?? 0); };
   function psecFromLyrics() {
@@ -312,21 +302,51 @@ export function initPractice(cfg) {
       for (let n = m.at; n < end; n++) { PLINE[n].t = Math.round((lead + acc / tot * span) * 10) / 10; acc += 1; li++; }
     });
   }
+  // Puts the chords the splitter heard over the words, the way ICVault does. The lyrics are timed by line, not word, so
+  // each word's time is a guess spread evenly over how long the line is likely sung for; the chords can be a little
+  // off, and the lyric editor fixes them. Only for lyrics that have no chords yet, and only on screen: they are kept
+  // when someone saves the practice lyrics.
+  const HAS_CHORDS = /\[[A-G][#b]?[^\]]*\]/;
+  function placeChords() {
+    if (!CHORDS.length || PLINE.some((l) => HAS_CHORDS.test(l.text))) return;
+    PLINE.forEach((l, n) => {
+      const words = l.text.match(/\S+\s*/g) || [];
+      if (!words.length) return;
+      const s = l.t, e = n + 1 < PLINE.length ? Math.max(PLINE[n + 1].t, s + 0.5) : Math.max(D, s + 5);
+      const chars = words.reduce((a, w) => a + w.length, 0) || 1, sungEnd = Math.min(e, s + Math.max(1.2, chars * 0.075));
+      const startOf = [];
+      for (let k = 0, c = 0; k < words.length; c += words[k].length, k++) startOf.push(s + (sungEnd - s) * c / chars);
+      const marks = [];   // [word index, chord]
+      for (const g of CHORDS.filter((x) => x.e > s + 0.05 && x.s < e - 0.05)) {
+        const at = Math.max(g.s, s);
+        let w = 0;
+        while (w + 1 < words.length && startOf[w + 1] <= at + 0.15) w++;
+        const trailing = at >= sungEnd && marks.length;                 // after the last word: it rings out at the end of the line
+        const mark = [trailing ? words.length : w, g.c];
+        if (marks.length && marks[marks.length - 1][0] === mark[0] && !trailing) marks[marks.length - 1] = mark; else marks.push(mark);
+      }
+      const at = new Map(marks);
+      l.text = words.map((w, k) => (at.has(k) ? `[${at.get(k)}]` : '') + w).join('') + (at.has(words.length) ? `[${at.get(words.length)}]` : '');
+    });
+  }
   function buildFromCfg() {
     PMK.length = 0; PLINE.length = 0;
     cfg.marks.forEach((m) => PMK.push({ ty: TY[m.type], at: m.at, t: m.t }));
     cfg.lines.forEach((l) => PLINE.push({ text: l.text, t: l.t }));
     if (!PMK.length) PMK.push({ ty: 'x', at: 0, t: 0 });   // a song with no chart yet: one section, the whole recording
-    nameMarkers(); spread(); psecFromLyrics();
+    nameMarkers(); spread(); placeChords(); psecFromLyrics();
   }
 
   // ---- the lyric editor: the same chord editor as the chart, plus tap-along timing ---------------------------
   const pEdOpen = () => $('#pEdit').classList.contains('open');
   const pEd = ChordEditor.makeEditor($('#pEdit'), {
-    timing: true, now: () => pPos,
+    timing: true, sections: true, now: () => pPos,
     onSave: (lines, MK, TM) => {
       PLINE.length = 0; lines.forEach((x, i) => PLINE.push({ text: x, t: TM[i] }));
-      MK.forEach((m, k) => Object.assign(PMK[k], { at: m.at, t: m.t ?? null }));
+      // sections can be added, moved and removed here, so the list is rebuilt from the editor's
+      PMK.length = 0; MK.forEach((m) => PMK.push({ ty: TY[m.type] ?? 'v', at: m.at, t: m.t ?? null }));
+      if (!PMK.length) PMK.push({ ty: 'v', at: 0, t: 0 });
+      nameMarkers();
       psecFromLyrics(); seekDraw(); lyrBuild(); lyrUpdate(true);
       persist();
     },
@@ -347,7 +367,7 @@ export function initPractice(cfg) {
   function lyEdOpen() {
     $('#pEdit').classList.add('open');
     $$('#pEdMode button').forEach((x, i) => x.classList.toggle('on', i === 0)); pEd.mode = 'chords'; $('#pEdit').classList.remove('mode-timing');
-    pEd.load(PLINE.map((x) => x.text), PMK.map((m) => ({ name: m.name, c: m.c, at: m.at, t: m.t })), PLINE.map((x) => x.t));
+    pEd.load(PLINE.map((x) => x.text), PMK.map((m) => ({ type: Object.keys(TY).find((k) => TY[k] === m.ty) ?? 'verse', at: m.at, t: m.t })), PLINE.map((x) => x.t));
     const k = LYR[lyrCur]?.k ?? 0, mk = $(`#pEdit .emk[data-m="${k}"]`);
     if (mk) $('#pEdit .edScroll').scrollTop = mk.offsetTop - 200;
     if (pPlaying) startSources(pPos);            // no section loop while editing

@@ -31,11 +31,6 @@
                 </div>
             </div>
 
-            <div class="chn" id="chn" @if (! $cfg['chords']) hidden @endif aria-live="off">
-                <div><small>Chord</small><b id="chNow">–</b></div>
-                <div class="nx"><small>Next</small><b id="chNext">–</b></div>
-            </div>
-
             <div class="lyr" id="lyr">
                 @if ($cfg['save'])<button type="button" class="lyedit" id="lyEdit" aria-label="Edit practice lyrics"><x-ui.icon name="edit" /></button>@endif
                 <div class="lyrs" id="lyrs"></div>

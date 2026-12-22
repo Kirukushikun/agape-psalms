@@ -423,7 +423,7 @@ class TracksTest extends TestCase
         $this->allStems($r);
 
         $this->get(route('practice', $r))->assertOk()->assertSee('"beatOffset":0.5', false)->assertSee('"bpm":96', false)->assertSee('"key":"Em"', false)
-            ->assertSee('"c":"Em"', false)->assertSee('id="chNow"', false);
+            ->assertSee('"c":"Em"', false)->assertDontSee('id="chNow"', false);
         Livewire::test(Index::class)->assertSee('Em')->assertSee('96 BPM');
     }
 
