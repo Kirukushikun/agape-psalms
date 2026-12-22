@@ -33,3 +33,10 @@
 .ss .grip{cursor:grab;touch-action:none;padding:6px}
 .ss.sortable-chosen,.ss[data-sorting]{background:var(--s2)}
 .sw{cursor:pointer}
+
+/* Add songs sheet: tick several, grouped by letter, scrolls without a visible bar */
+.lead.pick{max-height:46vh;overflow-y:auto;scrollbar-width:none;-ms-overflow-style:none;overscroll-behavior:contain}
+.lead.pick::-webkit-scrollbar{display:none}
+.pk-lh{position:sticky;top:0;z-index:2;padding:8px 14px 4px;font-size:12.5px;font-weight:700;letter-spacing:.06em;color:var(--acc);background:rgba(20,20,24,.92);backdrop-filter:blur(10px)}
+.lead.pick .tick{width:24px;height:24px;flex:none;border-radius:50%;border:1.5px solid var(--line2);display:grid;place-items:center;color:transparent}
+.lead.pick button.on .tick{background:var(--acc);border-color:var(--acc);color:var(--accInk)}

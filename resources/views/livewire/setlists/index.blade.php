@@ -108,17 +108,26 @@
             </div>
         </x-ui.sheet>
 
-        <x-ui.sheet name="addsong" title="Add a song" sub="Tap a song to add it to the end">
-            <label class="search" style="margin:8px 0"><x-ui.icon name="search" /><input type="search" wire:model.live.debounce.150ms="addQ" placeholder="Search the library" aria-label="Search the library"></label>
-            <div class="lead" style="max-height:48vh;overflow:auto">
-                @forelse ($candidates as $c)
-                    <button type="button" wire:key="cand-{{ $c->id }}" wire:click="addSong({{ $current?->id ?? 0 }}, {{ $c->id }})" x-on:click="$dispatch('close-sheet')">
-                        <x-ui.art :title="$c->title" />
-                        <span class="tx"><b>{{ $c->title }}</b><span>{{ $c->artist }}</span></span>
-                    </button>
-                @empty
-                    <x-ui.empty icon="search" title="Nothing to add" text="Every match is already in this setlist." />
-                @endforelse
+        <x-ui.sheet name="addsong" title="Add songs" sub="Tick as many as you like, then add them together">
+            <div x-data="{ sel: [] }" x-on:close-sheet.window="sel = []">
+                <label class="search" style="margin:8px 0"><x-ui.icon name="search" /><input type="search" wire:model.live.debounce.150ms="addQ" placeholder="Search the library" aria-label="Search the library"></label>
+                <div class="lead pick">
+                    @forelse ($candidates as $letter => $group)
+                        <div class="pk-lh" wire:key="cl-{{ $letter }}">{{ $letter }}</div>
+                        @foreach ($group as $c)
+                            <button type="button" wire:key="cand-{{ $c->id }}" :class="{ on: sel.includes({{ $c->id }}) }" x-on:click="sel = sel.includes({{ $c->id }}) ? sel.filter((x) => x !== {{ $c->id }}) : [...sel, {{ $c->id }}]" :aria-pressed="sel.includes({{ $c->id }}) ? 'true' : 'false'">
+                                <x-ui.art :title="$c->title" />
+                                <span class="tx"><b>{{ $c->title }}</b><span>{{ $c->artist }}</span></span>
+                                <span class="tick" aria-hidden="true"><x-ui.icon name="check" :size="15" /></span>
+                            </button>
+                        @endforeach
+                    @empty
+                        <x-ui.empty icon="search" title="Nothing to add" text="Every match is already in this setlist." />
+                    @endforelse
+                </div>
+                <button type="button" class="btn acc" style="margin-top:12px;width:100%" :disabled="!sel.length"
+                    x-on:click="$wire.addSongs({{ $current?->id ?? 0 }}, sel).then(() => { sel = []; $dispatch('close-sheet') })"
+                    x-text="sel.length ? 'Add ' + sel.length + (sel.length === 1 ? ' song' : ' songs') : 'Pick songs to add'">Pick songs to add</button>
             </div>
         </x-ui.sheet>
     @endcan

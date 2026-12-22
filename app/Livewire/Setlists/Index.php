@@ -109,6 +109,22 @@ class Index extends Component
         $this->dispatch('toast', message: 'Setlist deleted');
     }
 
+    /** The multi-select sheet: several songs at once, in the order they were ticked. @param list<int> $songIds */
+    public function addSongs(int $setlistId, array $songIds, Setlists $setlists): void
+    {
+        Gate::authorize('edit-setlists');
+
+        $setlist = Setlist::findOrFail($setlistId);
+        $added = 0;
+        foreach (array_unique(array_map('intval', $songIds)) as $id) {
+            if ($song = Song::query()->find($id)) {
+                $added += $setlists->addSong($setlist, $song) ? 1 : 0;
+            }
+        }
+        $this->reset('addQ');
+        $this->dispatch('toast', message: $added === 1 ? 'Added 1 song' : "Added {$added} songs");
+    }
+
     public function addSong(int $setlistId, int $songId, Setlists $setlists): void
     {
         Gate::authorize('edit-setlists');
@@ -142,7 +158,8 @@ class Index extends Component
             'others' => $pool->where('id', '!=', $current?->id),
             'candidates' => $current
                 ? Song::query()->orderByRaw('lower(title)')->when($q !== '', fn ($w) => $w->where(fn ($m) => $m->whereRaw('lower(title) like ?', ['%'.$q.'%'])->orWhereRaw('lower(artist) like ?', ['%'.$q.'%'])))
-                    ->limit(40)->get(['id', 'title', 'artist'])->reject(fn ($s) => in_array($s->id, $inList, true))
+                    ->get(['id', 'title', 'artist'])->reject(fn ($s) => in_array($s->id, $inList, true))
+                    ->groupBy(fn ($s) => \Illuminate\Support\Str::upper(\Illuminate\Support\Str::substr(ltrim($s->title, " \"'("), 0, 1)) ?: '#')->sortKeys()
                 : collect(),
         ]);
     }

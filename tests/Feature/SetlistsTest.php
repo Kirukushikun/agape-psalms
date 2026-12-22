@@ -55,6 +55,20 @@ class SetlistsTest extends TestCase
         $this->assertNull(Setlist::firstWhere('name', 'X')->leader_user_id);   // not a person on the team
     }
 
+    public function test_several_songs_can_be_added_at_once_and_the_list_is_grouped_by_letter(): void
+    {
+        $free = Song::orderBy('id')->get()->reject(fn ($s) => $this->sunday->items()->where('song_id', $s->id)->exists())->values();
+        $before = $this->sunday->items()->count();
+
+        $page = Livewire::test(Index::class)->assertSeeHtml('class="pk-lh"');
+        $page->call('addSongs', $this->sunday->id, [$free[1]->id, $free[0]->id, $free[1]->id, 999999])->assertDispatched('toast', message: 'Added 2 songs');
+        $this->assertSame($before + 2, $this->sunday->items()->count());
+        $this->assertSame([$free[1]->id, $free[0]->id], $this->sunday->items()->reorder("position", "desc")->limit(2)->pluck('song_id')->reverse()->values()->all());   // ticked order
+
+        $this->signIn(Role::Member);
+        Livewire::test(Index::class)->call('addSongs', $this->sunday->id, [$free[2]->id])->assertForbidden();
+    }
+
     public function test_it_lists_the_next_service_open_with_its_songs_in_order(): void
     {
         $this->get('/setlists')->assertOk()->assertSee('Sunday service')->assertSeeInOrder(
