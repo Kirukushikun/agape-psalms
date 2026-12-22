@@ -1,7 +1,6 @@
 // The splitting page (Admins, on a capable PC): takes the next waiting request, gets its audio,
 // splits it with HT-Demucs in a worker, sends the six stems to the server and marks the request ready.
 // It carries on to the next request until stopped. Heartbeats keep the claim alive.
-import workerUrl from './splitter.worker.js?url';
 
 const $ = (s) => document.querySelector(s);
 const xsrf = () => decodeURIComponent(document.cookie.match(/(?:^|; )XSRF-TOKEN=([^;]+)/)?.[1] ?? '');
@@ -54,7 +53,11 @@ export async function initSplitter() {
   // The page is cross-origin isolated (for several cores), and an isolated page may only start workers whose script
   // carries the same headers. A worker made from a Blob inherits the page's policy, so the script is fetched into one.
   async function startWorker() {
-    const code = await (await fetch(workerUrl)).text();
+    // The worker is a plain file in public/js, not part of the Vite bundle: the dev server rewrites bundled files with
+    // imports a Blob can't resolve (that made the worker fail to start with no message).
+    const res = await fetch('/js/splitter.worker.js', { cache: 'no-cache' });
+    if (!res.ok) throw new Error(`The splitting engine didn't load (${res.status}).`);
+    const code = await res.text();
     return new Worker(URL.createObjectURL(new Blob([code], { type: 'text/javascript' })), { type: 'module' });
   }
   function dropWorker() { worker?.terminate(); worker = null; }
@@ -67,7 +70,11 @@ export async function initSplitter() {
       const sent = [];
       const stop = () => { dropWorker(); no(signal.reason); };
       signal.addEventListener('abort', stop, { once: true });
-      worker.onerror = (e) => { signal.removeEventListener('abort', stop); dropWorker(); no(new Error(e.message || 'The splitting worker stopped unexpectedly.')); };
+      worker.onerror = (e) => {
+        console.error('Splitting worker failed', { message: e.message, file: e.filename, line: e.lineno, col: e.colno });
+        signal.removeEventListener('abort', stop); dropWorker();
+        no(new Error(e.message || 'The splitting worker stopped unexpectedly.'));
+      };
       worker.onmessage = ({ data }) => {
         if (data.type === 'progress') show(j.title, data.text, 0.05 + 0.9 * data.pct);
         else if (data.type === 'stem') {
