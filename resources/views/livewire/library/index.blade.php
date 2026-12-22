@@ -21,7 +21,7 @@
         <div class="hero">
             <div class="k">Next up · {{ $next->service_date->format('D j M') }}</div>
             <h2>{{ $next->name }}</h2>
-            <p>{{ $next->items->count() }} {{ $next->items->count() === 1 ? 'song' : 'songs' }}@if ($next->leader) · led by <b style="color:var(--acc);font-weight:600">{{ $next->leader->name }}</b>@endif</p>
+            <p>{{ $next->items->count() }} {{ $next->items->count() === 1 ? 'song' : 'songs' }}@if ($next->leader) · Worship leader <b style="color:var(--acc);font-weight:600">{{ $next->leader->name }}</b>@endif</p>
             <div class="foot">
                 <div class="stack">
                     @foreach ($next->items->take(5) as $it)<x-ui.art :title="$it->song->title" />@endforeach

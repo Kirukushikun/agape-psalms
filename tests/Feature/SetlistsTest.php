@@ -44,7 +44,7 @@ class SetlistsTest extends TestCase
         Livewire::test(Index::class)->call('startNew')->set('name', 'Youth night')->set('date', '2027-02-07')->set('leaderId', $ana->id)->call('saveSetlist')->assertHasNoErrors();
         $made = Setlist::firstWhere('name', 'Youth night');
         $this->assertSame($ana->id, $made->leader_user_id);
-        $this->get('/setlists')->assertSee('led by')->assertSee('Ana');
+        $this->get('/setlists')->assertSee('Worship leader')->assertSee('Ana');
 
         Livewire::test(Index::class)->call('startEdit', $made->id)->assertSet('leaderId', $ana->id)->set('leaderId', $grace->id)->call('saveSetlist');
         $this->assertSame($grace->id, $made->fresh()->leader_user_id);
@@ -191,7 +191,7 @@ class SetlistsTest extends TestCase
     {
         $this->get('/')->assertSee('Next up · Sun 27 Dec')->assertSee('Sunday service')->assertSee('4 songs')->assertDontSee(' min<');
         $this->sunday->update(['leader_user_id' => User::factory()->create(['name' => 'Grace'])->id]);
-        $this->get('/')->assertSee('led by <b style="color:var(--acc);font-weight:600">Grace</b>', false);
+        $this->get('/')->assertSee('Worship leader <b style="color:var(--acc);font-weight:600">Grace</b>', false);
         $this->travelTo('2027-02-01');
         $this->get('/')->assertDontSee('Next up');
     }
