@@ -26,8 +26,8 @@ use Illuminate\Support\Facades\Storage;
  */
 class SongRequests
 {
-    /** A claim with no sign of life for this long is given back to the queue. */
-    public const CLAIM_MINUTES = 30;
+    /** A claim with no heartbeat for this long (the page sends one every 15 s) goes back to the queue. */
+    public const CLAIM_MINUTES = 5;
 
     public const DISK = 'local';
 

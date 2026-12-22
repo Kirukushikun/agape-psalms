@@ -7,6 +7,7 @@
 // key is the node's pitchSemitones. If the worklet cannot load, speed still works (pitch follows) and the key is locked.
 import * as ChordEditor from './chord-editor';
 import { parse } from './chordpro';
+import { decodeStem } from './ogg-opus';
 import { SoundTouchNode } from '@soundtouchjs/audio-worklet';
 import processorUrl from '@soundtouchjs/audio-worklet/processor?url';
 
@@ -18,9 +19,9 @@ const mmss = (t) => Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padSta
 const toast = (m) => window.toast(m);
 
 const TY = { intro: 'i', verse: 'v', pre: 'p', chorus: 'c', bridge: 'b', tag: 't', outro: 'o' };
-const COL = { i: '#8A8A95', o: '#8A8A95', v: '#C9F36A', p: '#FFC46B', c: '#7CC4FF', b: '#B49CFF', t: '#6BF0C8' };
-const HEAD = { i: 'Intro', o: 'Outro', c: 'Chorus', b: 'Bridge', p: 'Pre-chorus', t: 'Tag' };
-const SHORT = { i: 'In', o: 'Out', c: 'C', b: 'B', p: 'PC', t: 'T' };
+const COL = { x: '#C9F36A', i: '#8A8A95', o: '#8A8A95', v: '#C9F36A', p: '#FFC46B', c: '#7CC4FF', b: '#B49CFF', t: '#6BF0C8' };
+const HEAD = { x: 'Song', i: 'Intro', o: 'Outro', c: 'Chorus', b: 'Bridge', p: 'Pre-chorus', t: 'Tag' };
+const SHORT = { x: 'All', i: 'In', o: 'Out', c: 'C', b: 'B', p: 'PC', t: 'T' };
 
 // Key names the way a band writes them: Bb not A#, but F# not Gb.
 const MAJ = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'];
@@ -66,7 +67,7 @@ export function initPractice(cfg) {
     for (const [i, s] of cfg.stems.entries()) {
       const res = await fetch(s.url, { credentials: 'same-origin' });
       if (!res.ok) throw new Error(`${s.name} did not load (${res.status})`);
-      const buf = await E.ctx.decodeAudioData(await res.arrayBuffer());
+      const buf = await decodeStem(E.ctx, await res.arrayBuffer());
       const gain = E.ctx.createGain();
       gain.gain.value = gainFor(i);
       gain.connect(E.master);
@@ -296,6 +297,7 @@ export function initPractice(cfg) {
     PMK.length = 0; PLINE.length = 0;
     cfg.marks.forEach((m) => PMK.push({ ty: TY[m.type], at: m.at, t: m.t }));
     cfg.lines.forEach((l) => PLINE.push({ text: l.text, t: l.t }));
+    if (!PMK.length) PMK.push({ ty: 'x', at: 0, t: 0 });   // a song with no chart yet: one section, the whole recording
     nameMarkers(); spread(); psecFromLyrics();
   }
 
@@ -312,7 +314,7 @@ export function initPractice(cfg) {
   });
   function persist() {
     if (!cfg.save) return;
-    const body = { lines: PLINE.map((l) => ({ text: l.text, t: l.t })), marks: PMK.map((m) => ({ type: Object.keys(TY).find((k) => TY[k] === m.ty), at: m.at, t: m.t })) };
+    const body = { lines: PLINE.map((l) => ({ text: l.text, t: l.t })), marks: PMK.map((m) => ({ type: Object.keys(TY).find((k) => TY[k] === m.ty) ?? 'verse', at: m.at, t: m.t })) };
     fetch(cfg.save, { method: 'PUT', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': cfg.csrf }, body: JSON.stringify(body) })
       .then((r) => { if (!r.ok) throw new Error(r.status); toast('Practice lyrics saved'); })
       .catch(() => toast("Couldn't save the practice lyrics. Try again."));

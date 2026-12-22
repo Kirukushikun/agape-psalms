@@ -43,6 +43,7 @@
     @endif
 
     <x-ui.section-header title="In line" :meta="count($waiting)" />
+    @if ($canSplit)<a href="{{ route('splitter') }}" class="pill" style="margin:0 0 10px;color:var(--acc)"><x-ui.icon name="wave" :size="17" />Split on this computer</a>@endif
     @forelse ($waiting as $w)
         <div class="q" wire:key="wait-{{ $w->id }}">
             <x-ui.art :title="$w->song->title" />

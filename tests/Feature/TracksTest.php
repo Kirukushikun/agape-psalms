@@ -10,7 +10,9 @@ use App\Models\Song;
 use App\Models\SongRequest;
 use App\Services\SongBook;
 use App\Services\SongRequests;
+use App\Services\YouTubeAudio;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Process;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 use Tests\TestCase;
@@ -25,7 +27,7 @@ class TracksTest extends TestCase
 
     private function request(string $title = 'Doxology', string $source = 'link'): SongRequest
     {
-        return app(SongRequests::class)->request(auth()->user(), $title, 'Ken', $source, 'https://youtube.com/watch?v=a')[0];
+        return app(SongRequests::class)->request(auth()->user(), $title, 'Ken', $source, 'https://youtu.be/dQw4w9WgXcQ')[0];
     }
 
     private function allStems(Song $song): void
@@ -211,7 +213,7 @@ class TracksTest extends TestCase
         $this->signIn(Role::Editor);
         $r = $this->request();
         $this->postJson(route('splitter.claim'));
-        $r->update(['claimed_at' => now()->subMinutes(31)]);
+        $r->update(['claimed_at' => now()->subMinutes(6)]);
         $this->postJson(route('splitter.claim'))->assertJsonPath('id', $r->id);   // given back, then taken again
     }
 
@@ -227,5 +229,57 @@ class TracksTest extends TestCase
         $this->get(route('splitter.audio', $r))->assertNotFound();           // not claimed by me
         $this->postJson(route('splitter.claim'));
         $this->get(route('splitter.audio', $r))->assertOk();
+    }
+
+    public function test_the_splitting_page_is_for_editors_and_is_isolated(): void
+    {
+        $this->signIn(Role::Member);
+        $this->get('/tracks/splitter')->assertForbidden();
+        $this->signIn(Role::Editor);
+        $this->get('/tracks/splitter')->assertOk()->assertSee('Start splitting')
+            ->assertHeader('Cross-Origin-Opener-Policy', 'same-origin')->assertHeader('Cross-Origin-Embedder-Policy', 'credentialless');
+    }
+
+    public function test_a_claim_names_where_to_get_the_audio(): void
+    {
+        $this->signIn(Role::Editor);
+        $r = $this->request('Linked', 'link');
+        $this->postJson(route('splitter.claim'))->assertJsonPath('youtube', route('splitter.youtube', $r))->assertJsonPath('audio', null);
+    }
+
+    public function test_the_youtube_route_streams_the_audio_and_cleans_up(): void
+    {
+        $this->signIn(Role::Editor);
+        $r = $this->request('Linked', 'link');
+        $this->postJson(route('splitter.youtube', $r))->assertNotFound();   // not claimed yet
+        $this->postJson(route('splitter.claim'));
+
+        Process::fake(function ($process) {
+            $dir = dirname(collect($process->command)->first(fn ($a) => str_contains($a, 'audio.%(ext)s')));
+            file_put_contents($dir.'/audio.m4a', 'AUDIO');
+
+            return Process::result($dir.'/audio.m4a'."\nA Title\nA Channel\n");
+        });
+        $res = $this->post(route('splitter.youtube', $r));
+        $res->assertOk()->assertHeader('X-Title', 'A%20Title')->assertHeader('Content-Type', 'audio/mp4');
+        $this->assertSame('AUDIO', $res->streamedContent());
+        $this->assertSame([], glob(storage_path('app/private/youtube/*')) ?: []);   // deleted after sending
+    }
+
+    public function test_the_youtube_route_explains_a_refusal(): void
+    {
+        $this->signIn(Role::Editor);
+        $r = $this->request('Linked', 'link');
+        $this->postJson(route('splitter.claim'));
+        Process::fake(['*' => Process::result('', "ERROR: Sign in to confirm you're not a bot", 1)]);
+        $this->postJson(route('splitter.youtube', $r))->assertStatus(422)->assertJsonPath('message', 'YouTube is refusing downloads from this server right now. Upload the file instead.');
+    }
+
+    public function test_only_youtube_links_are_accepted(): void
+    {
+        $this->assertSame('dQw4w9WgXcQ', YouTubeAudio::videoId('https://youtu.be/dQw4w9WgXcQ?t=3'));
+        $this->assertSame('dQw4w9WgXcQ', YouTubeAudio::videoId('https://www.youtube.com/watch?v=dQw4w9WgXcQ'));
+        $this->assertNull(YouTubeAudio::videoId('https://evil.example/watch?v=dQw4w9WgXcQ'));
+        $this->assertNull(YouTubeAudio::videoId('--exec rm'));
     }
 }

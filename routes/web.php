@@ -50,9 +50,12 @@ Route::middleware('auth')->group(function () {
     Route::get('/songs/{song}/tracks/{stem}', [StemController::class, 'show'])->name('tracks.stem');
 
     // The splitting PC (Editors and Admins)
+    Route::get('/tracks/splitter', [SplitterController::class, 'page'])->middleware('can:split-songs')->name('splitter');
+
     Route::middleware('can:split-songs')->prefix('/tracks/splitter')->name('splitter.')->group(function () {
         Route::post('/claim', [SplitterController::class, 'claim'])->name('claim');
         Route::get('/{songRequest}/audio', [SplitterController::class, 'audio'])->name('audio');
+        Route::post('/{songRequest}/youtube', [SplitterController::class, 'youtube'])->middleware('throttle:12,1')->name('youtube');
         Route::post('/{songRequest}/heartbeat', [SplitterController::class, 'heartbeat'])->name('heartbeat');
         Route::put('/{songRequest}/stems/{stem}', [SplitterController::class, 'stem'])->name('stem');
         Route::post('/{songRequest}/complete', [SplitterController::class, 'complete'])->name('complete');

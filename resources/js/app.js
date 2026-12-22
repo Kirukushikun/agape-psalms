@@ -35,6 +35,8 @@ window.initLive = initLive;
 
 import { initPractice } from './practice';
 window.initPractice = initPractice;
+import { initSplitter } from './splitter';
+window.initSplitter = initSplitter;
 
 // Value bubble above any .rng slider while it is dragged.
 {

@@ -35,4 +35,10 @@ return [
         ],
     ],
 
+    // yt-dlp fetches a requested YouTube link's audio for the splitting PC. "node" or "node:/path/to/node".
+    'ytdlp' => [
+        'binary' => env('YTDLP_BINARY', 'yt-dlp'),
+        'js_runtime' => env('YTDLP_JS_RUNTIME', 'node'),
+    ],
+
 ];
