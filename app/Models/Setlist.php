@@ -15,7 +15,7 @@ class Setlist extends Model
         return ['service_date' => 'date'];
     }
 
-    /** The song leader of this service. */
+    /** The worship leader of this service. */
     public function leader(): BelongsTo
     {
         return $this->belongsTo(User::class, 'leader_user_id');

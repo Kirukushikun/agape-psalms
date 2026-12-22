@@ -97,8 +97,8 @@
             <div class="lbl">Service date</div>
             <div @class(['field', 'bad' => $errors->has('date')])><input type="date" wire:model="date" aria-label="Service date" style="color-scheme:dark"></div>
             @error('date')<div class="errmsg">{{ $message }}</div>@enderror
-            <div class="lbl">Song leader <em>· optional</em></div>
-            <div class="field"><select wire:model="leaderId" aria-label="Song leader" style="width:100%;background:none;border:0;color:inherit;font:inherit;color-scheme:dark"><option value="0">Not chosen yet</option>@foreach ($people as $p)<option value="{{ $p->id }}">{{ $p->name }}</option>@endforeach</select></div>
+            <div class="lbl">Worship leader <em>· optional</em></div>
+            <div class="field"><select wire:model="leaderId" aria-label="Worship leader" style="width:100%;background:none;border:0;color:inherit;font:inherit;color-scheme:dark"><option value="0">Not chosen yet</option>@foreach ($people as $p)<option value="{{ $p->id }}">{{ $p->name }}</option>@endforeach</select></div>
             <div class="row" style="margin-top:18px;gap:8px">
                 @if ($editing)
                     <button type="button" class="btn" style="flex:0 0 auto;width:auto;margin-top:0;padding:0 16px;color:var(--red)" aria-label="Delete setlist" wire:click="deleteSetlist" wire:confirm="Delete this setlist? The songs stay in the library."><x-ui.icon name="trash" /></button>

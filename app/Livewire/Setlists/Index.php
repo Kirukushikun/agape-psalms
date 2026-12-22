@@ -32,7 +32,7 @@ class Index extends Component
 
     public string $addQ = '';
 
-    /** The song leader of the setlist being made or edited (0: not chosen). */
+    /** The worship leader of the setlist being made or edited (0: not chosen). */
     public int $leaderId = 0;
 
     public function show(string $tab): void
