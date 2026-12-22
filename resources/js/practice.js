@@ -277,7 +277,7 @@ export function initPractice(cfg) {
     lyrCur = n;
     $$('#lyrs .ll').forEach((el) => { const i = +el.dataset.n; el.classList.toggle('cur', i === n); el.classList.toggle('past', i < n); });
     const box = $('#lyrs'), el = $(`#lyrs .ll[data-n="${n}"]`);
-    box.scrollTo({ top: el.offsetTop + el.offsetHeight / 2 - box.clientHeight / 2, behavior: force ? 'auto' : 'smooth' });
+    box.scrollTo({ top: el.offsetTop + el.offsetHeight / 2 - box.clientHeight * 0.32,   // the sung line sits a third of the way down, with what is coming below it behavior: force ? 'auto' : 'smooth' });
   }
   $('#lyrs').addEventListener('wheel', (e) => e.preventDefault(), { passive: false });
   $('#lyrs').addEventListener('click', (e) => { const el = e.target.closest('.ll'); if (!el) return; seekTo(LYR[+el.dataset.n].t0, false); });
