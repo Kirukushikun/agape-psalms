@@ -26,7 +26,10 @@ export function getEcho() {
 window.getEcho = getEcho;
 
 // "Someone is live" pill: shown on every page except the live screens themselves.
-document.addEventListener('DOMContentLoaded', () => {
+const whenShown = (fn) => (document.prerendering ? document.addEventListener('prerenderingchange', fn, { once: true }) : fn());
+window.whenShown = whenShown;
+
+document.addEventListener('DOMContentLoaded', () => whenShown(() => {
     if (!document.querySelector('meta[name="live-channel"]')) return;
     const pill = document.getElementById('livePill');
     if (!pill || pill.dataset.here === '1') {
@@ -35,4 +38,4 @@ document.addEventListener('DOMContentLoaded', () => {
     getEcho().join('live')
         .listen('.started', () => { pill.hidden = false; pill.querySelector('b').textContent = 'Live now'; })
         .listen('.ended', () => { pill.hidden = true; });
-});
+}));

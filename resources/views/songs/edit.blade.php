@@ -22,7 +22,8 @@
     </div>
 
     <script>
-        document.addEventListener('DOMContentLoaded', () => {
+        document.addEventListener('DOMContentLoaded', async () => {
+            const ChordEditor = await window.loadChordEditor();
             const root = document.getElementById('edPhone');
             let pending = Promise.resolve(true);
             const send = (lines, marks) => fetch(@json(route('songs.chart.update', $slug)), {

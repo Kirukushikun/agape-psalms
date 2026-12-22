@@ -15,6 +15,26 @@
     <link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
     <link rel="icon" type="image/png" sizes="192x192" href="/img/icon-192.png">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
+    @auth
+    {{-- Chrome starts loading an in-app page the moment a finger or mouse goes down on its link, so it is ready on release.
+         Only at that moment (conservative), so what opens is never stale. Not Tracks (it needs its own isolated load
+         for the splitter), live mode (joining is an action), or downloads. Browsers without this ignore it. --}}
+    <script type="speculationrules">
+    {
+        "prerender": [{
+            "where": { "and": [
+                { "href_matches": "/*" },
+                { "not": { "or": [
+                    { "href_matches": "/tracks*" }, { "href_matches": "/live*" }, { "href_matches": "/songs/*/export*" },
+                    { "href_matches": "/setlists/*/offline.json*" }, { "href_matches": "/sign-in*" }, { "href_matches": "/welcome*" }
+                ] } },
+                { "not": { "selector_matches": "[download], [target], [data-no-prerender]" } }
+            ] },
+            "eagerness": "conservative"
+        }]
+    }
+    </script>
+    @endauth
     @livewireStyles
 </head>
 <body>
@@ -29,7 +49,7 @@
     @endif
 
     @if (session('toast'))
-        <script>document.addEventListener('DOMContentLoaded', () => window.toast(@js(session('toast'))));</script>
+        <script>document.addEventListener('DOMContentLoaded', () => window.whenShown(() => window.toast(@js(session('toast')))));</script>
     @endif
 
     @if ($tabs)

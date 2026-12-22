@@ -20,9 +20,9 @@ document.addEventListener('click', (e) => {
     if (s) window.dispatchEvent(new CustomEvent('open-sheet', { detail: { name: s.dataset.sheet } }));
 });
 
-// The chord editor is shared by the chart editor and the practice lyric editor; pages call window.ChordEditor.
-import * as ChordEditor from './chord-editor';
-window.ChordEditor = ChordEditor;
+// The heavy screens load their code only when they open, so every other page starts lighter:
+// the chord editor (chart editor; practice brings its own copy of the import), practice, the splitter.
+window.loadChordEditor = () => import('./chord-editor');
 import './setlist-swipe';
 import './offline';
 import './echo';
@@ -33,10 +33,8 @@ window.addEventListener('toast', (e) => window.toast(e.detail.message ?? e.detai
 import { initLive } from './live';
 window.initLive = initLive;
 
-import { initPractice } from './practice';
-window.initPractice = initPractice;
-import { initSplitter } from './splitter';
-window.initSplitter = initSplitter;
+window.initPractice = (cfg) => import('./practice').then((m) => m.initPractice(cfg));
+window.initSplitter = (wire) => import('./splitter').then((m) => m.initSplitter(wire));
 
 // Value bubble above any .rng slider while it is dragged.
 {

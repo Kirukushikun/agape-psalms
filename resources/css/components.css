@@ -34,7 +34,8 @@
 .seek .sgm span{font-size:10px;font-weight:700;color:var(--t3);text-align:center;white-space:nowrap;overflow:hidden;letter-spacing:.02em}
 .seek .sgm.on i{box-shadow:0 0 0 2px var(--bg),0 0 0 3.5px color-mix(in srgb,var(--c) 70%,transparent)}
 .seek .sgm.on span{color:var(--c)}
-.seek .knob{position:absolute;top:2px;width:12px;height:12px;margin-left:-6px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.6);cursor:grab;touch-action:none;transition:left .25s,transform .15s}
+.seek .knob{position:absolute;top:2px;left:0;width:12px;height:12px;margin-left:-6px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.6);cursor:grab;touch-action:none;transition:translate .25s,transform .15s}
+.seek.running .knob{transition:transform .15s}
 .seek .knob::before{content:"";position:absolute;inset:-12px}
 .seek.drag .knob{transition:transform .15s;transform:scale(1.35);cursor:grabbing;box-shadow:0 0 0 6px rgba(255,255,255,.12),0 2px 6px rgba(0,0,0,.6)}
 .rng{-webkit-appearance:none;appearance:none;flex:1;min-width:0;height:28px;margin:0;background:transparent;--c:var(--acc);--p:50%;cursor:pointer}
@@ -73,6 +74,13 @@
 [x-cloak]{display:none!important}
 .ov{position:fixed;inset:0;display:flex}
 .ov > .sheet{width:100%;max-width:var(--sheet-w);margin:0 auto}
+/* sheets: the backdrop fades while the sheet slides up from the bottom edge (transform only, so it stays on the compositor) */
+.ovFade{transition:opacity .26s ease}
+.ovOff{opacity:0}
+.shSlide{transition:transform .32s cubic-bezier(.2,.9,.25,1)}
+.shSlide.shOut{transition-duration:.22s;transition-timing-function:cubic-bezier(.4,0,1,1)}
+.shDown{transform:translateY(100%)}
+@media (prefers-reduced-motion:reduce){.ovFade,.shSlide{transition-duration:.01s}}
 .sheet{position:relative}
 .empty{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;padding:48px 32px;color:var(--t2)}
 .empty b{color:var(--t1);font-size:17px;font-weight:700;margin-top:6px}

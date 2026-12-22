@@ -15,12 +15,17 @@ use Illuminate\Support\Str;
  */
 class SongBook
 {
-    /** @return list<array{type: SectionType, label: string, lines: list<string>}> */
+    /**
+     * Uses sections.lines when the caller eager-loaded them (a setlist loads every song at once).
+     *
+     * @return list<array{type: SectionType, label: string, lines: list<string>}>
+     */
     public function chart(Song $song): array
     {
         $verse = 0;
+        $sections = $song->relationLoaded('sections') ? $song->sections : $song->sections()->with('lines')->get();
 
-        return $song->sections()->with('lines')->get()->map(function ($s) use (&$verse) {
+        return $sections->map(function ($s) use (&$verse) {
             $label = $s->type === SectionType::Verse ? 'Verse '.++$verse : $s->type->label();
 
             return ['type' => $s->type, 'label' => $label, 'lines' => $s->lines->pluck('text')->all()];

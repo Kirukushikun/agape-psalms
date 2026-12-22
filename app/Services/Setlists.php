@@ -77,7 +77,7 @@ class Setlists
      */
     public function songs(Setlist $setlist): array
     {
-        return $setlist->items()->with(['song', 'leader'])->get()->map(function (SetlistSong $it) {
+        return $setlist->items()->with(['song.sections.lines', 'leader'])->get()->map(function (SetlistSong $it) {
             $key = $it->key();
             $steps = Chords::steps($it->song->key, $key);
             $flats = Chords::prefersFlats($key);

@@ -171,7 +171,7 @@ class Show extends Component
     }
 
     /** The chart as [label, parsed lines], with chords moved to the chosen key and capo. */
-    public function sections(): array
+    public function sections(?array $chart = null): array
     {
         $steps = Chords::steps($this->song->key, $this->key) - $this->capo;
         $flats = Chords::prefersFlats(Chords::shiftKey($this->key, -$this->capo));
@@ -179,7 +179,7 @@ class Show extends Component
         return array_map(fn ($s) => [
             $s['label'],
             array_map(fn ($l) => Chords::parse(Chords::transposeLine($l, $steps, $flats)), $s['lines']),
-        ], app(SongBook::class)->chart($this->song));
+        ], $chart ?? app(SongBook::class)->chart($this->song));
     }
 
     public function render()
@@ -193,12 +193,14 @@ class Show extends Component
             'to' => $l->user->avatar_to ?? '#27272A',
         ])->values()->all();
 
+        $chart = app(SongBook::class)->chart($this->song);
+
         return view('livewire.songs.show', [
-            'sections' => $this->sections(),
+            'sections' => $this->sections($chart),
             'leaders' => $leaders,
             'slug' => $this->song->slug,
-            'chart' => app(SongBook::class)->chart($this->song),
-            'codes' => collect(app(SongBook::class)->chart($this->song))->map(fn ($c) => app(Live::class)->code($c['type'], $c['label']))->all(),
+            'chart' => $chart,
+            'codes' => collect($chart)->map(fn ($c) => app(Live::class)->code($c['type'], $c['label']))->all(),
             'upcoming' => Setlist::whereDate('service_date', '>=', today())->orderBy('service_date')->get(['id', 'name', 'service_date']),
             'shape' => Chords::shiftKey($this->key, -$this->capo),
             'whoName' => collect($leaders)->firstWhere('id', $this->who)['name'] ?? null,

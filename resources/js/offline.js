@@ -99,12 +99,14 @@ const api = {
 window.apOffline = api;
 
 if ('serviceWorker' in navigator) {
-    window.addEventListener('load', () => {
+    const boot = () => {
         navigator.serviceWorker.register('/sw.js').catch(() => {});
         // the sign-in page is only reached by a guest: nothing kept for the last person should survive it
         if (document.querySelector('.authwrap')) api.clear();
         else setTimeout(() => api.refresh(), 2500);
-    });
+    };
+    // a prerendered page (see the layout's speculation rules) waits until it is actually shown
+    window.addEventListener('load', () => (document.prerendering ? document.addEventListener('prerenderingchange', boot, { once: true }) : boot()));
 }
 
 // Offline: say so, and don't let a button that needs the server fail silently.

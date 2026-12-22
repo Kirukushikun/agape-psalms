@@ -133,16 +133,21 @@ export function initPractice(cfg) {
       + `<i class="knob" role="slider" aria-label="Position" aria-valuemin="0" aria-valuemax="${Math.round(D)}"></i>`;
     seekUpdate();
   }
+  let timesShown = '';   // the time row as last drawn
   function seekUpdate() {
-    const segs = $$('#seek .sgm'), k = secAt(pPos);
+    // runs every frame while playing: read the layout first, then write, so the browser never lays out twice;
+    // the knob moves by translate (compositor only), with no easing while playing so it never trails the music
+    const segs = $$('#seek .sgm'), k = secAt(pPos), sg = segs[k], x = sg.offsetLeft + (pPos - secStart(k)) / PSEC[k][2] * sg.offsetWidth;
     let st = 0;
     segs.forEach((b, n) => { const d = PSEC[n][2]; b.style.setProperty('--p', Math.max(0, Math.min(100, (pPos - st) / d * 100)) + '%'); b.classList.toggle('on', n === pLoop); st += d; });
-    const sg = segs[k], f = (pPos - secStart(k)) / PSEC[k][2], kn = $('#seek .knob');
-    kn.style.left = (sg.offsetLeft + f * sg.offsetWidth) + 'px';
+    const kn = $('#seek .knob');
+    kn.parentElement.classList.toggle('running', pPlaying);   // not 'play': that is the play button's class
+    kn.style.translate = x.toFixed(1) + 'px 0';
     kn.setAttribute('aria-valuenow', Math.round(pPos));
     lyrUpdate();
     const looping = $('#pLoopBtn').classList.contains('on');
-    $('.pbar .times').innerHTML = `<span>${mmss(pPos)}</span><span>${looping ? svg('loop') + 'Looping ' : ''}${secName(looping ? pLoop : k).toLowerCase()}</span><span>${mmss(D)}</span>`;
+    const times = `<span>${mmss(pPos)}</span><span>${looping ? svg('loop') + 'Looping ' : ''}${secName(looping ? pLoop : k).toLowerCase()}</span><span>${mmss(D)}</span>`;
+    if (times !== timesShown) $('.pbar .times').innerHTML = timesShown = times;
   }
   function seekTime(x) {
     const segs = $$('#seek .sgm');

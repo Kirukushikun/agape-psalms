@@ -38,11 +38,11 @@ class Show extends Component
 
     public function mount(Setlist $setlist, int $position): void
     {
-        $songs = app(Setlists::class)->songs($setlist);
-        abort_if($position < 1 || $position > count($songs), 404);
+        $count = $setlist->items()->count();   // render() loads the songs themselves
+        abort_if($position < 1 || $position > $count, 404);
 
         $this->setlist = $setlist;
-        $this->count = count($songs);
+        $this->count = $count;
         $this->i = $position - 1;
     }
 
