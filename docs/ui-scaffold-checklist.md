@@ -30,13 +30,15 @@ Branch: `design/ui-v2-mockup` holds the mockup. Start the scaffold on its own br
 - [x] PWA basics stubbed: manifest (`public/manifest.webmanifest`). *(actual: **icons are still missing**; the wordmark is not square, so a proper app icon needs designing. The service worker comes in Phase 4.)*
 
 ## Step 1 — Shared components
-- [ ] Toast ("nothing is saved in the scaffold").
-- [ ] Bottom sheet and overlay (used by transitions, leader keys, the key picker).
-- [ ] Buttons, icon button, chip, section pill, avatar, role badge.
-- [ ] Range slider with fill, and the seek line segment.
-- [ ] Segmented progress line for the setlist.
-- [ ] Chord chip, chord palette, PIN pad.
-- [ ] Empty states.
+- [x] Toast: `window.toast()` and `data-toast="…"` on any button (`resources/js/app.js`, document-level delegation).
+- [x] Bottom sheet (`x-ui.sheet`; open with `data-sheet="name"` or the `open-sheet` event; Esc and backdrop close). Alpine, which Livewire bundles.
+- [x] Buttons: `x-ui.icon-button`, `x-ui.button` (pill), `x-ui.tag`, `x-ui.chip`, `x-ui.avatar`, `x-ui.role-badge`, `x-ui.section-header`, `x-ui.segmented`.
+- [x] `x-ui.range` (slider with fill) and `x-ui.seek` (sections by length and type, static; dragging comes in Step 9).
+- [x] `x-ui.progress-line` for the setlist.
+- [x] Chords: `x-ui.chord`, `x-ui.chord-key`, `x-ui.chord-palette` (two rows, scrolls on the third); `x-ui.pin-pad` and `x-ui.pin-dots` (the pad emits `pin-key`).
+- [x] `x-ui.empty` empty state; `x-ui.icon`.
+- Styles are in `resources/css/components.css`, copied from the mockup. A gallery at `/scaffold/components` (not routed in production) shows them all; a test asserts each renders.
+- *(actual: the interactive parts of the chord editor (drag, slice, stacking), the seek drag and the real transport are not shared components yet. They are built with their screens in Steps 5, 9 and 11, so nothing is promoted before it has behaviour.)*
 
 ## Step 2 — Sign in and invite (00, 00b)
 - [ ] Names grid, PIN pad, dots, wrong-PIN message ("Wrong PIN · N tries left").
@@ -115,4 +117,5 @@ Branch: `design/ui-v2-mockup` holds the mockup. Start the scaffold on its own br
 | Step | Status | Notes / deviations |
 |---|---|---|
 | 0 | Done, staged for review | Dropped the Bunny font (system stack from the mockup) and the Vite font plugin. Checked at 390x844 in Chrome, no console errors. |
-| 1–Final | Not started | |
+| 1 | Done, staged for review | Gallery page checked at 390x844 in Chrome: toast, sheet (Esc closes), PIN dots, slider fill and the segmented control all work, no console errors. |
+| 2–Final | Not started | |

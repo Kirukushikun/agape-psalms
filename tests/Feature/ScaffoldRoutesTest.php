@@ -39,4 +39,22 @@ class ScaffoldRoutesTest extends TestCase
         $this->get('/sign-in')->assertDontSee('class="tabbar', false);
         $this->get('/songs/x')->assertDontSee('class="tabbar', false);
     }
+
+    public function test_component_gallery_renders_every_shared_component(): void
+    {
+        $this->get('/scaffold/components')->assertOk()
+            ->assertSee('class="ib acc', false)      // icon button
+            ->assertSee('class="pill acc', false)    // pill button
+            ->assertSee('class="tag acc', false)     // tag
+            ->assertSee('class="bav"', false)        // avatar
+            ->assertSee('class="role"', false)       // role badge
+            ->assertSee('class="seg"', false)        // segmented control
+            ->assertSee('class="rng"', false)        // slider
+            ->assertSee('class="seek"', false)       // seek line
+            ->assertSee('class="slbar"', false)      // setlist progress
+            ->assertSee('class="cb"', false)         // chord palette key
+            ->assertSee('class="pad"', false)        // pin pad
+            ->assertSee('class="empty"', false)      // empty state
+            ->assertSee('role="dialog"', false);     // sheet
+    }
 }

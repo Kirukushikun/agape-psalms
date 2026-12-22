@@ -1,1 +1,21 @@
 //
+
+// Document-level delegation so behaviour survives DOM swaps (wire:navigate, Livewire updates).
+
+// Toast: nothing is persisted in the scaffold, so write buttons say so. Use data-toast="message".
+let toastTimer;
+window.toast = (message) => {
+    document.querySelector('.toast')?.remove();
+    const el = Object.assign(document.createElement('div'), { className: 'toast', textContent: message });
+    el.setAttribute('role', 'status');
+    document.body.appendChild(el);
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.remove(), 2400);
+};
+document.addEventListener('click', (e) => {
+    const t = e.target.closest('[data-toast]');
+    if (t) window.toast(t.dataset.toast || 'Nothing is saved yet (scaffold)');
+
+    const s = e.target.closest('[data-sheet]');
+    if (s) window.dispatchEvent(new CustomEvent('open-sheet', { detail: { name: s.dataset.sheet } }));
+});

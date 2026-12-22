@@ -44,3 +44,8 @@ Route::view('/live/follower', 'scaffold.stub', $stub('Live · band member', '09'
 // Auxiliary (Step 13)
 Route::view('/settings', 'scaffold.stub', $stub('Settings', '-', 'Step 13', 'Your key and capo defaults, sign out.', ['tabs' => false]))->name('settings');
 Route::view('/people', 'scaffold.stub', $stub('People', '-', 'Step 13', 'Invite, roles and PIN resets. Admin only.', ['tabs' => false]))->name('people');
+
+// Scaffold-only: the shared component gallery (Step 1). Never exposed in production.
+if (! app()->isProduction()) {
+    Route::view('/scaffold/components', 'scaffold.components')->name('scaffold.components');
+}
