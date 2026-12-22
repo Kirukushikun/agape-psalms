@@ -6,6 +6,7 @@ use App\Http\Controllers\SongEditorController;
 use App\Livewire\Auth\AcceptInvite;
 use App\Livewire\Auth\SignIn;
 use App\Livewire\Library\Index;
+use App\Livewire\Songs\Create;
 use App\Livewire\Songs\Show;
 use Illuminate\Support\Facades\Route;
 
@@ -27,8 +28,11 @@ Route::middleware('auth')->group(function () {
     Route::get('/', Index::class)->name('library');
 
     // 02 / 02b / 03 Songs
+    Route::get('/songs/new', Create::class)->middleware('can:edit-songs')->name('songs.new');
     Route::get('/songs/{song}', Show::class)->name('songs.show');
-    Route::get('/songs/{song}/edit', SongEditorController::class)->name('songs.edit');
+    Route::get('/songs/{song}/export', [SongEditorController::class, 'export'])->name('songs.export');
+    Route::get('/songs/{song}/edit', [SongEditorController::class, 'edit'])->middleware('can:edit-songs')->name('songs.edit');
+    Route::put('/songs/{song}/chart', [SongEditorController::class, 'update'])->middleware('can:edit-songs')->name('songs.chart.update');
 
     // 04 / 04b Setlists
     Route::get('/setlists', App\Livewire\Setlists\Index::class)->name('setlists');

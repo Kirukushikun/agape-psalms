@@ -3,6 +3,9 @@
 namespace Tests\Feature;
 
 use App\Livewire\Songs\Show;
+use App\Models\Song;
+use App\Models\User;
+use App\Models\UserSongSetting;
 use App\Services\Chords;
 use Livewire\Livewire;
 use Tests\TestCase;
@@ -12,6 +15,7 @@ class SongChartTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        $this->seed();
         $this->signIn();
     }
 
@@ -57,14 +61,14 @@ class SongChartTest extends TestCase
 
     public function test_each_song_opens_in_its_own_original_key(): void
     {
-        Livewire::test(Show::class, ['song' => 'come-thou-fount'])->assertSet('key', 'D');
-        Livewire::test(Show::class, ['song' => 'it-is-well'])->assertSet('key', 'C');
-        Livewire::test(Show::class, ['song' => 'oceans'])->assertSet('key', 'G');
+        Livewire::test(Show::class, ['song' => Song::firstWhere('slug', 'come-thou-fount')])->assertSet('key', 'D');
+        Livewire::test(Show::class, ['song' => Song::firstWhere('slug', 'it-is-well')])->assertSet('key', 'C');
+        Livewire::test(Show::class, ['song' => Song::firstWhere('slug', 'oceans')])->assertSet('key', 'G');
     }
 
     public function test_key_steppers_transpose_the_chart(): void
     {
-        Livewire::test(Show::class, ['song' => 'amazing-grace'])
+        Livewire::test(Show::class, ['song' => Song::firstWhere('slug', 'amazing-grace')])
             ->assertSeeHtml('<span class="ch">G7</span>')
             ->call('keyUp')->assertSet('key', 'Ab')->assertSeeHtml('<span class="ch">Ab7</span>')
             ->call('keyDown')->call('keyDown')->assertSet('key', 'Gb');
@@ -72,8 +76,8 @@ class SongChartTest extends TestCase
 
     public function test_capo_shows_easier_shapes_without_changing_the_key(): void
     {
-        Livewire::test(Show::class, ['song' => 'amazing-grace'])
-            ->call('useLeader', 'Joy')->assertSet('key', 'Bb')         // sounds in Bb
+        Livewire::test(Show::class, ['song' => Song::firstWhere('slug', 'amazing-grace')])
+            ->call('useLeader', (string) User::firstWhere('name', 'Joy')->id)->assertSet('key', 'Bb')         // sounds in Bb
             ->call('capoUp')->call('capoUp')->call('capoUp')            // capo 3: play shapes in G
             ->assertSet('capo', 3)->assertSeeHtml('<span class="ch">G7</span>')
             ->call('capoDown')->call('capoDown')->call('capoDown')->call('capoDown')->assertSet('capo', 0);
@@ -81,7 +85,7 @@ class SongChartTest extends TestCase
 
     public function test_capo_stops_at_7(): void
     {
-        $c = Livewire::test(Show::class, ['song' => 'amazing-grace']);
+        $c = Livewire::test(Show::class, ['song' => Song::firstWhere('slug', 'amazing-grace')]);
         foreach (range(1, 9) as $_) {
             $c->call('capoUp');
         }
@@ -90,15 +94,42 @@ class SongChartTest extends TestCase
 
     public function test_leader_key_moves_the_whole_chart_and_says_whose(): void
     {
-        Livewire::test(Show::class, ['song' => 'amazing-grace'])
-            ->call('useLeader', 'Mark')->assertSet('key', 'F')->assertSet('who', 'Mark')
+        Livewire::test(Show::class, ['song' => Song::firstWhere('slug', 'amazing-grace')])
+            ->call('useLeader', (string) User::firstWhere('name', 'Mark')->id)->assertSet('key', 'F')->assertSet('who', (string) User::firstWhere('name', 'Mark')->id)
             ->assertSee("Mark's key", false)->assertSeeHtml('<span class="ch">Bb</span>')   // C in G becomes Bb in F
             ->call('useLeader', '')->assertSet('key', 'G')->assertSet('who', '');
     }
 
     public function test_unknown_leader_is_a_404(): void
     {
-        Livewire::test(Show::class, ['song' => 'amazing-grace'])->call('useLeader', 'Nobody')->assertNotFound();
+        Livewire::test(Show::class, ['song' => Song::firstWhere('slug', 'amazing-grace')])->call('useLeader', '9999')->assertNotFound();
+    }
+
+    public function test_my_key_and_capo_are_remembered_per_person_and_do_not_change_the_chart(): void
+    {
+        $song = Song::firstWhere('slug', 'amazing-grace');
+        $me = auth()->user();
+
+        Livewire::test(Show::class, ['song' => $song])->call('keyUp')->call('capoUp');
+        $this->assertDatabaseHas('user_song_settings', ['user_id' => $me->id, 'song_id' => $song->id, 'key' => 'Ab', 'capo' => 1]);
+
+        Livewire::test(Show::class, ['song' => $song])->assertSet('key', 'Ab')->assertSet('capo', 1);   // opens as I left it
+        $this->assertSame('G', $song->fresh()->key);                                                        // the stored chart is untouched
+
+        $this->signIn();                                                                                    // someone else sees the original
+        Livewire::test(Show::class, ['song' => $song])->assertSet('key', 'G')->assertSet('capo', 0);
+
+        auth()->login($me);
+        Livewire::test(Show::class, ['song' => $song])->call('useLeader', '')->assertSet('key', 'G');
+        $this->assertNull(UserSongSetting::where('user_id', $me->id)->first()->key);                         // back to original = no choice stored
+    }
+
+    public function test_saving_my_key_lists_me_among_the_leaders(): void
+    {
+        $song = Song::firstWhere('slug', 'amazing-grace');
+        Livewire::test(Show::class, ['song' => $song])->call('keyUp')->call('saveMyKey')
+            ->assertSee('Tester')->assertDispatched('toast');
+        $this->assertDatabaseHas('leader_keys', ['song_id' => $song->id, 'user_id' => auth()->id(), 'key' => 'Ab']);
     }
 
     public function test_editor_page_loads_the_chart_and_the_shared_editor(): void

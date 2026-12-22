@@ -13,7 +13,7 @@
         <div class="chrome glass">
             <div class="nav">
                 <a href="{{ route('songs.show', $slug) }}" class="txtbtn">Cancel</a>
-                <div class="tt"><b>Edit chart</b><span>{{ $song['title'] }} · {{ $song['key'] }}</span></div>
+                <div class="tt"><b>Edit chart</b><span>{{ $song->title }} · {{ $song->key }}</span></div>
                 <button type="button" class="pill acc" style="height:34px" id="edDone">Done</button>
             </div>
         </div>
@@ -24,17 +24,19 @@
     <script>
         document.addEventListener('DOMContentLoaded', () => {
             const root = document.getElementById('edPhone');
-            const ed = ChordEditor.makeEditor(root, { sections: true, onSave: () => {} });
+            let pending = Promise.resolve(true);
+            const send = (lines, marks) => fetch(@json(route('songs.chart.update', $slug)), {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': @json(csrf_token()) },
+                body: JSON.stringify({ lines, marks: marks.map(m => ({ type: m.type, at: m.at })) }),
+            }).then(r => { if (!r.ok) throw new Error(r.status); return true })
+              .catch(() => { window.toast('Could not save. Check your connection and try again.'); return false });
+            const ed = ChordEditor.makeEditor(root, { sections: true, onSave: (lines, marks) => { pending = send(lines, marks) } });
             ed.load(@json($lines), @json($marks));
 
-            // Show a stack on the first "grace" so the stacking is visible straight away.
-            const L = ed.EL[0], gi = L.text.indexOf('grace');
-            if (gi >= 0) { L.ch[gi] = ['G', 'Am', 'Bm']; ed.sel = { l: 0, i: gi }; ed.render(); }
-
-            document.getElementById('edDone').addEventListener('click', () => {
-                ed.save();
-                window.toast('Chart edits are not saved yet (scaffold)');
-                setTimeout(() => { location.href = @json(route('songs.show', $slug)); }, 900);
+            document.getElementById('edDone').addEventListener('click', async () => {
+                if (ed.isDirty()) ed.save();
+                if (await pending) location.href = @json(route('songs.show', $slug));
             });
         });
     </script>

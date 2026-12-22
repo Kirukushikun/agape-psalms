@@ -6,7 +6,9 @@
         </div>
         <div class="row">
             <a href="{{ route('settings') }}" class="ib" aria-label="Profile"><x-ui.icon name="user" /></a>
-            <x-ui.icon-button icon="plus" label="Add a song" variant="acc" data-toast="Adding songs isn't saved yet (scaffold)" />
+            @can('edit-songs')
+                <a href="{{ route('songs.new') }}" class="ib acc" aria-label="Add a song"><x-ui.icon name="plus" /></a>
+            @endcan
         </div>
     </div>
 
@@ -30,6 +32,12 @@
     @endif
 
     <x-ui.section-header title="All songs" :meta="$q === '' ? $total : $shown.' of '.$total" />
+    <div style="padding:0 20px 6px">
+        <div class="seg" role="group" aria-label="Group by">
+            <button type="button" @class(['on' => $by === 'title']) wire:click="setBy('title')">Title</button>
+            <button type="button" @class(['on' => $by === 'artist']) wire:click="setBy('artist')">Artist</button>
+        </div>
+    </div>
 
     <div>
         @forelse ($groups as $letter => $songs)
@@ -46,7 +54,11 @@
                 @endforeach
             </section>
         @empty
-            <x-ui.empty icon="search" title="No songs match “{{ $q }}”" text="Try a title or an artist." />
+            @if ($total === 0)
+                <x-ui.empty icon="music" title="No songs yet" text="Add the first one with the + button." />
+            @else
+                <x-ui.empty icon="search" title="No songs match “{{ $q }}”" text="Try a title, an artist or a line from the song." />
+            @endif
         @endforelse
     </div>
 

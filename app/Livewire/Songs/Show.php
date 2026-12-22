@@ -2,19 +2,23 @@
 
 namespace App\Livewire\Songs;
 
+use App\Models\LeaderKey;
+use App\Models\Song;
+use App\Models\UserSongSetting;
 use App\Services\Chords;
-use App\Support\SampleData;
+use App\Services\SongBook;
+use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
 
 /**
- * 02 Song chart + 02b Leader keys. Scaffold: the sample chart is written in G; key, capo and
- * leader choices change what is shown but nothing is saved.
+ * 02 Song chart + 02b Leader keys. Key and capo are personal: they are applied when the chart is
+ * shown and remembered per person, and the stored chart never changes.
  */
 #[Layout('components.layouts.app', ['title' => 'Song chart', 'tabs' => false])]
 class Show extends Component
 {
-    public string $slug = '';
+    public Song $song;
 
     /** The key it sounds in. */
     public string $key = 'G';
@@ -24,13 +28,12 @@ class Show extends Component
     /** The leader whose key is shown, or '' for the original. */
     public string $who = '';
 
-    public function mount(string $song): void
+    public function mount(Song $song): void
     {
-        $data = SampleData::song($song);
-        abort_if($data === null, 404);
-
-        $this->slug = $song;
-        $this->key = $data['key'];
+        $this->song = $song;
+        $mine = $this->mine();
+        $this->key = $mine?->key ?: $song->key;
+        $this->capo = $mine?->capo ?? 0;
     }
 
     public function keyUp(): void
@@ -46,58 +49,100 @@ class Show extends Component
     public function capoUp(): void
     {
         $this->capo = min(7, $this->capo + 1);
+        $this->remember();
     }
 
     public function capoDown(): void
     {
         $this->capo = max(0, $this->capo - 1);
+        $this->remember();
     }
 
-    /** Choose a leader's key, or '' for the original. */
+    /** Choose a leader's key (by user id), or '' for the original. */
     public function useLeader(string $who): void
     {
         if ($who === '') {
-            $this->key = SampleData::song($this->slug)['key'];
-            $this->who = '';
+            $this->setKey($this->song->key);
 
             return;
         }
 
-        $leader = collect(SampleData::leaders())->firstWhere(0, $who);
-        abort_if($leader === null, 404);
+        $leader = $this->song->leaderKeys()->with('user')->where('user_id', (int) $who)->firstOrFail();
+        $this->key = $leader->key;
+        $this->who = (string) $leader->user_id;
+        $this->remember();
+    }
 
-        $this->key = $leader[1];
-        $this->who = $who;
+    /** Keep the key I am showing as my own key for this song, and list it among the leader keys. */
+    public function saveMyKey(): void
+    {
+        LeaderKey::updateOrCreate(
+            ['song_id' => $this->song->id, 'user_id' => auth()->id()],
+            ['key' => $this->key, 'last_used_at' => now()],
+        );
+        $this->who = (string) auth()->id();
+        $this->dispatch('toast', message: "Saved {$this->key} as your key for this song");
+    }
+
+    public function delete()
+    {
+        Gate::authorize('edit-songs');
+
+        $this->song->delete();
+
+        return $this->redirectRoute('library', navigate: false);
     }
 
     private function setKey(string $key): void
     {
         $this->key = $key;
         $this->who = '';
+        $this->remember();
     }
 
-    /** The chart as ChordPro lines, with chords moved to the chosen key and capo. */
+    private function mine(): ?UserSongSetting
+    {
+        return UserSongSetting::where('user_id', auth()->id())->where('song_id', $this->song->id)->first();
+    }
+
+    /** Remember my key and capo for this song. The original key is stored as "no choice". */
+    private function remember(): void
+    {
+        UserSongSetting::updateOrCreate(
+            ['user_id' => auth()->id(), 'song_id' => $this->song->id],
+            ['key' => $this->key === $this->song->key ? null : $this->key, 'capo' => $this->capo],
+        );
+    }
+
+    /** The chart as [label, parsed lines], with chords moved to the chosen key and capo. */
     public function sections(): array
     {
-        $chart = SampleData::chartFor($this->slug);
-        $steps = Chords::steps($chart['written'], $this->key) - $this->capo;
+        $steps = Chords::steps($this->song->key, $this->key) - $this->capo;
         $flats = Chords::prefersFlats(Chords::shiftKey($this->key, -$this->capo));
 
         return array_map(fn ($s) => [
-            $s[0],
-            array_map(fn ($l) => Chords::parse(Chords::transposeLine($l, $steps, $flats)), $s[1]),
-        ], $chart['sections']);
+            $s['label'],
+            array_map(fn ($l) => Chords::parse(Chords::transposeLine($l, $steps, $flats)), $s['lines']),
+        ], app(SongBook::class)->chart($this->song));
     }
 
     public function render()
     {
-        $song = SampleData::song($this->slug);
+        $leaders = $this->song->leaderKeys()->with('user')->get()->sortBy(fn ($l) => $l->user->name)->map(fn ($l) => [
+            'id' => (string) $l->user_id,
+            'name' => $l->user->name,
+            'key' => $l->key,
+            'used' => $l->last_used_at ? 'Used '.$l->last_used_at->format('j M') : 'Not used yet',
+            'from' => $l->user->avatar_from ?? '#52525B',
+            'to' => $l->user->avatar_to ?? '#27272A',
+        ])->values()->all();
 
         return view('livewire.songs.show', [
-            'song' => $song,
             'sections' => $this->sections(),
-            'leaders' => SampleData::leaders(),
+            'leaders' => $leaders,
+            'slug' => $this->song->slug,
             'shape' => Chords::shiftKey($this->key, -$this->capo),
+            'whoName' => collect($leaders)->firstWhere('id', $this->who)['name'] ?? null,
         ]);
     }
 }

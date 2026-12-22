@@ -2,24 +2,44 @@
 
 namespace App\Http\Controllers;
 
-use App\Support\SampleData;
+use App\Enums\SectionType;
+use App\Models\Song;
+use App\Services\SongBook;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
-/** 03 Chart editor. The editing itself is client-side (resources/js/chord-editor.js). */
+/** 03 Chart editor. The editing itself is client-side (resources/js/chord-editor.js); this loads and saves the chart. */
 class SongEditorController extends Controller
 {
-    public function __invoke(string $song)
+    public function edit(Song $song, SongBook $book)
     {
-        $data = SampleData::song($song);
-        abort_if($data === null, 404);
+        $flat = $book->toFlat($book->chart($song));
 
-        // Sample chart as flat ChordPro lines plus a section marker at the start of each verse.
-        $lines = [];
-        $marks = [];
-        foreach (SampleData::chartFor($song)['sections'] as $section) {
-            $marks[] = ['type' => str_starts_with($section[0], 'Verse') ? 'verse' : 'chorus', 'at' => count($lines)];
-            array_push($lines, ...$section[1]);
-        }
+        return view('songs.edit', ['song' => $song, 'slug' => $song->slug, 'lines' => $flat['lines'], 'marks' => $flat['marks']]);
+    }
 
-        return view('songs.edit', ['song' => $data, 'slug' => $song, 'lines' => $lines, 'marks' => $marks]);
+    public function update(Request $request, Song $song, SongBook $book): JsonResponse
+    {
+        $data = $request->validate([
+            'lines' => ['present', 'array', 'max:400'],
+            'lines.*' => ['string', 'max:600'],
+            'marks' => ['present', 'array', 'max:60'],
+            'marks.*.type' => ['required', Rule::enum(SectionType::class)],
+            'marks.*.at' => ['required', 'integer', 'min:0', 'max:'.count($request->input('lines', []))],
+        ]);
+
+        $book->replaceChart($song, $book->fromFlat($data['lines'], $data['marks']));
+
+        return response()->json(['saved' => true]);
+    }
+
+    public function export(Song $song, SongBook $book)
+    {
+        return response()->streamDownload(
+            fn () => print ($book->export($song)),
+            $song->slug.'.pro',
+            ['Content-Type' => 'text/plain; charset=UTF-8'],
+        );
     }
 }

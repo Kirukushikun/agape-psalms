@@ -31,5 +31,7 @@ class DatabaseSeeder extends Seeder
                 'active' => true,
             ]);
         }
+
+        $this->call(SongSeeder::class);
     }
 }

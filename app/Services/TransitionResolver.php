@@ -89,7 +89,7 @@ class TransitionResolver
     }
 
     /**
-     * @param array{from?:?string, into:string, style:string, custom?:string, forTitle?:?string, forKey?:?string} $t
+     * @param  array{from?:?string, into:string, style:string, custom?:string, forTitle?:?string, forKey?:?string}  $t
      * @return array{from:string, to:string, into:string, chords:list<string>, stale:bool, lost:bool}
      */
     public static function resolve(array $a, array $b, array $t): array

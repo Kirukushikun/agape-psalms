@@ -16,12 +16,14 @@
             <a href="{{ route('live.operator') }}" class="golive"><span class="dot"></span>Go live</a>
             <button type="button" class="ib sm" aria-label="Text size" x-on:click="size = (size + 1) % 3"><x-ui.icon name="text" /></button>
             <button type="button" class="ib sm" :class="{ on: scrolling }" aria-label="Auto-scroll" x-on:click="toggleScroll()"><x-ui.icon name="scroll" /></button>
-            <a href="{{ route('songs.edit', $slug) }}" class="ib sm" aria-label="Edit"><x-ui.icon name="edit" /></a>
+            @can('edit-songs')
+                <a href="{{ route('songs.edit', $slug) }}" class="ib sm" aria-label="Edit"><x-ui.icon name="edit" /></a>
+            @endcan
             <button type="button" class="ib sm" aria-label="More" data-sheet="menu"><x-ui.icon name="more" /></button>
         </div>
     </div>
 
-    <div class="ctitle"><h1>{{ $song['title'] }}</h1><p>{{ $song['artist'] }}@if ($who)<span class="lk"> · {{ $who }}'s key</span>@endif</p></div>
+    <div class="ctitle"><h1>{{ $song->title }}</h1><p>{{ $song->artist }}@if ($whoName)<span class="lk"> · {{ $whoName }}'s key</span>@endif</p></div>
 
     <div class="chart" :style="'--cfs:' + sizes[size]">
         <x-chart :sections="$sections" />
@@ -44,42 +46,44 @@
     {{-- ⋯ menu --}}
     <x-ui.sheet name="menu">
         <div class="row" style="gap:12px;margin-bottom:10px">
-            <x-ui.art :title="$song['title']" :size="44" />
-            <div><h4>{{ $song['title'] }}</h4><div class="sub">{{ $song['artist'] }} · original key {{ $song['key'] }}</div></div>
+            <x-ui.art :title="$song->title" :size="44" />
+            <div><h4>{{ $song->title }}</h4><div class="sub">{{ $song->artist }} · original key {{ $song->key }}</div></div>
         </div>
         <div class="menu">
             <button type="button" x-on:click="$dispatch('close-sheet'); $dispatch('open-sheet', { name: 'keys' })">
                 <span class="mi" style="--c:#C9F36A"><x-ui.icon name="user" /></span>
-                <span class="tx"><b>Leader keys</b><span>{{ collect($leaders)->map(fn ($l) => $l[0].' '.$l[1])->implode(' · ') }}</span></span><x-ui.icon name="chr" class="ch" />
+                <span class="tx"><b>Leader keys</b><span>{{ $leaders ? collect($leaders)->map(fn ($l) => $l['name'].' '.$l['key'])->implode(' · ') : 'No leader has saved a key yet' }}</span></span><x-ui.icon name="chr" class="ch" />
             </button>
             <button type="button" data-toast="Setlists aren't saved yet (scaffold)"><span class="mi" style="--c:#7CC4FF"><x-ui.icon name="list" /></span><span class="tx"><b>Add to setlist</b></span><x-ui.icon name="chr" class="ch" /></button>
             <button type="button" data-toast="Requests aren't saved yet (scaffold)"><span class="mi" style="--c:#B49CFF"><x-ui.icon name="wave" /></span><span class="tx"><b>Request practice tracks</b></span><x-ui.icon name="chr" class="ch" /></button>
-            <a href="https://www.ultimate-guitar.com/search.php?search_type=title&value={{ urlencode($song['title']) }}" target="_blank" rel="noopener noreferrer" style="display:flex;align-items:center;gap:14px;padding:12px 14px;border-bottom:1px solid var(--line);color:inherit;text-decoration:none">
+            <a href="https://www.ultimate-guitar.com/search.php?search_type=title&value={{ urlencode($song->title) }}" target="_blank" rel="noopener noreferrer" style="display:flex;align-items:center;gap:14px;padding:12px 14px;border-bottom:1px solid var(--line);color:inherit;text-decoration:none">
                 <span class="mi" style="--c:#FFC46B"><x-ui.icon name="search" /></span><span class="tx"><b>Search on Ultimate Guitar</b><span>Opens in a new tab</span></span><x-ui.icon name="link" class="ch" />
             </a>
-            <button type="button" data-toast="Export isn't built yet (scaffold)"><span class="mi" style="--c:#6BF0C8"><x-ui.icon name="doc" /></span><span class="tx"><b>Export ChordPro</b></span><x-ui.icon name="chr" class="ch" /></button>
-            <button type="button" class="del" data-toast="Nothing is deleted (scaffold)"><span class="mi" style="--c:#FF7A7A"><x-ui.icon name="trash" /></span><span class="tx"><b>Delete song</b></span></button>
+            <a href="{{ route('songs.export', $slug) }}" style="display:flex;align-items:center;gap:14px;padding:12px 14px;border-bottom:1px solid var(--line);color:inherit;text-decoration:none"><span class="mi" style="--c:#6BF0C8"><x-ui.icon name="doc" /></span><span class="tx"><b>Export ChordPro</b><span>Downloads a .pro file</span></span><x-ui.icon name="chr" class="ch" /></a>
+            @can('edit-songs')
+                <button type="button" class="del" wire:click="delete" wire:confirm="Delete {{ $song->title }} for everyone? This can't be undone."><span class="mi" style="--c:#FF7A7A"><x-ui.icon name="trash" /></span><span class="tx"><b>Delete song</b></span></button>
+            @endcan
         </div>
     </x-ui.sheet>
 
     {{-- 02b Leader keys --}}
     <x-ui.sheet name="keys">
         <div class="row" style="justify-content:space-between;align-items:flex-start">
-            <div><h4>Leader keys</h4><div class="sub">Each song leader's key for {{ $song['title'] }}</div></div>
+            <div><h4>Leader keys</h4><div class="sub">Each song leader's key for {{ $song->title }}</div></div>
             <button type="button" class="ib sm" aria-label="Close" x-on:click="$dispatch('close-sheet')"><x-ui.icon name="close" /></button>
         </div>
         <div class="lead">
             <button type="button" @class(['on' => $who === '']) wire:click="useLeader('')" x-on:click="setTimeout(() => $dispatch('close-sheet'), 260)">
                 <span class="av" style="background:#33333B"><x-ui.icon name="music" :size="18" /></span>
-                <span class="tx"><b>Original</b><span>As written</span></span><span class="kp">{{ $song['key'] }}</span>
+                <span class="tx"><b>Original</b><span>As written</span></span><span class="kp">{{ $song->key }}</span>
             </button>
-            @foreach ($leaders as [$name, $k, $used, $from, $to])
-                <button type="button" @class(['on' => $who === $name]) wire:click="useLeader('{{ $name }}')" x-on:click="setTimeout(() => $dispatch('close-sheet'), 260)">
-                    <span class="av" style="background:linear-gradient(140deg,{{ $from }},{{ $to }})">{{ strtoupper(substr($name, 0, 2)) }}</span>
-                    <span class="tx"><b>{{ $name }}</b><span>{{ $used }}</span></span><span class="kp">{{ $k }}</span>
+            @foreach ($leaders as $l)
+                <button type="button" wire:key="leader-{{ $l['id'] }}" @class(['on' => $who === $l['id']]) wire:click="useLeader('{{ $l['id'] }}')" x-on:click="setTimeout(() => $dispatch('close-sheet'), 260)">
+                    <span class="av" style="background:linear-gradient(140deg,{{ $l['from'] }},{{ $l['to'] }})">{{ strtoupper(substr($l['name'], 0, 2)) }}</span>
+                    <span class="tx"><b>{{ $l['name'] }}</b><span>{{ $l['used'] }}</span></span><span class="kp">{{ $l['key'] }}</span>
                 </button>
             @endforeach
         </div>
-        <button type="button" class="pill btn" data-toast="Leader keys aren't saved yet (scaffold)"><x-ui.icon name="plus" />Save current key for a leader</button>
+        <button type="button" class="pill btn" wire:click="saveMyKey" x-on:click="$dispatch('close-sheet')"><x-ui.icon name="plus" />Save {{ $key }} as my key</button>
     </x-ui.sheet>
 </div>

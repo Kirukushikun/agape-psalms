@@ -2,39 +2,60 @@
 
 namespace App\Livewire\Library;
 
+use App\Models\Song;
 use App\Support\SampleData;
+use Illuminate\Support\Str;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Url;
 use Livewire\Component;
 
-/** 01 Library. Scaffold: the 19 sample songs, searched and grouped by first letter. */
+/** 01 Library: every song, searched by title, artist or lyrics, grouped A to Z by title or artist. */
 #[Layout('components.layouts.app', ['title' => 'Library', 'tabs' => true, 'active' => 'library'])]
 class Index extends Component
 {
     #[Url(as: 'q', except: '')]
     public string $q = '';
 
+    #[Url(as: 'by', except: 'title')]
+    public string $by = 'title';
+
+    public function setBy(string $by): void
+    {
+        $this->by = $by === 'artist' ? 'artist' : 'title';
+    }
+
     public function render()
     {
-        $all = SampleData::songs();
-        $q = mb_strtolower(trim($this->q));
+        $q = trim($this->q);
+        $total = Song::count();
 
-        $songs = array_filter($all, fn ($s) => $q === '' || str_contains(mb_strtolower($s['title'].' '.$s['artist']), $q));
+        $query = Song::query()->select('id', 'slug', 'title', 'artist');
+        if ($q !== '') {
+            $like = '%'.str_replace(['\\', '%', '_'], ['\\\\', '\%', '\_'], mb_strtolower($q)).'%';
+            $query->where(fn ($w) => $w->whereRaw('lower(title) like ?', [$like])
+                ->orWhereRaw('lower(artist) like ?', [$like])
+                ->orWhereRaw('lower(lyrics) like ?', [$like]));
+        }
+
+        $by = $this->by === 'artist' ? 'artist' : 'title';
+        $songs = $query->orderByRaw("lower({$by})")->orderByRaw('lower(title)')->get();
 
         $groups = [];
         foreach ($songs as $s) {
-            $groups[strtoupper($s['title'][0])][] = $s;
+            $name = $s->{$by} !== '' ? $s->{$by} : $s->title;
+            $groups[Str::upper(Str::substr(ltrim($name, " \"'("), 0, 1)) ?: '#'][] = ['title' => $s->title, 'artist' => $s->artist, 'slug' => $s->slug];
         }
         ksort($groups);
 
-        $letters = array_unique(array_map(fn ($s) => strtoupper($s['title'][0]), $all));
+        $letters = Song::pluck($by === 'artist' ? 'artist' : 'title')
+            ->map(fn ($n) => Str::upper(Str::substr(ltrim($n, " \"'("), 0, 1)))->unique()->values()->all();
 
         return view('livewire.library.index', [
             'groups' => $groups,
-            'total' => count($all),
-            'shown' => count($songs),
+            'total' => $total,
+            'shown' => $songs->count(),
             'letters' => $letters,
-            'setlist' => SampleData::setlist(),
+            'setlist' => SampleData::setlist(),   // Phase 3 replaces this with the real next setlist
         ]);
     }
 }
