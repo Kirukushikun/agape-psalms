@@ -54,6 +54,13 @@ class Index extends Component
         $setlists->move($item->setlist, $item->id, $position);
     }
 
+    public function removeSong(int $id, Setlists $setlists): void
+    {
+        Gate::authorize('edit-setlists');
+
+        $setlists->removeSong(SetlistSong::findOrFail($id));
+    }
+
     public function startNew(): void
     {
         Gate::authorize('edit-setlists');

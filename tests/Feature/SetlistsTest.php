@@ -130,6 +130,15 @@ class SetlistsTest extends TestCase
         $this->assertDatabaseCount('setlist_transitions', 0);
     }
 
+    public function test_the_x_on_a_song_removes_it_from_the_open_setlist(): void
+    {
+        $this->get('/setlists')->assertOk()->assertSee('aria-label="Remove Holy, Holy, Holy"', false);
+
+        Livewire::test(Index::class)->call('removeSong', $this->item('Holy, Holy, Holy')->id);
+
+        $this->assertSame(['Come Thou Fount', 'Amazing Grace', 'It Is Well'], $this->titles($this->sunday));
+    }
+
     public function test_make_edit_and_delete_a_setlist(): void
     {
         $c = Livewire::test(Index::class)->call('startNew')->assertDispatched('open-sheet')
@@ -172,6 +181,7 @@ class SetlistsTest extends TestCase
 
         $this->get('/setlists')->assertOk()->assertSee('Come Thou Fount')->assertDontSee('Add a song')->assertDontSee('aria-label="New setlist"', false);
         Livewire::test(Index::class)->call('sortSong', $this->item('It Is Well')->id, 0)->assertForbidden();
+        Livewire::test(Index::class)->call('removeSong', $this->item('It Is Well')->id)->assertForbidden();
         Livewire::test(Index::class)->call('startNew')->assertForbidden();
         Livewire::test(Index::class)->call('addSong', $this->sunday->id, Song::first()->id)->assertForbidden();
         $this->assertSame(['Come Thou Fount', 'Holy, Holy, Holy', 'Amazing Grace', 'It Is Well'], $this->titles($this->sunday));

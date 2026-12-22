@@ -62,11 +62,10 @@
             <div @can('edit-setlists') wire:sort="sortSong" @endcan>
                 @foreach ($items as $i => $it)
                     <div class="ss" wire:key="ss-{{ $it->id }}" wire:sort:item="{{ $it->id }}">
-                        <span class="n">{{ $i + 1 }}</span>
                         <x-ui.art :title="$it->song->title" />
                         <a class="tx" href="{{ route('setlists.show', [$current->id, $i + 1]) }}"><b>{{ $it->song->title }}</b><span>{{ $it->song->artist }}</span></a>
-                        <span class="key">{{ $it->key() }}</span>
                         @can('edit-setlists')
+                            <button type="button" class="rm" aria-label="Remove {{ $it->song->title }}" wire:click="removeSong({{ $it->id }})" wire:confirm="Remove {{ $it->song->title }} from {{ $current->name }}?"><x-ui.icon name="close" /></button>
                             <span class="grip" wire:sort:handle aria-label="Drag to reorder"><x-ui.icon name="grip" :size="18" /></span>
                         @endcan
                     </div>
