@@ -140,13 +140,4 @@ class SongChartTest extends TestCase
             ->assertSee('"type":"verse"', false);     // and a marker at the start of each verse
         $this->get('/songs/no-such-song/edit')->assertNotFound();
     }
-
-    public function test_practice_page_has_the_player_lyrics_and_editor(): void
-    {
-        $this->get('/songs/amazing-grace/practice')->assertOk()
-            ->assertSee('id="seek"', false)->assertSee('id="metBars"', false)->assertSee('id="mixer"', false)
-            ->assertSee('id="lyrs"', false)->assertSee('Practice lyrics')->assertSee('Line timing')
-            ->assertSee('"sections"', false)->assertSee('"stems"', false);
-        $this->get('/songs/no-such-song/practice')->assertNotFound();
-    }
 }

@@ -61,7 +61,8 @@ Route::middleware('auth')->group(function () {
     });
 
     // 07 Practice
-    Route::get('/songs/{song}/practice', PracticeController::class)->name('practice');
+    Route::get('/songs/{song}/practice', [PracticeController::class, 'show'])->name('practice');
+    Route::put('/songs/{song}/practice', [PracticeController::class, 'save'])->middleware('can:edit-songs')->name('practice.save');
 
     // 08 / 09 Live: /live sends each person to the right door (operator and follower are separate on purpose)
     Route::get('/live', [LiveController::class, 'enter'])->name('live');

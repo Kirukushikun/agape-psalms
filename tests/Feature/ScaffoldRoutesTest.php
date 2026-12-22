@@ -2,6 +2,9 @@
 
 namespace Tests\Feature;
 
+use App\Enums\Stem;
+use App\Models\Song;
+use App\Models\Track;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
@@ -35,6 +38,11 @@ class ScaffoldRoutesTest extends TestCase
     #[DataProvider('routes')]
     public function test_every_mockup_screen_has_a_route(string $url, string $title): void
     {
+        if ($title === 'Practice') {   // the player needs all six stems
+            foreach (Stem::cases() as $s) {
+                Track::create(['song_id' => Song::where('slug', 'amazing-grace')->value('id'), 'stem' => $s, 'path' => 'x', 'size' => 1]);
+            }
+        }
         $this->get($url)->assertOk()->assertSee($title, false)->assertSee('<symbol id="search"', false);
     }
 

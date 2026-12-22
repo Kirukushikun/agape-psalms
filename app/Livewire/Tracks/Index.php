@@ -46,6 +46,7 @@ class Index extends Component
     public function mount(bool $new = false): void
     {
         $this->new = $new;
+        $this->title = mb_substr((string) request()->query('title', ''), 0, 120);   // from a song's "Request practice tracks"
     }
 
     public function setSource(string $source): void

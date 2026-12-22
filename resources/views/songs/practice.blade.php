@@ -1,23 +1,24 @@
 <x-layouts.app title="Practice" :tabs="false">
     <div id="pracRoot">
         <div class="pbg"></div>
+        <div class="ploading" id="pLoad" role="status"><b>Loading tracks</b><span id="pLoadN">0 of 6</span></div>
         <div class="pr">
             <div class="nav">
-                <a href="{{ route('songs.show', $slug) }}" class="ib sm" style="background:rgba(255,255,255,.08)" aria-label="Close"><x-ui.icon name="chd" /></a>
-                <div class="tt"><b>{{ $song['title'] }}</b><span>Practice</span></div>
-                <a href="{{ route('songs.show', $slug) }}" class="pill" style="height:36px;background:rgba(255,255,255,.08)"><x-ui.icon name="doc" :size="17" />Chart</a>
+                <a href="{{ route('songs.show', $song) }}" class="ib sm" style="background:rgba(255,255,255,.08)" aria-label="Close"><x-ui.icon name="chd" /></a>
+                <div class="tt"><b>{{ $song->title }}</b><span>Practice</span></div>
+                <a href="{{ route('songs.show', $song) }}" class="pill" style="height:36px;background:rgba(255,255,255,.08)"><x-ui.icon name="doc" :size="17" />Chart</a>
             </div>
 
             <div class="met" id="met" aria-hidden="true">
-                <div class="mh"><span><x-ui.icon name="metro" /><b id="metBpm">72</b> BPM · 4/4</span><span id="metMode">Free</span></div>
+                <div class="mh"><span><x-ui.icon name="metro" /><b id="metBpm">{{ $song->tempo_bpm ?? '–' }}</b> BPM · {{ $song->time_signature ?? '4/4' }}</span><span id="metMode">Free</span></div>
                 <div class="mb" id="metBars"><i></i><i></i><i></i><i></i></div>
             </div>
 
             <div class="ks">
                 <div class="stp">
-                    <button type="button" aria-label="Key down" data-toast="Key changes in practice come with the audio (scaffold)"><x-ui.icon name="minus" /></button>
-                    <div class="v"><small>Key</small><b>{{ $song['key'] }}</b></div>
-                    <button type="button" aria-label="Key up" data-toast="Key changes in practice come with the audio (scaffold)"><x-ui.icon name="plus" /></button>
+                    <button type="button" id="kDown" aria-label="Key down"><x-ui.icon name="minus" /></button>
+                    <div class="v"><small>Key</small><b id="pKey">{{ $song->key }}</b></div>
+                    <button type="button" id="kUp" aria-label="Key up"><x-ui.icon name="plus" /></button>
                 </div>
                 <div class="stp">
                     <button type="button" data-spd="-5" aria-label="Slower"><x-ui.icon name="minus" /></button>
@@ -27,19 +28,19 @@
             </div>
 
             <div class="lyr" id="lyr">
-                <button type="button" class="lyedit" id="lyEdit" aria-label="Edit practice lyrics"><x-ui.icon name="edit" /></button>
+                @if ($cfg['save'])<button type="button" class="lyedit" id="lyEdit" aria-label="Edit practice lyrics"><x-ui.icon name="edit" /></button>@endif
                 <div class="lyrs" id="lyrs"></div>
             </div>
 
             <div class="mix">
-                <div class="hd"><b>Stems</b><button type="button" style="font-size:14px;color:var(--acc);font-weight:600" data-toast="Reset comes with the audio (scaffold)">Reset</button></div>
+                <div class="hd"><b>Stems</b><button type="button" id="pReset" style="font-size:14px;color:var(--acc);font-weight:600">Reset</button></div>
                 <div id="mixer"></div>
             </div>
         </div>
 
         <div class="pbar glass">
             <div class="seek" id="seek" aria-label="Song sections"></div>
-            <div class="times"><span>0:30</span><span><x-ui.icon name="loop" />Looping verse 1</span><span>3:52</span></div>
+            <div class="times"><span>0:00</span><span></span><span>0:00</span></div>
             <div class="tp">
                 <button type="button" class="t on" id="pLoopBtn" aria-label="Loop"><x-ui.icon name="loop" /></button>
                 <button type="button" class="t" id="pPrev" aria-label="Previous section"><x-ui.icon name="prev" /></button>
@@ -54,7 +55,7 @@
             <div class="pseg"><div class="seg" id="pEdMode"><button type="button" class="on" data-mode="chords">Chords &amp; sections</button><button type="button" data-mode="timing">Line timing</button></div></div>
             <div class="pep glass" style="padding-right:14px">
                 <button type="button" class="pp2" id="pepPlay" aria-label="Play"><x-ui.icon name="play" /></button>
-                <div class="mid"><input class="rng" id="pepSeek" type="range" min="0" max="232" step="0.1" value="30" style="--c:#fff" aria-label="Position"><div class="tt2"><span id="pepT">0:30.0</span><span>3:52</span></div></div>
+                <div class="mid"><input class="rng" id="pepSeek" type="range" min="0" max="600" step="0.1" value="0" style="--c:#fff" aria-label="Position"><div class="tt2"><span id="pepT">0:30.0</span><span id="pepD">0:00</span></div></div>
             </div>
             <div class="chrome glass">
                 <div class="nav">
@@ -68,6 +69,6 @@
     </div>
 
     <script>
-        document.addEventListener('DOMContentLoaded', () => window.initPractice(@json($practice)));
+        document.addEventListener('DOMContentLoaded', () => window.initPractice(@json($cfg)));
     </script>
 </x-layouts.app>

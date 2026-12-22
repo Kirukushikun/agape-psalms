@@ -193,6 +193,13 @@ Each phase ends runnable and demoable. Don't start a phase before the previous o
 ### Phase 6 — Practice
 - Upload and track storage, browser split on the PC, the song request queue, the player (mixer, key, speed, loop, seek line by section, metronome), the practice lyrics and both editor modes.
 
+**Status: done, with the limits below.**
+- *(actual)* **Queue and storage (6a):** `song_requests` (one per song, Pending → Splitting → Ready/Failed, a quiet claim goes back in line after 30 minutes) and `tracks` (six stems per song) on the private `local` disk. Stems are served by a policy-checked route with Range support (`/songs/{song}/tracks/{stem}`), never a public URL. Anyone may ask for a song; Editors and Admins retry, re-upload and attach stems.
+- *(actual)* **The splitter is a protocol, not an engine.** `POST /tracks/splitter/claim`, `…/{id}/audio`, `heartbeat`, `PUT …/stems/{stem}`, `complete`, `fail`, `release` (Editors and Admins, signed in) are built and tested. **Splitting in the browser with HT-Demucs is not built**; whatever does the splitting talks to this protocol. The dependable path today is the **"I have stems" tab** on New split: attach files made elsewhere (Moises, say); the song is ready when all six are in.
+- *(actual)* **Practice lyrics** are one JSON column, `songs.practice` ({marks, lines with start seconds}), not two tables. Until someone edits them they are a copy of the chart spread evenly over the recording. Saving needs `edit-songs`.
+- *(actual)* **The player (6c):** Web Audio, one source and gain per stem into one SoundTouch worklet (`@soundtouchjs/audio-worklet`): speed 50–150 %, key ±6 semitones, mute/solo/volume/reset, section loop (gapless, on the sources), seek line by section, previous/next, metronome on the audio clock (BPM and time signature from the song; the grid assumes beat 1 is at 0:00 of the recording). Checked in desktop Chrome with synthetic stems: load, play, speed (110 % advanced 2.18 s in 2 s), key (G +3 = Bb), loop wrap, mixer gains, metronome, editor save and reload.
+- **Not done / not verified:** memory on a real phone (six decoded 4-minute stems are about 500 MB; the stems decode one by one to lower the peak, but this needs the Phase 0 phone test); playback with the screen locked; stems offline (Phase 4 caches pages, not audio); real-time-stretch quality on real music; progress and "you can close the app" depend on whatever runs the splitter sending heartbeats.
+
 ### Phase 7 — Extras
 - Tempo detection, the YouTube helper (only if wanted), personal notes, anything left in "Still to decide".
 

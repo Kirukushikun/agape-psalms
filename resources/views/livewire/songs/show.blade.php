@@ -59,7 +59,7 @@
             @can('edit-setlists')
                 <button type="button" x-on:click="$dispatch('close-sheet'); $dispatch('open-sheet', { name: 'addset' })"><span class="mi" style="--c:#7CC4FF"><x-ui.icon name="list" /></span><span class="tx"><b>Add to setlist</b></span><x-ui.icon name="chr" class="ch" /></button>
             @endcan
-            <button type="button" data-toast="Requests aren't saved yet (scaffold)"><span class="mi" style="--c:#B49CFF"><x-ui.icon name="wave" /></span><span class="tx"><b>Request practice tracks</b></span><x-ui.icon name="chr" class="ch" /></button>
+            <a href="{{ route('tracks.new', ['title' => $song->title]) }}" style="display:flex;align-items:center;gap:14px;padding:12px 14px;border-bottom:1px solid var(--line);color:inherit;text-decoration:none"><span class="mi" style="--c:#B49CFF"><x-ui.icon name="wave" /></span><span class="tx"><b>Request practice tracks</b><span>The church PC splits it into stems</span></span><x-ui.icon name="chr" class="ch" /></a>
             @can('edit-songs')
                 <button type="button" wire:click="openArrangement"><span class="mi" style="--c:#FF7A7A"><x-ui.icon name="list" /></span><span class="tx"><b>Sung order</b><span>The section buttons in live mode</span></span><x-ui.icon name="chr" class="ch" /></button>
             @endcan

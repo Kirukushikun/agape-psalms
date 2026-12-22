@@ -94,3 +94,10 @@
 #pracRoot .pep{top:calc(112px + env(safe-area-inset-top))}
 #pracRoot a.ib,#pracRoot a.pill{text-decoration:none;color:inherit}
 #pracRoot .pbar.glass{background:rgba(18,18,21,.95)}
+
+/* Loading the six stems into memory before the first play */
+.ploading{position:absolute;inset:0;z-index:30;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;background:rgba(10,10,12,.82);backdrop-filter:blur(6px);transition:opacity .25s}
+.ploading b{font-size:17px}.ploading span{color:var(--t2);font-size:14px}
+.ploading.done{opacity:0;pointer-events:none}
+.ploading.err span{color:#FF8F8F;max-width:280px;text-align:center}
+#pPlay:disabled{opacity:.4}

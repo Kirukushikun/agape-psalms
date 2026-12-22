@@ -7,12 +7,12 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
-#[Fillable(['slug', 'title', 'artist', 'key', 'tempo_bpm', 'time_signature', 'lyrics', 'arrangement', 'created_by'])]
+#[Fillable(['slug', 'title', 'artist', 'key', 'tempo_bpm', 'time_signature', 'lyrics', 'arrangement', 'practice', 'created_by'])]
 class Song extends Model
 {
     protected function casts(): array
     {
-        return ['arrangement' => 'array'];
+        return ['arrangement' => 'array', 'practice' => 'array'];
     }
 
     public function getRouteKeyName(): string
