@@ -228,3 +228,9 @@ Each phase ends runnable and demoable. Don't start a phase before the previous o
 2. Write the three state tables above on paper.
 3. Phase 0's PWA and six-track spike on a real iPhone and a real Android phone.
 4. Then Phase 1: invite and PIN sign-in, tested.
+
+---
+
+## Seeding
+
+`php artisan db:seed` makes a clean slate: **one Admin and nothing else** (no songs, no setlists, no team). The name and PIN come from `ADMIN_NAME` and `ADMIN_PIN` in `.env` (never committed). Everyone else is invited from the People screen. The mockup's team, songs and setlists are `DemoSeeder` (`php artisan db:seed --class=DemoSeeder`, PIN 1234), used by the tests and for local look-and-feel work only.

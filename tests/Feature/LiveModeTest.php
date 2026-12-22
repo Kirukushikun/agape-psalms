@@ -40,7 +40,7 @@ class LiveModeTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->seed();
+        $this->seed(\Database\Seeders\DemoSeeder::class);
         $this->live = app(Live::class);
         $this->mark = User::firstWhere('name', 'Mark');
         $this->ana = User::firstWhere('name', 'Ana');

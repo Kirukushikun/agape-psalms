@@ -64,7 +64,7 @@ class HardeningTest extends TestCase
 
     public function test_a_deleted_song_cannot_be_opened_by_its_old_link(): void
     {
-        $this->seed();
+        $this->seed(\Database\Seeders\DemoSeeder::class);
         $this->signIn(Role::Admin);
         $song = Song::firstWhere('slug', 'amazing-grace');
         $song->delete();
@@ -77,7 +77,7 @@ class HardeningTest extends TestCase
 
     public function test_the_live_operator_is_the_only_one_who_can_move_the_band_even_with_a_followers_session(): void
     {
-        $this->seed();
+        $this->seed(\Database\Seeders\DemoSeeder::class);
         $mark = User::firstWhere('name', 'Mark');
         $follower = User::firstWhere('name', 'Ben');
         $song = Song::firstWhere('slug', 'amazing-grace');
@@ -140,7 +140,7 @@ class HardeningTest extends TestCase
 
     public function test_the_deleted_song_menu_target_cannot_be_forced_by_a_member(): void
     {
-        $this->seed();
+        $this->seed(\Database\Seeders\DemoSeeder::class);
         $this->signIn(Role::Member);
         Livewire::test(Index::class)->set('menu', 'amazing-grace')->call('deleteSong')->assertForbidden();
         $this->assertNotNull(Song::firstWhere('slug', 'amazing-grace'));

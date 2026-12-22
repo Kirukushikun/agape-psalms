@@ -4,35 +4,31 @@ namespace Database\Seeders;
 
 use App\Enums\Role;
 use App\Models\User;
-use App\Support\SampleData;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
 
+/**
+ * A clean slate: the one Admin and nothing else. Everyone else is invited from the People screen.
+ * Name and PIN come from .env (ADMIN_NAME, ADMIN_PIN), so no PIN lives in the code. Safe to run again:
+ * it updates that Admin rather than adding another. For sample data use DemoSeeder.
+ */
 class DatabaseSeeder extends Seeder
 {
-    /** The mockup's team. Everyone gets PIN 1234, so this is for local development only. */
     public function run(): void
     {
-        if (app()->isProduction()) {
-            $this->command?->error('The demo team has a known PIN. Not seeding in production.');
+        $name = trim((string) config('app.admin.name'));
+        $pin = (string) config('app.admin.pin');
+
+        if ($name === '' || ! preg_match('/^\d{4,6}$/', $pin)) {
+            $this->command?->error('Set ADMIN_NAME and ADMIN_PIN (4 to 6 digits) in .env, then run the seeder again.');
 
             return;
         }
 
-        $roles = ['Mark' => Role::Admin, 'Ana' => Role::Editor, 'Grace' => Role::Leader];
-
-        foreach (SampleData::team() as $p) {
-            User::updateOrCreate(['name' => $p['name']], [
-                'role' => $roles[$p['name']] ?? Role::Member,
-                'instrument' => $p['role'],
-                'avatar_from' => $p['from'],
-                'avatar_to' => $p['to'],
-                'pin_hash' => Hash::make('1234'),
-                'active' => true,
-            ]);
-        }
-
-        $this->call(SongSeeder::class);
-        $this->call(SetlistSeeder::class);
+        User::updateOrCreate(['name' => $name], [
+            'role' => Role::Admin,
+            'pin_hash' => Hash::make($pin),
+            'active' => true,
+        ]);
     }
 }

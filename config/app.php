@@ -123,4 +123,13 @@ return [
         'store' => env('APP_MAINTENANCE_STORE', 'database'),
     ],
 
+
+    /*
+    | The one Admin that `db:seed` creates (see DatabaseSeeder). The PIN lives in .env only.
+    */
+    'admin' => [
+        'name' => env('ADMIN_NAME', 'Admin'),
+        'pin' => env('ADMIN_PIN'),
+    ],
+
 ];

@@ -18,7 +18,7 @@ class SetlistSongTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->seed();
+        $this->seed(\Database\Seeders\DemoSeeder::class);
         $this->signIn();
         $this->sunday = Setlist::firstWhere('name', 'Sunday service');
     }

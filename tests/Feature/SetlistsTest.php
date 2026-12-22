@@ -21,7 +21,7 @@ class SetlistsTest extends TestCase
     {
         parent::setUp();
         $this->travelTo('2026-12-22');
-        $this->seed();
+        $this->seed(\Database\Seeders\DemoSeeder::class);
         $this->signIn();
         $this->sunday = Setlist::firstWhere('name', 'Sunday service');
     }
