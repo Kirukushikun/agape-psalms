@@ -1,6 +1,6 @@
 /* Sign in and invite (Step 2), from the v2 mockup. */
 /* sign in: names, PIN pad */
-.auth{position:absolute;inset:0;padding:66px 22px 34px;display:flex;flex-direction:column;transition:transform .35s cubic-bezier(.2,.8,.2,1),opacity .3s}
+.auth{position:absolute;inset:0;padding:66px 20px 34px;display:flex;flex-direction:column;transition:transform .35s cubic-bezier(.2,.8,.2,1),opacity .3s}
 .auth.away{transform:translateX(-30%);opacity:0;pointer-events:none}
 .auth.right{transform:translateX(30%);opacity:0;pointer-events:none}
 .abg{position:absolute;inset:0;background:radial-gradient(120% 50% at 50% -8%,rgba(201,243,106,.16),transparent 60%),var(--bg)}
