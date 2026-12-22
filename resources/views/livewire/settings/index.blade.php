@@ -1,7 +1,7 @@
 <div>
     <div class="lt">
         <div class="row" style="gap:10px">
-            <a href="{{ route('library') }}" class="ib sm" aria-label="Back"><x-ui.icon name="chl" /></a>
+            <a href="{{ route('library') }}" wire:navigate class="ib sm" aria-label="Back"><x-ui.icon name="chl" /></a>
             <div><div class="eyebrow"><span class="wm" role="img" aria-label="Agape Psalms" style="height:12px;opacity:.85"></span></div><h1>Settings</h1></div>
         </div>
     </div>
@@ -44,7 +44,7 @@
     @can('manage-people')
     <x-ui.section-header title="Team" />
     <div class="card">
-        <a class="opt" style="border-top:0;color:inherit;text-decoration:none" href="{{ route('people') }}">
+        <a class="opt" style="border-top:0;color:inherit;text-decoration:none" href="{{ route('people') }}" wire:navigate>
             <x-ui.icon name="user" style="color:var(--acc)" />
             <div class="tx"><b>People</b><span>Invite, roles and PIN resets · admins only</span></div>
             <x-ui.icon name="chr" style="color:var(--t3)" />

@@ -116,6 +116,14 @@ const sync = () => { bar.hidden = navigator.onLine; };
 window.addEventListener('online', sync);
 window.addEventListener('offline', sync);
 document.addEventListener('DOMContentLoaded', () => { document.body.appendChild(bar); sync(); });
+// wire:navigate swaps the body: put the bar back
+document.addEventListener('livewire:navigated', () => { if (!bar.isConnected) document.body.appendChild(bar); sync(); });
+// The service worker only answers real page loads with a saved copy, so offline, go the long way round.
+document.addEventListener('livewire:navigate', (e) => {
+    if (navigator.onLine || !e.detail?.url) return;
+    e.preventDefault();
+    location.href = e.detail.url;
+});
 
 // Does this element, or one around it, ask the server to do something (wire:click, wire:click.prevent, ...)?
 const asksServer = (el) => {

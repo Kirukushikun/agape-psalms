@@ -36,6 +36,7 @@ document.addEventListener('DOMContentLoaded', () => whenShown(() => {
         if (!pill) return;
     }
     getEcho().join('live')
-        .listen('.started', () => { pill.hidden = false; pill.querySelector('b').textContent = 'Live now'; })
-        .listen('.ended', () => { pill.hidden = true; });
+        // looked up each time: wire:navigate swaps the page, pill included, while this connection stays
+        .listen('.started', () => { const p = document.getElementById('livePill'); if (p) { p.hidden = false; p.querySelector('b').textContent = 'Live now'; } })
+        .listen('.ended', () => { const p = document.getElementById('livePill'); if (p) p.hidden = true; });
 }));

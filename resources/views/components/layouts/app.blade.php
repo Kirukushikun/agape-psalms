@@ -28,7 +28,7 @@
                     { "href_matches": "/tracks*" }, { "href_matches": "/live*" }, { "href_matches": "/songs/*/export*" },
                     { "href_matches": "/setlists/*/offline.json*" }, { "href_matches": "/sign-in*" }, { "href_matches": "/welcome*" }
                 ] } },
-                { "not": { "selector_matches": "[download], [target], [data-no-prerender]" } }
+                { "not": { "selector_matches": "[download], [target], [data-no-prerender], [wire\\:navigate]" } }
             ] },
             "eagerness": "conservative"
         }]
@@ -49,15 +49,17 @@
     @endif
 
     @if (session('toast'))
-        <script>document.addEventListener('DOMContentLoaded', () => window.whenShown(() => window.toast(@js(session('toast')))));</script>
+        <script>((f) => document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', f) : f())(() => window.whenShown(() => window.toast(@js(session('toast')))));</script>
     @endif
 
     @if ($tabs)
         <nav class="tabbar glass" aria-label="Main">
-            <a href="{{ route('library') }}" @class(['on' => $active === 'library'])>
+            {{-- Library, Setlists, People and Settings swap in place (wire:navigate). Not from Tracks: it is served
+                 cross-origin isolated for the splitter, and leaving it must be a real page load. --}}
+            <a href="{{ route('library') }}" @class(['on' => $active === 'library']) @if ($active !== 'tracks') wire:navigate @endif>
                 <svg class="i"><use href="#lib"/></svg>Library
             </a>
-            <a href="{{ route('setlists') }}" @class(['on' => $active === 'setlists'])>
+            <a href="{{ route('setlists') }}" @class(['on' => $active === 'setlists']) @if ($active !== 'tracks') wire:navigate @endif>
                 <svg class="i"><use href="#list"/></svg>Setlists
             </a>
             <a href="{{ route('tracks') }}" @class(['on' => $active === 'tracks'])>

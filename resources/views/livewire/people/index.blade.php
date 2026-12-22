@@ -1,7 +1,7 @@
 <div>
     <div class="lt">
         <div class="row" style="gap:10px">
-            <a href="{{ route('settings') }}" class="ib sm" aria-label="Back"><x-ui.icon name="chl" /></a>
+            <a href="{{ route('settings') }}" wire:navigate class="ib sm" aria-label="Back"><x-ui.icon name="chl" /></a>
             <div><div class="eyebrow"><span class="wm" role="img" aria-label="Agape Psalms" style="height:12px;opacity:.85"></span></div><h1>People</h1></div>
         </div>
         <button type="button" class="pill acc" data-sheet="invite"><x-ui.icon name="plus" :size="18" />Invite</button>

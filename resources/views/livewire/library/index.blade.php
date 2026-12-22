@@ -5,7 +5,7 @@
             <h1>Library</h1>
         </div>
         <div class="row">
-            <a href="{{ route('settings') }}" class="ib" aria-label="Profile"><x-ui.icon name="user" /></a>
+            <a href="{{ route('settings') }}" wire:navigate class="ib" aria-label="Profile"><x-ui.icon name="user" /></a>
             @can('edit-songs')
                 <a href="{{ route('songs.new') }}" class="ib acc" aria-label="Add a song"><x-ui.icon name="plus" /></a>
             @endcan
@@ -26,7 +26,7 @@
                 <div class="stack">
                     @foreach ($next->items->take(5) as $it)<x-ui.art :title="$it->song->title" />@endforeach
                 </div>
-                <a href="{{ route('setlists', ['s' => $next->id]) }}" class="pill acc">Open setlist<x-ui.icon name="chr" :size="16" /></a>
+                <a href="{{ route('setlists', ['s' => $next->id]) }}" wire:navigate class="pill acc">Open setlist<x-ui.icon name="chr" :size="16" /></a>
             </div>
         </div>
     @endif
