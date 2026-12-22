@@ -14,30 +14,22 @@ use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 /**
- * What a splitting PC talks to (Admins, signed in). The engine that does the splitting is
- * outside this app: it claims a request, fetches the audio, sends back six stems, then says it is done.
+ * What a splitting PC talks to (Admins, signed in). The engine that does the splitting is the Tracks
+ * page for Admins, or anything else that speaks this protocol: it claims a request, fetches the audio, sends back six stems, then says it is done.
  *
- *   POST claim            -> the next waiting request, or 204
+ *   POST claim {id?}      -> the next waiting request (or request {id}), or 204
  *   GET  {r}/audio        -> the uploaded source audio
  *   POST {r}/heartbeat    -> {progress}  (keeps the claim alive)
- *   PUT  {r}/stems/{stem} -> raw audio body
+ *   PUT  {r}/stems/{stem} -> raw audio body, whole, or in pieces with ?at=&total= (under 1 MB each)
  *   POST {r}/complete | fail {reason} | release
  */
 class SplitterController extends Controller
 {
     public function __construct(private SongRequests $requests) {}
 
-    /** The splitting page. Isolated, so the browser allows several processor cores for the model. */
-    public function page()
-    {
-        return response()->view('tracks.splitter')->withHeaders([
-            'Cross-Origin-Opener-Policy' => 'same-origin', 'Cross-Origin-Embedder-Policy' => 'credentialless',
-        ]);
-    }
-
     public function claim(Request $request): JsonResponse
     {
-        $req = $this->requests->claim($request->user());
+        $req = $this->requests->claim($request->user(), $request->integer('id') ?: null);
         if (! $req) {
             return response()->json(null, 204);
         }
@@ -91,6 +83,14 @@ class SplitterController extends Controller
     public function stem(Request $request, SongRequest $songRequest, string $stem): JsonResponse
     {
         $stem = Stem::tryFrom($stem) ?? abort(404);
+
+        // In pieces: ?at=<where this piece starts>&total=<size of the whole stem>
+        if ($request->query->has('total')) {
+            return $this->guard(fn () => $this->requests->storeStemPiece(
+                $songRequest, $request->user(), $stem, $request->getContent(),
+                (int) $request->query('at', 0), (int) $request->query('total'), $request->header('Content-Type'),
+            ));
+        }
 
         return $this->guard(fn () => $this->requests->storeStem($songRequest, $request->user(), $stem, $request->getContent(true), $request->header('Content-Type')));
     }

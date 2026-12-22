@@ -40,6 +40,9 @@ class Index extends Component
 
     public ?int $replacing = null;
 
+    /** The request this computer is splitting right now (the page draws that card itself, with the three stages). */
+    public ?int $localId = null;
+
     public function mount(bool $new = false): void
     {
         $this->new = $new;
@@ -70,6 +73,12 @@ class Index extends Component
         [$req, $isNew] = $requests->request(auth()->user(), $this->title, $this->artist, $this->source, $this->link, $this->source === 'upload' ? $this->audio : null);
         if (! $isNew) {
             $this->addError('title', "“{$req->song->title}” is already in ".$this->where($req).'.');
+
+            return;
+        }
+        if (Gate::allows('split-songs')) {
+            $this->afterAdd('Added. Splitting on this computer.');
+            $this->dispatch('split-now', id: $req->id);   // the page's splitter takes it straight away
 
             return;
         }
@@ -119,7 +128,7 @@ class Index extends Component
         $line = $all->where('status', RequestStatus::Pending)->values();
 
         return view('livewire.tracks.index', [
-            'splitting' => $all->where('status', RequestStatus::Splitting)->values(),
+            'splitting' => $all->where('status', RequestStatus::Splitting)->reject(fn ($r) => $r->id === $this->localId)->values(),
             'failed' => $all->where('status', RequestStatus::Failed)->values(),
             'waiting' => $line,
             'ready' => $all->where('status', RequestStatus::Ready)->values()->map(fn ($r) => [

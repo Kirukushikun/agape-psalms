@@ -1,11 +1,12 @@
 <div>
     <div class="lt">
-        <div><div class="eyebrow">Split on the church PC</div><h1>Tracks</h1></div>
+        <div><div class="eyebrow">{{ $canSplit ? 'Split on this computer' : 'Split on the church PC' }}</div><h1>Tracks</h1></div>
         <div class="row">
-            @if ($canSplit)<a href="{{ route('splitter') }}" class="ib" aria-label="Split on this computer" title="Split on this computer"><x-ui.icon name="wave" /></a>@endif
             <button type="button" class="pill acc" data-sheet="new-split"><x-ui.icon name="plus" :size="18" />New split</button>
         </div>
     </div>
+
+    @if ($canSplit)<div id="spSlot" wire:ignore></div>@endif
 
     @foreach ($splitting as $job)
         @php $pct = $job->progress; @endphp
@@ -14,6 +15,7 @@
                 <div class="ring"><svg viewBox="0 0 68 68"><circle cx="34" cy="34" r="29" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="6"/><circle cx="34" cy="34" r="29" fill="none" stroke="#C9F36A" stroke-width="6" stroke-linecap="round" stroke-dasharray="182.2" stroke-dashoffset="{{ round(182.2 * (1 - $pct / 100), 1) }}"/></svg><b>{{ $pct }}%</b></div>
                 <div style="flex:1;min-width:0"><div class="k">Splitting now</div><h2>{{ $job->song->title }}</h2><p>On {{ $job->claimer?->name ?? 'the church PC' }} · you can close the app</p></div>
             </div>
+            <x-tracks.stages :pct="$pct" />
             <div class="stems">
                 @foreach ($stems as $n => $st)
                     <span @class(['d' => $job->song->tracks->contains('stem', $st)]) style="--c:{{ $st->color() }}"><x-ui.icon :name="$st->icon()" />{{ $st->label() }}</span>
@@ -51,7 +53,12 @@
             <x-ui.art :title="$w->song->title" />
             <div class="m" @style(['border:0' => $loop->last])>
                 <div class="tx"><b>{{ $w->song->title }}</b><span>{{ $loop->first ? 'Next' : 'Waiting' }} · by {{ $w->requester?->name ?? 'someone' }}</span></div>
-                <span class="tag"><x-ui.icon name="clock" :size="13" />Waiting</span>
+                {{-- One song at a time: only the first in line can be started; the rest wait their turn. --}}
+                @if ($canSplit && $loop->first)
+                    <button type="button" class="pill acc" style="height:32px" data-sp-run data-id="{{ $w->id }}">Split now</button>
+                @else
+                    <span class="tag"><x-ui.icon name="clock" :size="13" />Waiting</span>
+                @endif
             </div>
         </div>
     @empty
@@ -107,6 +114,20 @@
                 <p style="margin:8px 0 0;font-size:12.5px;color:var(--t3);line-height:1.45">YouTube sometimes blocks downloads. Uploading a file always works.</p>
             @endif
 
+            @if ($canSplit)
+                <div class="get" wire:ignore>
+                    <b>Splits on this computer</b>
+                    <p data-sp-warn hidden style="margin:8px 0 0;color:var(--red);font-size:12.5px;line-height:1.45">This page isn't on HTTPS, so the browser limits the splitter to one processor core. Open it from the https address.</p>
+                    <dl class="spinfo">
+                        <div><dt>Engine</dt><dd data-sp-engine>Processor</dd></div>
+                        <div><dt>Model</dt><dd>HT-Demucs, 6 stems</dd></div>
+                        <div><dt>Model file</dt><dd data-sp-model>285 MB</dd></div>
+                        <div><dt>Songs</dt><dd>Up to 10 minutes</dd></div>
+                        <div><dt>Saved as</dt><dd>Ogg Opus, 160 kbps</dd></div>
+                    </dl>
+                </div>
+            @endif
+
             <div class="get">
                 <b>You'll get 6 stems</b>
                 <div class="chs">
@@ -115,11 +136,32 @@
             </div>
 
             <div class="foot">
-                <p>The church PC does the splitting. You can close the app.</p>
+                <p>{{ $canSplit ? 'This computer splits it now. Keep this page open until it is done.' : 'The church PC does the splitting. You can close the app.' }}</p>
                 <button type="button" class="big" wire:click="addToQueue" wire:loading.attr="disabled" wire:target="addToQueue,audio">Add to queue</button>
             </div>
         </div>
     </x-ui.sheet>
+
+    @if ($canSplit)
+        <template id="spLocalTpl">
+            <div class="job" data-local>
+                <div class="top">
+                    <div class="ring"><svg viewBox="0 0 68 68"><circle cx="34" cy="34" r="29" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="6"/><circle data-ring cx="34" cy="34" r="29" fill="none" stroke="#C9F36A" stroke-width="6" stroke-linecap="round" stroke-dasharray="182.2" stroke-dashoffset="182.2"/></svg><b data-pct>0%</b></div>
+                    <div style="flex:1;min-width:0"><div class="k">Splitting now</div><h2 data-title></h2><p data-text></p></div>
+                </div>
+                <x-tracks.stages :pct="0" />
+                <div class="stems">
+                    @foreach ($stems as $st)
+                        <span data-stem="{{ $st->value }}" style="--c:{{ $st->color() }}"><x-ui.icon :name="$st->icon()" />{{ $st->label() }}</span>
+                    @endforeach
+                </div>
+                <button type="button" class="btn" data-stop style="margin-top:14px;width:100%">Stop</button>
+            </div>
+        </template>
+        @script
+        <script>window.initSplitter($wire)</script>
+        @endscript
+    @endif
 
     @if ($new)
         <div x-data x-init="$nextTick(() => $dispatch('open-sheet', { name: 'new-split' }))"></div>

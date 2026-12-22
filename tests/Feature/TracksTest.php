@@ -182,6 +182,29 @@ class TracksTest extends TestCase
         Storage::disk('local')->assertExists('tracks/'.$r->song_id.'/vocals');
     }
 
+    public function test_a_stem_can_arrive_in_pieces_and_must_arrive_in_order(): void
+    {
+        $this->signIn(Role::Admin);
+        $r = $this->request();
+        $this->postJson(route('splitter.claim'))->assertOk();
+        $url = fn (int $at, int $total) => route('splitter.stem', [$r, 'vocals']).'?at='.$at.'&total='.$total;
+        $put = fn (string $u, string $body) => $this->call('PUT', $u, [], [], [], ['CONTENT_TYPE' => 'audio/ogg'], $body);
+
+        $put($url(0, 10), 'abcd')->assertOk();
+        $this->assertSame(0, $r->song->tracks()->count());                 // not whole yet
+        $put($url(7, 10), 'hij')->assertStatus(422);                        // a piece is missing
+        $put($url(4, 10), 'efghij')->assertOk();
+        $this->assertSame(1, $r->song->tracks()->count());
+        Storage::disk('local')->assertExists('tracks/'.$r->song_id.'/vocals');
+        Storage::disk('local')->assertMissing('tracks/'.$r->song_id.'/vocals.part');
+        $this->assertSame('abcdefghij', Storage::disk('local')->get('tracks/'.$r->song_id.'/vocals'));
+        $this->assertSame(10, $r->song->tracks()->first()->size);
+
+        $put($url(0, 5), 'abcdefgh')->assertStatus(422);                    // longer than it said
+        $put($url(0, 3), 'xyz')->assertOk();                                // sending the stem again replaces it
+        $this->assertSame('xyz', Storage::disk('local')->get('tracks/'.$r->song_id.'/vocals'));
+    }
+
     public function test_claiming_takes_the_oldest_and_nothing_when_empty(): void
     {
         $this->signIn(Role::Admin);
@@ -245,17 +268,55 @@ class TracksTest extends TestCase
         $this->get(route('splitter.audio', $r))->assertOk();
     }
 
-    public function test_the_splitting_page_is_for_admins_and_is_isolated(): void
+    public function test_the_tracks_page_splits_for_admins_only_and_is_isolated_for_them(): void
     {
         foreach ([Role::Member, Role::Editor, Role::Leader] as $role) {
             $this->signIn($role);
-            $this->get('/tracks/splitter')->assertForbidden();
-            Livewire::test(Index::class)->assertDontSee(route('splitter'));
+            $this->get('/tracks')->assertOk()->assertDontSee('spSlot')->assertDontSee('Splits on this computer')
+                ->assertHeaderMissing('Cross-Origin-Embedder-Policy');
+            $this->get('/tracks/splitter')->assertNotFound();   // the separate Splitter page is gone
         }
         $this->signIn(Role::Admin);
-        Livewire::test(Index::class)->assertSee(route('splitter'));
-        $this->get('/tracks/splitter')->assertOk()->assertSee('Start splitting')
+        $this->get('/tracks')->assertOk()->assertSee('spSlot')->assertSee('Splits on this computer')->assertSee('Up to 10 minutes')
             ->assertHeader('Cross-Origin-Opener-Policy', 'same-origin')->assertHeader('Cross-Origin-Embedder-Policy', 'credentialless');
+    }
+
+    public function test_an_admins_new_split_starts_on_this_computer_and_a_members_waits_in_line(): void
+    {
+        $this->signIn(Role::Admin);
+        Livewire::test(Index::class)->set('title', 'Doxology')->set('source', 'link')->set('link', 'https://youtu.be/dQw4w9WgXcQ')
+            ->call('addToQueue')->assertDispatched('split-now');
+
+        $this->signIn(Role::Member);
+        Livewire::test(Index::class)->set('title', 'Amazing Grace')->set('source', 'link')->set('link', 'https://youtu.be/aaaaaaaaaaa')
+            ->call('addToQueue')->assertNotDispatched('split-now');
+    }
+
+    public function test_only_the_first_song_in_line_has_a_split_now_button_and_only_for_admins(): void
+    {
+        $this->signIn(Role::Admin);
+        $first = $this->request('First');
+        $this->request('Second');
+        $this->request('Third');
+        Livewire::test(Index::class)->assertSeeHtml('data-id="'.$first->id.'"')->assertSeeHtml('data-sp-run')
+            ->assertSeeHtmlInOrder(['data-sp-run', 'Waiting', 'Waiting']);
+
+        $this->signIn(Role::Member);
+        Livewire::test(Index::class)->assertDontSeeHtml('data-sp-run');
+    }
+
+    public function test_a_claim_can_ask_for_one_request_and_a_split_here_hides_its_server_card(): void
+    {
+        $this->signIn(Role::Admin);
+        $first = $this->request('First');
+        $second = $this->request('Second');
+        $this->postJson(route('splitter.claim'), ['id' => $second->id])->assertOk()->assertJsonPath('id', $second->id);
+        $this->assertSame(RequestStatus::Pending, $first->fresh()->status);
+        $this->postJson(route('splitter.claim'), ['id' => $second->id])->assertNoContent();   // already taken
+
+        $card = 'wire:key="job-'.$second->id.'"';
+        Livewire::test(Index::class)->assertSeeHtml($card)->assertSee('Get the audio')->assertSee('Compress and save');
+        Livewire::test(Index::class)->set('localId', $second->id)->assertDontSeeHtml($card);
     }
 
     public function test_a_claim_names_where_to_get_the_audio(): void

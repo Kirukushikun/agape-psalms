@@ -54,3 +54,18 @@
 .req .foot p{text-align:center;font-size:12.5px;color:var(--t3);margin:0 0 12px}
 .q .tag{display:inline-flex}
 .q .tag svg{width:13px;height:13px}
+
+/* The three stages of a split */
+.stages{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:16px}
+.stage .bar{height:6px;border-radius:99px;background:rgba(255,255,255,.08);overflow:hidden}
+.stage .bar i{display:block;height:100%;width:0;background:var(--acc);transition:width .3s}
+.stage span{display:block;margin-top:6px;font-size:11.5px;font-weight:600;color:var(--t3);line-height:1.3}
+.stage.on span{color:var(--t1)}
+.stage.done span{color:var(--acc)}
+.stems span.d{transition:background .3s}
+
+/* What this computer will use, in the New split sheet */
+.spinfo{margin:10px 0 0;display:grid;gap:7px}
+.spinfo div{display:flex;justify-content:space-between;gap:12px;font-size:13px}
+.spinfo dt{color:var(--t3)}
+.spinfo dd{margin:0;font-weight:600;color:var(--t1);text-align:right}

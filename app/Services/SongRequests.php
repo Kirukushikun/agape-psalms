@@ -86,13 +86,13 @@ class SongRequests
 
     // ---- the splitting PC --------------------------------------------------------------------
 
-    /** Take the next waiting request, if there is one. Gives back stale claims first. */
-    public function claim(User $by): ?SongRequest
+    /** Take the next waiting request (or the one asked for, if it is still waiting). Gives back stale claims first. */
+    public function claim(User $by, ?int $id = null): ?SongRequest
     {
         $this->releaseStale();
 
-        return DB::transaction(function () use ($by) {
-            $req = SongRequest::where('status', RequestStatus::Pending)->orderBy('id')->lockForUpdate()->first();
+        return DB::transaction(function () use ($by, $id) {
+            $req = SongRequest::where('status', RequestStatus::Pending)->when($id, fn ($q) => $q->where('id', $id))->orderBy('id')->lockForUpdate()->first();
             if (! $req) {
                 return null;
             }
@@ -116,6 +116,41 @@ class SongRequests
         $req->update(['claimed_at' => now()]);
 
         return $this->putStem($req->song, $stem, $stream, $mime);
+    }
+
+    /**
+     * Keep one stem that arrives in pieces (a web server often refuses a body over 1 MB). Pieces come in order:
+     * each says where it starts ($at) and how big the whole stem is ($total). The last one completes the stem.
+     * Returns the Track once the stem is whole, null while more is expected.
+     */
+    public function storeStemPiece(SongRequest $req, User $by, Stem $stem, string $piece, int $at, int $total, ?string $mime = null): ?Track
+    {
+        $this->claimedBy($req, $by);
+        $req->update(['claimed_at' => now()]);
+
+        if ($total < 1 || $piece === '' || $at < 0 || $at + strlen($piece) > $total) {
+            throw new \DomainException('That piece of the track does not fit.');
+        }
+
+        $disk = Storage::disk(self::DISK);
+        $part = "tracks/{$req->song_id}/{$stem->value}.part";
+        $have = $at === 0 ? 0 : ($disk->exists($part) ? $disk->size($part) : -1);
+        if ($have !== $at) {
+            throw new \DomainException('That piece is out of order. Send the track again from the start.');
+        }
+
+        $disk->put($part, ($at === 0 ? '' : $disk->get($part)).$piece);
+        if ($at + strlen($piece) < $total) {
+            return null;
+        }
+
+        $final = "tracks/{$req->song_id}/{$stem->value}";
+        $disk->delete($final);
+        $disk->move($part, $final);
+
+        return Track::updateOrCreate(['song_id' => $req->song_id, 'stem' => $stem], [
+            'path' => $final, 'size' => $disk->size($final), 'mime' => $mime ?: 'audio/mpeg',
+        ]);
     }
 
     public function complete(SongRequest $req, User $by): void

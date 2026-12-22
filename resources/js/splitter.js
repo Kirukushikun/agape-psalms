@@ -1,26 +1,76 @@
-// The splitting page (Admins, on a capable PC): takes the next waiting request, gets its audio,
-// splits it with HT-Demucs in a worker, sends the six stems to the server and marks the request ready.
-// It carries on to the next request until stopped. Heartbeats keep the claim alive.
+// The splitter on the Tracks page (Admins, on a capable PC). One song at a time: a new split starts straight away on
+// this computer, and "Split now" on the first song in line starts that one; the rest wait. Each song: get its audio,
+// split it with HT-Demucs in a worker, send the six stems to the server and mark the request ready, with the three
+// stages drawn on the page. Heartbeats keep the claim alive.
 
-const $ = (s) => document.querySelector(s);
+const $ = (s, root = document) => root.querySelector(s);
 const xsrf = () => decodeURIComponent(document.cookie.match(/(?:^|; )XSRF-TOKEN=([^;]+)/)?.[1] ?? '');
 const mb = (n) => (n / 1048576).toFixed(0) + ' MB';
-const RATE = 44100, MAX_MINUTES = 10;
+const RATE = 44100, MAX_MINUTES = 10, PIECE = 900 * 1024;   // under the 1 MB a web server usually accepts at once
+const MODEL_URL = 'https://huggingface.co/kramp/htdemucs-6s-webgpu-onnx/resolve/main/htdemucs_6s.onnx', MODEL_CACHE = 'agape-splitter-model';
 const api = (path, o = {}) => fetch(path, { credentials: 'same-origin', ...o, headers: { Accept: 'application/json', 'X-XSRF-TOKEN': xsrf(), ...(o.headers || {}) } });
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-export async function initSplitter() {
-  // Always runs on the processor (WebAssembly), never the graphics card.
+// The three stages, from the overall progress (0 to 1): 1 get the audio, 2 split, 3 compress and save.
+// The server draws the same stages from the saved progress (components/tracks/stages.blade.php).
+const STAGE_ENDS = [0.05, 0.77, 1];
+
+let current = null;   // the splitter of the page that is open
+let wired = false;
+
+export function initSplitter(wire) {
   const isolated = self.crossOriginIsolated, cores = navigator.hardwareConcurrency || 4, threads = isolated ? Math.min(cores, 8) : 1;
-  $('#spCores').textContent = isolated ? `${cores} processor cores` : '1 processor core usable';
-  if (!window.isSecureContext) $('#spWarn').hidden = false;
+  current = makeSplitter(wire, threads);
 
-  let on = false, ctl = null, worker = null, job = null, pct = 0;
-  const show = (title, text, p) => {
-    $('#spTitle').textContent = title; $('#spText').textContent = text;
-    if (p != null) { pct = p; $('#spBar').style.width = Math.round(p * 100) + '%'; }
-  };
-  const idle = (text) => show(on ? 'Waiting for songs' : 'Stopped', text, 0);
+  // What this computer will use, shown in the New split sheet.
+  const engine = $('[data-sp-engine]');
+  if (engine) engine.textContent = `Processor, ${isolated ? `${cores} cores` : '1 core'}`;
+  const warn = $('[data-sp-warn]');
+  if (warn) warn.hidden = isolated;
+  const model = $('[data-sp-model]');
+  if (model) {
+    model.textContent = '285 MB, downloads on the first split';
+    caches?.open(MODEL_CACHE).then((c) => c.match(MODEL_URL)).then((hit) => { if (hit) model.textContent = 'Ready on this computer (285 MB)'; }).catch(() => {});
+  }
 
+  wire.$on('split-now', (e) => current?.run(e?.id ?? e?.[0]?.id ?? null));
+  if (!wired) {
+    wired = true;
+    document.addEventListener('click', (e) => { const b = e.target.closest('[data-sp-run]'); if (b) current?.run(+b.dataset.id || null); });
+    addEventListener('beforeunload', (e) => { if (current?.busy()) { e.preventDefault(); e.returnValue = ''; } });
+  }
+}
+
+function makeSplitter(wire, threads) {
+  let on = false, ctl = null, worker = null, job = null, pct = 0, card = null;
+
+  // ---- the card for the song being split here --------------------------------------------------------------
+  function mountCard() {
+    const slot = $('#spSlot'), tpl = $('#spLocalTpl');
+    if (!slot || !tpl) return;
+    slot.replaceChildren(tpl.content.cloneNode(true));
+    card = $('[data-local]', slot);
+    $('[data-title]', card).textContent = job.title;
+    $('[data-stop]', card).onclick = stop;
+  }
+  function paint(text, p) {
+    if (!card) return;
+    if (text != null) $('[data-text]', card).textContent = text;
+    if (p != null) pct = p;
+    $('[data-pct]', card).textContent = Math.round(pct * 100) + '%';
+    $('[data-ring]', card).style.strokeDashoffset = (182.2 * (1 - pct)).toFixed(1);
+    const at = pct < STAGE_ENDS[0] ? 0 : pct < STAGE_ENDS[1] ? 1 : 2;
+    card.querySelectorAll('.stage').forEach((el, i) => {
+      const from = i ? STAGE_ENDS[i - 1] : 0, fill = Math.max(0, Math.min(1, (pct - from) / (STAGE_ENDS[i] - from)));
+      $('i', el).style.width = Math.round(fill * 100) + '%';
+      el.classList.toggle('on', at === i);
+      el.classList.toggle('done', at > i);
+    });
+  }
+  const stemDone = (name) => card && $(`[data-stem="${name}"]`, card)?.classList.add('d');
+  function dropCard() { card = null; $('#spSlot')?.replaceChildren(); }
+
+  // ---- getting the audio -----------------------------------------------------------------------------------
   async function decode(bytes) {
     const ctx = new AudioContext({ sampleRate: RATE });   // resamples whatever it decodes to the model's rate
     try {
@@ -34,22 +84,23 @@ export async function initSplitter() {
       const { done, value } = await reader.read();
       if (done) break;
       parts.push(value); got += value.length;
-      show(job.title, `${label}${total ? ` ${mb(got)} of ${mb(total)}` : ''}`, total ? 0.05 * got / total : null);
+      paint(`${label}${total ? ` ${mb(got)} of ${mb(total)}` : ''}`, total ? 0.05 * got / total : null);
     }
     return new Blob(parts).arrayBuffer();
   }
   async function getAudio(j) {
-    show(j.title, 'Getting the audio', 0.01);
+    paint('Getting the audio', 0.01);
     const res = j.audio ? await api(j.audio, { signal: ctl.signal }) : await api(j.youtube, { method: 'POST', signal: ctl.signal });
     if (!res.ok) {
       const d = await res.json().catch(() => null);
       throw new Error(d?.message ?? `Couldn't get the audio (${res.status}).`);
     }
-    if (!j.audio) { j.title = decodeURIComponent(res.headers.get('X-Title') || j.title); }
+    if (!j.audio) { j.title = decodeURIComponent(res.headers.get('X-Title') || j.title); if (card) $('[data-title]', card).textContent = j.title; }
     const bytes = await readAll(res, 'Getting the audio');
     try { return await decode(bytes); } catch { throw new Error('That file isn\'t audio this browser can read. Upload an MP3, WAV or M4A instead.'); }
   }
 
+  // ---- the worker ------------------------------------------------------------------------------------------
   // The page is cross-origin isolated (for several cores), and an isolated page may only start workers whose script
   // carries the same headers. A worker made from a Blob inherits the page's policy, so the script is fetched into one.
   async function startWorker() {
@@ -62,35 +113,48 @@ export async function initSplitter() {
   }
   function dropWorker() { worker?.terminate(); worker = null; }
 
+  // A web server usually refuses a request body over 1 MB, and a stem is several MB, so it goes up in pieces.
+  async function sendStem(base, name, bytes, signal) {
+    for (let at = 0; at < bytes.length; at += PIECE) {
+      const piece = bytes.subarray(at, Math.min(at + PIECE, bytes.length));
+      const r = await api(`${base}/stems/${name}?at=${at}&total=${bytes.length}`, { method: 'PUT', headers: { 'Content-Type': 'audio/ogg' }, body: piece, signal });
+      if (!r.ok) throw new Error((await r.json().catch(() => null))?.message ?? `Saving ${name} failed (${r.status}).`);
+    }
+    stemDone(name);
+  }
+
   function splitAndUpload(j, audio) {
     return new Promise(async (ok, no) => {
       const { signal } = ctl;
       signal.throwIfAborted();
       try { worker ??= await startWorker(); } catch (e) { return no(e); }
-      const sent = [];
-      const stop = () => { dropWorker(); no(signal.reason); };
-      signal.addEventListener('abort', stop, { once: true });
+      let upload = Promise.resolve();
+      const stopped = () => { dropWorker(); no(signal.reason); };
+      signal.addEventListener('abort', stopped, { once: true });
       worker.onerror = (e) => {
         console.error('Splitting worker failed', { message: e.message, file: e.filename, line: e.lineno, col: e.colno });
-        signal.removeEventListener('abort', stop); dropWorker();
+        signal.removeEventListener('abort', stopped); dropWorker();
         no(new Error(e.message || 'The splitting worker stopped unexpectedly.'));
       };
       worker.onmessage = ({ data }) => {
-        if (data.type === 'progress') show(j.title, data.text, 0.05 + 0.9 * data.pct);
+        if (data.type === 'progress') paint(data.text, 0.05 + 0.9 * data.pct);
         else if (data.type === 'stem') {
-          // one at a time, in order; the worker carries on compressing the next meanwhile
-          sent.push(api(`${j.base}/stems/${data.name}`, { method: 'PUT', headers: { 'Content-Type': 'audio/ogg' }, body: data.bytes, signal })
-            .then((r) => { if (!r.ok) throw new Error(`Saving ${data.name} failed (${r.status}).`); }));
-        } else if (data.type === 'error') { signal.removeEventListener('abort', stop); dropWorker(); no(new Error(data.message)); }
-        else { signal.removeEventListener('abort', stop); Promise.all(sent).then(ok, no); }
+          // one stem at a time, in order, in pieces under 1 MB; the worker carries on compressing the next meanwhile
+          upload = upload.then(() => sendStem(j.base, data.name, data.bytes, signal));
+          upload.catch(() => {});   // the failure is reported when the song finishes, not as an unhandled error
+        } else if (data.type === 'error') { signal.removeEventListener('abort', stopped); dropWorker(); no(new Error(data.message)); }
+        else { signal.removeEventListener('abort', stopped); upload.then(ok, no); }
       };
       const left = audio.left.slice(), right = audio.right.slice();
       worker.postMessage({ left, right, engine: 'wasm', threads }, [left.buffer, right.buffer]);
     });
   }
 
+  // ---- one song, then the next -----------------------------------------------------------------------------
   async function work(j) {
-    job = j; ctl = new AbortController();
+    job = j; ctl = new AbortController(); pct = 0;
+    mountCard();
+    wire.set('localId', j.id);
     const beat = setInterval(() => api(`${j.base}/heartbeat`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ progress: Math.round(pct * 100) }) }).catch(() => {}), 15000);
     try {
       const audio = await getAudio(j);
@@ -99,37 +163,44 @@ export async function initSplitter() {
       clearInterval(beat);   // no heartbeat may land after the request is complete
       const done = await api(`${j.base}/complete`, { method: 'POST' });
       if (!done.ok) throw new Error((await done.json().catch(() => null))?.message ?? 'Couldn\'t finish the song.');
-      show(j.title, 'Ready. It is on the Tracks screen now.', 1);
-      addDone(j.title);
+      paint('Ready. It is on the Tracks screen now.', 1);
+      window.toast?.(`${j.title} is ready.`);
+      await sleep(2500);
     } catch (e) {
-      if (ctl.signal.aborted) { await api(`${j.base}/release`, { method: 'POST' }).catch(() => {}); show(j.title, 'Stopped. The song is back in line.', 0); return; }
-      const splitting = /session|run|model|wasm/i.test(e.message || '');
-      const reason = splitting ? `Splitting failed: ${e.message}` : (e.message || String(e));
-      await api(`${j.base}/fail`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ reason }) }).catch(() => {});
-      show(j.title, reason, 0); $('#spErr').textContent = reason;
-    } finally { clearInterval(beat); job = null; }
-  }
-  function addDone(title) { const li = document.createElement('li'); li.textContent = title; $('#spDone').prepend(li); $('#spDoneWrap').hidden = false; }
-
-  async function loop() {
-    while (on) {
-      let res;
-      try { res = await api('/tracks/splitter/claim', { method: 'POST' }); } catch { idle('Can\'t reach the server. Trying again.'); await sleep(10000); continue; }
-      if (res.status === 204) { idle('Nothing in line. This page checks every 20 seconds, so leave it open.'); await sleep(20000); continue; }
-      if (!res.ok) { idle(res.status === 401 || res.status === 419 ? 'Your session ended. Reload the page and sign in.' : `The server said ${res.status}.`); on = false; button(); break; }
-      const j = await res.json();
-      j.base = `/tracks/splitter/${j.id}`; j.title = j.title + (j.artist ? ` · ${j.artist}` : '');
-      $('#spErr').textContent = '';
-      await work(j);
+      if (ctl.signal.aborted) { await api(`${j.base}/release`, { method: 'POST' }).catch(() => {}); window.toast?.('Stopped. The song is back in line.'); }
+      else {
+        const splitting = /session|run|model|wasm/i.test(e.message || '');
+        const reason = splitting ? `Splitting failed: ${e.message}` : (e.message || String(e));
+        await api(`${j.base}/fail`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ reason }) }).catch(() => {});
+        window.toast?.(reason);   // it also shows under "Needs attention", with a Try again button
+      }
+    } finally {
+      clearInterval(beat); dropWorker(); dropCard(); job = null;
+      wire.set('localId', null);
     }
   }
-  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-  function button() { $('#spGo').textContent = on ? 'Stop' : 'Start splitting'; $('#spGo').classList.toggle('acc', !on); }
-  $('#spGo').onclick = () => {
-    on = !on; button();
-    if (on) { idle('Looking for a song…'); loop(); }
-    else { ctl?.abort(); dropWorker(); idle('Stopped.'); }
-  };
-  addEventListener('beforeunload', (e) => { if (job) { e.preventDefault(); e.returnValue = ''; } });
-  idle('Press Start. This page splits whatever is waiting, one song at a time.');
+
+  function stop() { ctl?.abort(); }
+
+  // Splits one song: the request just added or the one whose button was pressed (null: the oldest in line).
+  // Anything else in line waits until someone starts it.
+  async function run(id) {
+    if (on) { window.toast?.('Already splitting a song. This one waits in line.'); return; }
+    on = true;
+    try {
+      let res;
+      try { res = await api('/tracks/splitter/claim', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(id ? { id } : {}) }); }
+      catch { window.toast?.('Can\'t reach the server.'); return; }
+      if (res.status === 204) { window.toast?.('That song is no longer waiting.'); return; }
+      if (!res.ok) { window.toast?.(res.status === 401 || res.status === 419 ? 'Your session ended. Reload the page and sign in.' : `The server said ${res.status}.`); return; }
+      const j = await res.json();
+      j.base = `/tracks/splitter/${j.id}`; j.title = j.title + (j.artist ? ` · ${j.artist}` : '');
+      await work(j);
+    } finally {
+      on = false;
+      wire.$refresh();
+    }
+  }
+
+  return { run, busy: () => !!job };
 }

@@ -6,6 +6,7 @@ use App\Http\Controllers\PracticeController;
 use App\Http\Controllers\SongEditorController;
 use App\Http\Controllers\SplitterController;
 use App\Http\Controllers\StemController;
+use App\Http\Middleware\IsolateForSplitting;
 use App\Livewire\Auth\AcceptInvite;
 use App\Livewire\Auth\SignIn;
 use App\Livewire\Library\Index;
@@ -47,14 +48,12 @@ Route::middleware('auth')->group(function () {
     Route::get('/setlists/{setlist}/offline.json', [OfflineController::class, 'setlist'])->whereNumber('setlist')->name('setlists.offline');
 
     // 05 / 06 Tracks
-    Route::get('/tracks', App\Livewire\Tracks\Index::class)->name('tracks');
-    Route::get('/tracks/new', App\Livewire\Tracks\Index::class)->defaults('new', true)->name('tracks.new');
+    Route::get('/tracks', App\Livewire\Tracks\Index::class)->middleware(IsolateForSplitting::class)->name('tracks');
+    Route::get('/tracks/new', App\Livewire\Tracks\Index::class)->middleware(IsolateForSplitting::class)->defaults('new', true)->name('tracks.new');
 
     Route::get('/songs/{song}/tracks/{stem}', [StemController::class, 'show'])->name('tracks.stem');
 
     // The splitting PC (Admins only)
-    Route::get('/tracks/splitter', [SplitterController::class, 'page'])->middleware('can:split-songs')->name('splitter');
-
     Route::middleware('can:split-songs')->prefix('/tracks/splitter')->name('splitter.')->group(function () {
         Route::post('/claim', [SplitterController::class, 'claim'])->name('claim');
         Route::get('/{songRequest}/audio', [SplitterController::class, 'audio'])->name('audio');
