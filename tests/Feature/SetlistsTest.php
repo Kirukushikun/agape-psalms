@@ -36,18 +36,23 @@ class SetlistsTest extends TestCase
         return $this->sunday->items()->whereHas('song', fn ($q) => $q->where('title', $title))->first();
     }
 
-    public function test_a_song_added_by_hand_arrives_with_its_usual_leader_and_the_list_shows_them(): void
+    public function test_a_setlist_has_a_song_leader_chosen_when_it_is_made_or_edited(): void
     {
-        $song = Song::whereHas('leaderKeys')->whereDoesntHave('leaderKeys', fn ($q) => $q->whereNull('id'))->get()
-            ->first(fn ($s) => ! $this->sunday->items()->where('song_id', $s->id)->exists());
-        $this->assertNotNull($song);
-        $last = $song->leaderKeys()->orderByRaw('last_used_at is null')->orderByDesc('last_used_at')->orderBy('id')->first();
+        $ana = User::where('name', 'Ana')->firstOrFail();
+        $grace = User::where('name', 'Grace')->firstOrFail();
 
-        Livewire::test(Index::class)->call('addSong', $this->sunday->id, $song->id);
-        $item = $this->sunday->items()->where('song_id', $song->id)->first();
-        $this->assertSame($last->user_id, $item->leader_user_id);
+        Livewire::test(Index::class)->call('startNew')->set('name', 'Youth night')->set('date', '2027-02-07')->set('leaderId', $ana->id)->call('saveSetlist')->assertHasNoErrors();
+        $made = Setlist::firstWhere('name', 'Youth night');
+        $this->assertSame($ana->id, $made->leader_user_id);
+        $this->get('/setlists')->assertSee('led by')->assertSee('Ana');
 
-        $this->get('/setlists')->assertSee($last->user->name)->assertDontSee('about')->assertDontSee(' min<');
+        Livewire::test(Index::class)->call('startEdit', $made->id)->assertSet('leaderId', $ana->id)->set('leaderId', $grace->id)->call('saveSetlist');
+        $this->assertSame($grace->id, $made->fresh()->leader_user_id);
+
+        Livewire::test(Index::class)->call('startEdit', $made->id)->set('leaderId', 0)->call('saveSetlist');   // nobody
+        $this->assertNull($made->fresh()->leader_user_id);
+        Livewire::test(Index::class)->call('startNew')->set('name', 'X')->set('date', '2027-02-08')->set('leaderId', 99999)->call('saveSetlist');
+        $this->assertNull(Setlist::firstWhere('name', 'X')->leader_user_id);   // not a person on the team
     }
 
     public function test_it_lists_the_next_service_open_with_its_songs_in_order(): void

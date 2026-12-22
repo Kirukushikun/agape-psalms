@@ -43,7 +43,7 @@ class Index extends Component
         Gate::authorize('edit-setlists');
         $song = Song::query()->where('slug', $this->menu)->firstOrFail();
         $setlist = Setlist::findOrFail($setlistId);
-        $added = $setlists->addSong($setlist, $song, true);
+        $added = $setlists->addSong($setlist, $song);
         $this->reset('menu', 'picking');
         $this->dispatch('close-sheet');
         $this->dispatch('toast', message: $added ? "Added to {$setlist->name}" : "Already in {$setlist->name}");

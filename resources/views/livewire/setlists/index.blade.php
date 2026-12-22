@@ -27,7 +27,7 @@
         <div class="card" wire:key="open-{{ $current->id }}">
             <div class="top">
                 <div class="date"><small>{{ $d['dow'] }}</small><b>{{ $d['day'] }}</b><span>{{ $d['mon'] }}</span></div>
-                <div style="flex:1"><h2>{{ $current->name }}</h2><p>{{ $items->count() }} {{ $items->count() === 1 ? 'song' : 'songs' }}</p></div>
+                <div style="flex:1"><h2>{{ $current->name }}</h2><p>{{ $items->count() }} {{ $items->count() === 1 ? 'song' : 'songs' }}@if ($current->leader) · led by <b style="color:var(--acc);font-weight:600">{{ $current->leader->name }}</b>@endif</p></div>
                 @can('edit-setlists')
                     <button type="button" class="ib sm" style="background:none;color:var(--t3)" aria-label="Edit setlist" wire:click="startEdit({{ $current->id }})"><x-ui.icon name="more" /></button>
                 @endcan
@@ -64,7 +64,7 @@
                     <div class="ss" wire:key="ss-{{ $it->id }}" wire:sort:item="{{ $it->id }}">
                         <span class="n">{{ $i + 1 }}</span>
                         <x-ui.art :title="$it->song->title" />
-                        <a class="tx" href="{{ route('setlists.show', [$current->id, $i + 1]) }}"><b>{{ $it->song->title }}</b><span>{{ $it->song->artist }}@if ($it->leader) · <em style="font-style:normal;color:var(--acc)">{{ $it->leader->name }}</em>@endif</span></a>
+                        <a class="tx" href="{{ route('setlists.show', [$current->id, $i + 1]) }}"><b>{{ $it->song->title }}</b><span>{{ $it->song->artist }}</span></a>
                         <span class="key">{{ $it->key() }}</span>
                         @can('edit-setlists')
                             <span class="grip" wire:sort:handle aria-label="Drag to reorder"><x-ui.icon name="grip" :size="18" /></span>
@@ -83,7 +83,7 @@
                 @php($od = $dateBox($o->service_date))
                 <div class="card" @style(['margin-top:12px' => ! $loop->first]) wire:key="later-{{ $o->id }}"><button type="button" class="mini-card" style="width:100%;text-align:left;background:none;border:0;color:inherit;font:inherit;cursor:pointer" wire:click="expand({{ $o->id }})">
                     <div class="date"><small>{{ $od['dow'] }}</small><b>{{ $od['day'] }}</b><span>{{ $od['mon'] }}</span></div>
-                    <div style="flex:1"><b style="font-size:17px;font-weight:600">{{ $o->name }}</b><div style="font-size:14px;color:var(--t2);margin-top:2px">{{ $o->items_count }} {{ $o->items_count === 1 ? 'song' : 'songs' }}</div></div>
+                    <div style="flex:1"><b style="font-size:17px;font-weight:600">{{ $o->name }}</b><div style="font-size:14px;color:var(--t2);margin-top:2px">{{ $o->items_count }} {{ $o->items_count === 1 ? 'song' : 'songs' }}@if ($o->leader) · led by {{ $o->leader->name }}@endif</div></div>
                     <x-ui.icon name="chr" style="color:var(--t3)" />
                 </button></div>
             @endforeach
@@ -98,6 +98,8 @@
             <div class="lbl">Service date</div>
             <div @class(['field', 'bad' => $errors->has('date')])><input type="date" wire:model="date" aria-label="Service date" style="color-scheme:dark"></div>
             @error('date')<div class="errmsg">{{ $message }}</div>@enderror
+            <div class="lbl">Song leader <em>· optional</em></div>
+            <div class="field"><select wire:model="leaderId" aria-label="Song leader" style="width:100%;background:none;border:0;color:inherit;font:inherit;color-scheme:dark"><option value="0">Not chosen yet</option>@foreach ($people as $p)<option value="{{ $p->id }}">{{ $p->name }}</option>@endforeach</select></div>
             <div class="row" style="margin-top:18px;gap:8px">
                 @if ($editing)
                     <button type="button" class="btn" style="flex:0 0 auto;width:auto;margin-top:0;padding:0 16px;color:var(--red)" aria-label="Delete setlist" wire:click="deleteSetlist" wire:confirm="Delete this setlist? The songs stay in the library."><x-ui.icon name="trash" /></button>

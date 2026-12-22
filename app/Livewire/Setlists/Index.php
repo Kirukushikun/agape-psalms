@@ -5,6 +5,7 @@ namespace App\Livewire\Setlists;
 use App\Models\Setlist;
 use App\Models\SetlistSong;
 use App\Models\Song;
+use App\Models\User;
 use App\Services\Setlists;
 use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\Layout;
@@ -31,6 +32,9 @@ class Index extends Component
 
     public string $addQ = '';
 
+    /** The song leader of the setlist being made or edited (0: not chosen). */
+    public int $leaderId = 0;
+
     public function show(string $tab): void
     {
         $this->tab = $tab === 'past' ? 'past' : 'upcoming';
@@ -54,7 +58,7 @@ class Index extends Component
     {
         Gate::authorize('edit-setlists');
 
-        $this->reset('editing', 'name');
+        $this->reset('editing', 'name', 'leaderId');
         $this->resetErrorBag();
         $this->date = now()->next('Sunday')->toDateString();
         $this->dispatch('open-sheet', name: 'setlist');
@@ -69,6 +73,7 @@ class Index extends Component
         $this->editing = $s->id;
         $this->name = $s->name;
         $this->date = $s->service_date->toDateString();
+        $this->leaderId = $s->leader_user_id ?? 0;
         $this->dispatch('open-sheet', name: 'setlist');
     }
 
@@ -81,9 +86,10 @@ class Index extends Component
             'date' => ['required', 'date_format:Y-m-d'],
         ], ['name.required' => 'Give the setlist a name.', 'date.required' => 'Pick the service date.', 'date.date_format' => 'Pick the service date.']);
 
+        $leader = $this->leaderId ? User::where('active', true)->find($this->leaderId)?->id : null;
         $setlist = $this->editing
-            ? tap(Setlist::findOrFail($this->editing))->update(['name' => trim($data['name']), 'service_date' => $data['date']])
-            : Setlist::create(['name' => trim($data['name']), 'service_date' => $data['date'], 'created_by' => auth()->id()]);
+            ? tap(Setlist::findOrFail($this->editing))->update(['name' => trim($data['name']), 'service_date' => $data['date'], 'leader_user_id' => $leader])
+            : Setlist::create(['name' => trim($data['name']), 'service_date' => $data['date'], 'created_by' => auth()->id(), 'leader_user_id' => $leader]);
 
         $this->open = $setlist->id;
         $this->tab = $setlist->service_date->isBefore(today()) ? 'past' : 'upcoming';
@@ -108,14 +114,14 @@ class Index extends Component
         Gate::authorize('edit-setlists');
 
         $song = Song::query()->findOrFail($songId);
-        $added = $setlists->addSong(Setlist::findOrFail($setlistId), $song, true);
+        $added = $setlists->addSong(Setlist::findOrFail($setlistId), $song);
         $this->dispatch('toast', message: $added ? "Added {$song->title}" : "{$song->title} is already in this setlist");
     }
 
     public function render()
     {
-        $upcoming = Setlist::withCount('items')->whereDate('service_date', '>=', today())->orderBy('service_date')->orderBy('id')->get();
-        $past = Setlist::withCount('items')->whereDate('service_date', '<', today())->orderByDesc('service_date')->get();
+        $upcoming = Setlist::with('leader')->withCount('items')->whereDate('service_date', '>=', today())->orderBy('service_date')->orderBy('id')->get();
+        $past = Setlist::with('leader')->withCount('items')->whereDate('service_date', '<', today())->orderByDesc('service_date')->get();
 
         $pool = $this->tab === 'past' ? $past : $upcoming;
         $current = $pool->firstWhere('id', $this->open) ?? ($this->open ? null : $pool->first());
@@ -124,7 +130,7 @@ class Index extends Component
             $current = $pool->first();
         }
 
-        $items = $current ? $current->items()->with(['song', 'leader'])->get() : collect();
+        $items = $current ? $current->items()->with('song')->get() : collect();
         $inList = $items->pluck('song_id')->all();
         $q = mb_strtolower(trim($this->addQ));
 
@@ -132,6 +138,7 @@ class Index extends Component
             'pool' => $pool,
             'current' => $current,
             'items' => $items,
+            'people' => User::where('active', true)->orderBy('name')->get(['id', 'name']),
             'others' => $pool->where('id', '!=', $current?->id),
             'candidates' => $current
                 ? Song::query()->orderByRaw('lower(title)')->when($q !== '', fn ($w) => $w->where(fn ($m) => $m->whereRaw('lower(title) like ?', ['%'.$q.'%'])->orWhereRaw('lower(artist) like ?', ['%'.$q.'%'])))

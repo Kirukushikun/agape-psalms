@@ -15,22 +15,13 @@ class Setlists
 {
     public function __construct(private SongBook $book) {}
 
-    /** $withLeader: the screens set it, so a song added by hand always arrives with its usual leader. */
-    public function addSong(Setlist $setlist, Song $song, bool $withLeader = false): ?SetlistSong
+    public function addSong(Setlist $setlist, Song $song): ?SetlistSong
     {
         if ($setlist->items()->where('song_id', $song->id)->exists()) {
             return null;
         }
 
-        $item = $setlist->items()->create(['song_id' => $song->id, 'position' => ($setlist->items()->max('position') ?? -1) + 1]);
-
-        // Whoever led it last, in the key they lead it in. It can be changed on the song's page.
-        $last = ! $withLeader ? null : LeaderKey::where('song_id', $song->id)->orderByRaw('last_used_at is null')->orderByDesc('last_used_at')->orderBy('id')->first();
-        if ($last && $last->user) {
-            $this->setLeader($item, $last->user);
-        }
-
-        return $item->fresh();
+        return $setlist->items()->create(['song_id' => $song->id, 'position' => ($setlist->items()->max('position') ?? -1) + 1]);
     }
 
     public function removeSong(SetlistSong $item): void
