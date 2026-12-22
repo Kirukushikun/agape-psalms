@@ -1,0 +1,118 @@
+# UI scaffold checklist — Agape Psalms
+
+Stage 2 of the Development Playbook: port `Agape Psalms UI v2.html` into Laravel + Livewire as **pure UI with hardcoded sample data**. No database, no auth. The mockup is the contract.
+
+**Rules**
+
+- One step per working session. Each step ends with the app navigable in the browser.
+- Sample data matches the mockup exactly (songs, setlist, team names) so screens can be compared by eye.
+- Stateless pieces are plain Blade components; only pieces with real state become Livewire components. Promote later, never preemptively.
+- Any button that would write data shows a **toast saying nothing is saved**. Never fake success silently.
+- Every transition the mockup shows has a visible control.
+- Role-specific views are separate components (operator vs follower).
+- Verify each step mechanically: hit every new route, check key content strings, click the interactive bits at 390×844.
+- Leave each step **staged for review**. Offer the commit message `feat: Step N - …` and don't commit until asked.
+- Keep the mockup's `<!-- mockup only -->` things (screen switcher, demo PIN `1234`) out of the port.
+- Record deviations here as *(actual: …)*.
+
+Branch: `design/ui-v2-mockup` holds the mockup. Start the scaffold on its own branch, for example `scaffold/ui`.
+
+---
+
+## Step 0 — Shell
+- [x] Branch `scaffold/ui` *(actual: cut from `design/ui-v2-mockup`, not `main`, so the mockup, docs and uncommitted sign-in/logo work came along)*.
+- [x] Layout (`components/layouts/app.blade.php`): dark theme tokens as CSS variables (`--bg`, `--s1`–`--s3`, `--t1`–`--t3`, `--acc`, `--accInk`, `--red`, `--amber`, `--line`, `--line2`) and the section colours.
+- [x] Phone frame is **not** ported; the app is full screen with the same 390 px max design width on phones.
+- [x] Icon sprite as a Blade partial (`partials/icons.blade.php`, 37 symbols copied from the mockup) (`<use href="#id">`).
+- [x] The wordmark (`public/img/wordmark.png`, 47 KB, extracted from the mockup's embedded copy, used by `.wm`): `public/AgapePsalms.png` (use a scaled copy rather than the 1 MB original; the mockup's is 1543×151).
+- [x] Bottom navigation, safe-area padding *(actual: the mockup has no tab bar, only a mini player; added a minimal Library / Setlists / Tracks bar so the routes are reachable. Revisit when Step 3 ports the library)*.
+- [x] All routes from the mapping table stubbed and returning 200 (`routes/web.php`; `tests/Feature/ScaffoldRoutesTest.php`, 17 tests passing). *(actual: live uses `/live/operator` and `/live/follower` stubs; the real `/live/{session}` route comes with Phase 5.)*
+- [x] PWA basics stubbed: manifest (`public/manifest.webmanifest`). *(actual: **icons are still missing**; the wordmark is not square, so a proper app icon needs designing. The service worker comes in Phase 4.)*
+
+## Step 1 — Shared components
+- [ ] Toast ("nothing is saved in the scaffold").
+- [ ] Bottom sheet and overlay (used by transitions, leader keys, the key picker).
+- [ ] Buttons, icon button, chip, section pill, avatar, role badge.
+- [ ] Range slider with fill, and the seek line segment.
+- [ ] Segmented progress line for the setlist.
+- [ ] Chord chip, chord palette, PIN pad.
+- [ ] Empty states.
+
+## Step 2 — Sign in and invite (00, 00b)
+- [ ] Names grid, PIN pad, dots, wrong-PIN message ("Wrong PIN · N tries left").
+- [ ] Invite: make a PIN, confirm it, mismatch message, "You're in".
+- [ ] Stub sign-in accepts the demo PIN, with no real session.
+
+## Step 3 — Library (01)
+- [ ] Song list, A–Z jump rail, search, group by title or artist.
+- [ ] Add-song button; "nothing saved" toast on write actions.
+- [ ] Wordmark in the eyebrow.
+
+## Step 4 — Song chart (02, 02b)
+- [ ] Chart with sections, chords over lyrics, transpose and capo, auto-scroll, text size (Aa).
+- [ ] ⋯ menu, **Go live**, leader keys sheet (who, key, last used; choosing one moves the chart).
+- [ ] Bottom bar: Key, Capo, Practice.
+
+## Step 5 — Chart editor (03)
+- [ ] Visual mode: chord palette (two rows, scrolls on the third), tap to stack (`G - Am - Bm`), drag onto a letter with the slice, double-tap removes, check button saves.
+- [ ] Sections mode: section buttons (Intro, Verse, Pre-chorus, Chorus, Bridge, Tag, Outro), drag between lines with the horizontal slice, markers can't jump their neighbours, verses auto-number, double-tap removes.
+- [ ] Chord lines for empty sections: "+ Add chords", tap or drag chords, stack, reorder with arrows.
+- [ ] Built as a shared editor component that Step 11 reuses.
+- [ ] ChordPro tab is **not** in the mockup; leave a stub tab marked as such.
+
+## Step 6 — Setlists (04)
+- [ ] List of setlists, a setlist's songs, reorder.
+
+## Step 7 — Setlist song and transitions (04b)
+- [ ] Normal chart with the usual top actions.
+- [ ] Segmented progress line (current song green); swipe left = next, right = previous; "Next · song" pill; peeks of the neighbours.
+- [ ] "+ ADD TRANSITION" header and its sheet: From (chord picker, last chord by default), Into (section of the next song), suggestions (Direct, Dominant, ii–V, Sus lift), custom chords.
+- [ ] Saved state: `TRANSITION ✎`, chords `D - D7 - G`, "into X · Section".
+- [ ] Re-resolution when the order changes (sample data only), with the "section missing" fallback and "written for X" warnings.
+
+## Step 8 — Tracks and new split (05, 06)
+- [ ] Track list with status (Pending, Splitting, Ready, Failed with reason and retry).
+- [ ] New split: file upload, link request, computer-only note.
+
+## Step 9 — Practice player (07)
+- [ ] Layout: metronome beats (when on), Key and Speed, lyrics card, stem mixer, bottom bar.
+- [ ] Seek line split by section and coloured by type; drag the playhead keeping the loop; tap a section to jump and loop.
+- [ ] Transport: loop, previous and next section, play, metronome. Metronome 4 beats, follows speed, resets on play.
+- [ ] Mixer: mute, solo, volume (sample audio only, or silent).
+
+## Step 10 — Practice lyrics view (07)
+- [ ] Fixed lyrics card (no manual scroll), active line centred, tap a line to jump, light fade.
+- [ ] Empty sections with chord lines show their chords while that part plays.
+
+## Step 11 — Practice lyric editor (07)
+- [ ] Mode tabs: Chords & sections, Line timing.
+- [ ] Chords & sections reuses the Step 5 editor, without section buttons (sections come from the recording).
+- [ ] Line timing: player strip, per-line time as text, − + (0.5 s), Start now, tap a line to set it, chords hidden, editing locked, looping off.
+- [ ] Done saves both modes; edits survive mode switches.
+
+## Step 12 — Live (08, 09)
+- [ ] Operator: bottom bar of sections in sung order (repeats get their own button), current filled, next outlined, past dimmed; handing over.
+- [ ] Follower: LIVE badge, "following X" bar with Leave; after leaving, grey badge, Key and Capo return, Rejoin.
+- [ ] Section header glows and jumps to the top on a tap. In the scaffold this is local only (no sockets).
+
+## Step 13 — Auxiliary pages
+- [ ] Settings (own key and capo defaults, sign out).
+- [ ] People and roles (invite by name, QR or link, reset PIN, role) — Admin only.
+- [ ] Notifications are not needed.
+
+## Final step — Polish and mockup cross-check
+- [ ] Every mockup screen exists as a routed component; all routes return 200.
+- [ ] Every control the mockup shows is reachable and has a handler or a "nothing saved" toast.
+- [ ] Empty states, link behaviour, back navigation.
+- [ ] Compare each screen with the mockup at 390×844.
+- [ ] Remove or mark anything "mockup only".
+- [ ] Update the Development Plan's status line: scaffold complete, deviations listed.
+
+---
+
+## Log
+
+| Step | Status | Notes / deviations |
+|---|---|---|
+| 0 | Done, staged for review | Dropped the Bunny font (system stack from the mockup) and the Vite font plugin. Checked at 390x844 in Chrome, no console errors. |
+| 1–Final | Not started | |

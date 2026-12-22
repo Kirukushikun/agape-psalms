@@ -3,7 +3,116 @@
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../../storage/framework/views/*.php';
 
+/* Design tokens from "Agape Psalms UI v2.html" (the approved mockup). */
+:root {
+    --bg: #0A0A0C;
+    --s1: #121215;
+    --s2: #1B1B20;
+    --s3: #26262D;
+    --line: rgba(255, 255, 255, .07);
+    --line2: rgba(255, 255, 255, .12);
+    --t1: #F4F4F6;
+    --t2: #A0A0AB;
+    --t3: #686873;
+    --acc: #C9F36A;
+    --accInk: #121805;
+    --red: #FF7A7A;
+    --amber: #FFC46B;
+
+    /* section colours: verse lime, chorus blue, bridge purple, intro/outro grey */
+    --sec-verse: #C9F36A;
+    --sec-chorus: #7CC4FF;
+    --sec-bridge: #B49CFF;
+    --sec-intro: #686873;
+
+    --font: "SF Pro Display", "SF Pro Text", -apple-system, BlinkMacSystemFont, "Segoe UI Variable Display",
+        "Segoe UI Variable Text", "Segoe UI", Inter, system-ui, sans-serif;
+}
+
 @theme {
-    --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
-        'Segoe UI Symbol', 'Noto Color Emoji';
+    --font-sans: var(--font);
+    --color-bg: var(--bg);
+    --color-s1: var(--s1);
+    --color-s2: var(--s2);
+    --color-s3: var(--s3);
+    --color-t1: var(--t1);
+    --color-t2: var(--t2);
+    --color-t3: var(--t3);
+    --color-acc: var(--acc);
+}
+
+* { box-sizing: border-box; }
+
+html, body { margin: 0; background: var(--bg); }
+
+body {
+    color: var(--t1);
+    font-family: var(--font);
+    -webkit-font-smoothing: antialiased;
+    letter-spacing: -.01em;
+    -webkit-tap-highlight-color: transparent;
+}
+
+button, input { font: inherit; color: inherit; letter-spacing: inherit; }
+button { cursor: pointer; border: 0; background: none; padding: 0; }
+input { border: 0; outline: 0; background: transparent; }
+
+svg.i {
+    width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor;
+    stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round;
+}
+.f { fill: currentColor; stroke: none; }
+
+/* App shell: full screen on a phone, a centred 390px column elsewhere. */
+.app {
+    position: relative;
+    min-height: 100dvh;
+    width: 100%;
+    max-width: 430px;
+    margin: 0 auto;
+    background: var(--bg);
+    padding-top: env(safe-area-inset-top);
+    padding-bottom: calc(76px + env(safe-area-inset-bottom));
+}
+.app.bare { padding-bottom: env(safe-area-inset-bottom); }
+
+.glass {
+    background: rgba(22, 22, 26, .72);
+    backdrop-filter: blur(26px) saturate(1.7);
+    -webkit-backdrop-filter: blur(26px) saturate(1.7);
+}
+
+/* Bottom navigation (the mockup has no tab bar; see ui-scaffold-checklist, Step 0). */
+.tabbar {
+    position: fixed; left: 50%; bottom: 0; transform: translateX(-50%);
+    width: 100%; max-width: 430px; display: flex; justify-content: space-around;
+    padding: 8px 12px calc(8px + env(safe-area-inset-bottom));
+    border-top: 1px solid var(--line); z-index: 50;
+}
+.tabbar a {
+    flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px;
+    font-size: 11px; font-weight: 600; color: var(--t3); text-decoration: none; padding: 4px 0;
+}
+.tabbar a.on { color: var(--acc); }
+
+/* Stub page shown until a screen is ported. */
+.stub { padding: 28px 20px; }
+.stub .eyebrow { font-size: 13px; color: var(--t3); font-weight: 600; }
+.stub h1 { margin: 4px 0 8px; font-size: 34px; line-height: 1.08; font-weight: 700; letter-spacing: -.03em; }
+.stub p { color: var(--t2); font-size: 15px; line-height: 1.5; margin: 0 0 18px; }
+.stub .step {
+    display: inline-block; padding: 6px 12px; border-radius: 999px; background: var(--s2);
+    font-size: 13px; font-weight: 600; color: var(--t2);
+}
+
+.wm {
+    display: inline-block; aspect-ratio: 1543 / 151;
+    background: url('/img/wordmark.png') no-repeat center / contain;
+}
+
+/* Toast: write actions in the scaffold say that nothing is saved. */
+.toast {
+    position: fixed; left: 50%; bottom: calc(92px + env(safe-area-inset-bottom)); transform: translateX(-50%);
+    max-width: 360px; padding: 10px 16px; border-radius: 999px; background: var(--s3); color: var(--t1);
+    font-size: 14px; font-weight: 600; z-index: 100; box-shadow: 0 8px 30px rgba(0, 0, 0, .5);
 }

@@ -86,9 +86,23 @@ For services: one person, the operator, moves the whole team through the song fr
 
 ### Per person
 
-- Own login
+- Own login (see Signing in)
 - Own key, capo and notes on shared songs
 - Leader keys: each song remembers the key every song leader uses, and when they last used it, so nobody has to recall it. Choosing a leader moves the whole chart to their key, and a setlist uses the key of whoever is leading that song. Saved from the song's ⋯ menu
+
+## Signing in
+
+Quick and low-hassle. The data isn't sensitive; logins are there to know who is who (personal keys and notes, leader keys, names in live mode, who may edit) and to keep copyrighted charts private.
+
+- **Invite only:** a leader adds team members by name and sends each an invite link or QR code. There is no public sign-up.
+- **PIN, not password:** on first open the person picks a 4 to 6 digit PIN.
+- **Stay signed in:** each phone stays signed in for months, so nobody logs in before a service or gets locked out during one.
+- **New phone:** choose your name from the team list and enter your PIN.
+- **Forgot the PIN:** a leader resets it. No email is needed.
+- **Roles:** Admin (manages people), Editor (edits songs and setlists), Member (views, practises, follows live).
+- **Basic care:** PINs are stored hashed, and wrong attempts are limited (for example five tries, then a short wait).
+- **Not used:** passwords (forgotten, slow to type on a phone); email links (on iPhones an installed web app doesn't share sign-ins with Safari, so a link signs in the wrong place; if email is ever added, use a 6-digit code typed into the app); Google sign-in (unreliable inside installed iPhone web apps, and not everyone uses Google); one shared team code (nobody would have their own keys, notes or name in live mode).
+- **How:** a small custom login in Laravel: the names list, a PIN check, then a long-lived "remember me" session.
 
 ## Form of the app
 
@@ -158,7 +172,7 @@ Many worship songs are copyrighted. Storing charts and lyrics or showing them in
 ## Build order
 
 1. **Prove the risky parts on phones:** install as a PWA, play six tracks in sync, keep playing with the screen locked (iPhones especially).
-2. **Songbook:** logins, songs, chart editor, transpose, setlists, ChordPro import, paste to import, Ultimate Guitar search button.
+2. **Songbook:** invite and PIN sign-in, roles, songs, chart editor, transpose, setlists, ChordPro import, paste to import, Ultimate Guitar search button.
 3. **Offline:** save a setlist on the device.
 4. **Live mode:** operator section buttons, followers jumping, leave and rejoin.
 5. **Practice:** upload, split on the PC, play on any device.
@@ -171,7 +185,7 @@ The songbook comes first because it is useful on its own and needs no AI.
 
 - Framework (Laravel would let us reuse what we know from ICVault)
 - Domain or subdomain
-- Who may add, edit and delete songs
+- Who gets the Admin and Editor roles
 - Whether the split-screen lyrics are needed for services, or only for practice
 - Where live mode's Reverb server runs: on the VM (needs internet in church, and a long-running process on a 1 GB machine) or on the church PC (local network only, but that PC must be on during services)
 - Who may start live mode and become the operator

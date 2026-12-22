@@ -1,0 +1,213 @@
+# Agape Psalms — Development Plan
+
+**Stack baseline:** Laravel 13.17 (PHP ^8.3) · Livewire 4.4 · MySQL (Laragon locally; production DB to decide, see §1) · Vite · PHPUnit 12 · Laravel Reverb + Echo (live mode, added in Phase 6)
+**References:** `docs/PLAN.md` (behavior spec) · `Agape Psalms UI v2.html` (UI contract, screens 00–09; the screen switcher and demo PIN are "mockup only") · `docs/ui-scaffold-checklist.md` (Stage 2 progress) · `docs/Development Playbook.md` (the method)
+
+> **Status update:** the mockup (Stage 1) is done and approved. Stage 2, the UI scaffold, is **not started**; it comes before the phases in §5, and `ui-scaffold-checklist.md` tracks it. Once it is finished, §5 starts from "swap hardcoded data for real data". Log deviations below as *(actual: …)* when they happen.
+
+**Gaps in the spec to close before Phase 2** (the playbook's rule: if you can't write the table, you can't code it):
+
+1. A state table for **setlist transitions** (§3.3).
+2. A state table for **live sessions** (§3.3).
+3. A state table for **invites** (§3.3).
+4. The "Still to decide" list in `PLAN.md`, particularly: where Reverb runs, who may start live mode, and whether sections get a type.
+
+---
+
+## 1. Recommended tech per function
+
+| Function | Default recommendation | Alternative / notes |
+|---|---|---|
+| Auth | Custom, invite-only: pick your name, enter a 4–6 digit PIN, `Auth::login($user, remember: true)` for a months-long session. PINs hashed (`Hash::make`). Throttled with `RateLimiter` (5 tries, then a short wait, keyed on user + IP). | No passwords, no email links (iOS PWAs don't share sign-ins with Safari), no Google sign-in. If email is ever added, use a 6-digit code typed into the app. |
+| Roles & permissions | A `role` enum column on `users` (Admin, Editor, Member) plus Laravel **policies**. | A permissions package is overkill for three roles. |
+| Core domain state machine | Two small services: `TransitionResolver` (from, section, style → chords) and `LiveSession` (operator, current section, followers). Plus status enums for invites and song requests. | Not one big machine like a case workflow; the state lives in these three places. |
+| Real-time (live mode) | Laravel **Reverb** + Echo. Broadcast "current section" by section id, never scroll position. | Where Reverb runs is undecided: the VM (needs internet, a long-running process on 1 GB) or the church PC (local network only). Decide before Phase 6. |
+| Notifications | None at first. | Maybe a web push when a split finishes; skip until asked. |
+| File attachments | Stems and uploaded audio on the `local`/`public` disk, with a storage cap. Tracks are served with signed URLs or through a policy-checked route. | S3-compatible storage later if the VM disk fills (see Limits in `PLAN.md`). |
+| Splitting | Done in the **browser** on the owner's PC (HT-Demucs); the server only stores the uploaded stems. Song requests are a Pending → Splitting → Ready/Failed queue. | A server-side worker is ruled out by the 1 GB VM. |
+| Tempo / sections on import | Hand-entered at first, with detection as an extra. | *(To decide, see `PLAN.md`.)* |
+| Backups + health check | Nightly DB dump plus the stems folder, copied off the VM. Laravel's `/up` health route. | `spatie/laravel-backup` if it behaves on the VM. |
+| Import/export | ChordPro import and export (a parser class with tests), paste-to-import for chord-over-lyrics text. | The mockup's parser (`parse()`/`line()`) is the starting point. |
+| Audit trail | A simple `activity` table for edits to songs, setlists and transitions: who changed what, when. Cheap now, painful to add later. | Skip per-line history. |
+| Access log | Log sign-ins, failed PIN attempts and PIN resets, not every page view. | |
+| Sensitive fields | Hash PINs (never needed back). Invite tokens stored hashed, single use, with an expiry. No other sensitive fields. | |
+| Danger zone | Deleting a song, deleting a person, and removing stems (disk is limited): preview what will go, then type-to-confirm. | |
+| Queue driver | `database` (already set). Stem processing, if any, and the tempo job are the only queued work. | Don't add Redis on a 1 GB VM. |
+| Offline / PWA | Manifest, service worker, a setlist saved to the device (Cache API + IndexedDB). | Needs HTTPS. Phase 5. |
+| Testing | PHPUnit feature tests per policy, per state table row and per service. Browser checks stay manual or Playwright on the phone-sized viewport, as for the mockup. | Pest is not installed; stay with PHPUnit. |
+| Production DB | To decide: MySQL on the VM (shared with ICVault, own database and user) or SQLite for a team this small. | MySQL locally either way. |
+
+---
+
+## 2. Folder structure
+
+```
+app/
+├── Enums/             # Role, InviteStatus, RequestStatus, SectionType, TransitionStyle
+├── Models/            # see §3
+├── Livewire/          # one folder per module = one screen (see §4)
+│   ├── Auth/          #   SignIn, AcceptInvite
+│   ├── Library/       #   Index
+│   ├── Songs/         #   Show (chart), Editor, LeaderKeys
+│   ├── Setlists/      #   Index, Show (setlist song + swipe), TransitionSheet
+│   ├── Practice/      #   Tracks, NewSplit, Player, LyricEditor
+│   └── Live/          #   Operator, Follower
+├── Services/          # ChordPro parser, Transposer, TransitionResolver, LiveSession, PinLogin
+├── Policies/          # one per model, the single source of truth
+├── Jobs/              # tempo detection, cleanup
+├── Events/            # LiveSectionChanged, LiveOperatorChanged (Reverb)
+├── Observers/         # activity log
+└── Listeners/
+
+resources/views/…      # Blade + Livewire views, shared components in resources/views/components
+routes/web.php         # thin: route → Livewire component, all behind `auth` except sign-in/invite
+routes/channels.php    # live session channel authorization
+```
+
+**Conventions to commit to early**
+
+- Authorization happens in **policies**, called from every entry point (list, chart, stems download, edit), never only from menu visibility.
+- Role views stay separate components even when their bodies share partials: the live operator and follower screens are two components, so each gets its own lock.
+- Chords are stored as **ChordPro text per line** (`[C]First line [G]here`), not as separate rows per chord. The editor converts to and from its in-memory shape (the mockup's `toEL`/`fromEL`).
+- The action grammar from the mockup: double-tap removes (chords, section markers), a slice shows where a drop will land, a check button saves without leaving, **no disabled buttons**, a status or note explains inaction.
+- Colours and tokens come from the mockup (`--bg #0A0A0C`, accent `#C9F36A`, and the section colours: verse lime, chorus `#7CC4FF`, bridge `#B49CFF`, intro and outro grey). Keep them as CSS variables.
+
+---
+
+## 3. Data model — migrations & relationships
+
+### 3.1 Migration order (respects FK dependencies)
+
+```
+1. users                 (name, role, pin_hash, remember_token, active)           — exists; extend
+2. invites               (user_id, token_hash, status, expires_at, accepted_at)
+3. songs                 (title, artist, key, tempo_bpm, time_signature, created_by)
+4. song_sections         (song_id, position, type, label, number?)                — church arrangement
+5. song_lines            (song_section_id, position, chordpro text)               — one line per row; an
+                          empty section holds one chord-only line like "[G]   [C]   [D]"
+6. setlists              (name, service_date, created_by)
+7. setlist_songs         (setlist_id, song_id, position, key_override, leader_user_id)
+8. setlist_transitions   (setlist_song_id, from_chord, into_section, style, custom_chords?, written_for_song_id?)
+9. user_song_settings    (user_id, song_id, key, capo, notes)                    — personal key/capo/notes
+10. leader_keys          (song_id, user_id, key, last_used_at)
+11. tracks               (song_id, stem name, file path, size, status)           — vocals, drums, bass, guitar, piano, other
+12. song_requests        (song_id, source, status, claimed_by, claimed_at, reason)
+13. practice_sections    (song_id, position, type, label)                         — the recording's arrangement
+14. practice_lines       (practice_section_id, position, chordpro text, start_seconds)
+15. live_sessions        (setlist_id?, song_id, operator_user_id, current_section, started_at, ended_at)
+16. activity             (user_id, subject, action, payload, created_at)
+```
+
+### 3.2 Relationship map
+
+```
+User  1─* Invite
+Song  1─* SongSection  1─* SongLine
+Song  1─* PracticeSection 1─* PracticeLine         (separate copy, own arrangement and timing)
+Song  1─* Track · Song 1─1 SongRequest · Song 1─* LeaderKey
+Setlist 1─* SetlistSong *─1 Song
+SetlistSong 1─0..1 SetlistTransition
+User  *─* Song via UserSongSetting (personal key, capo, notes)
+LiveSession *─1 Setlist? · *─1 Song · *─1 User (operator)
+```
+
+### 3.3 Modeling decisions worth locking in
+
+- **Practice lyrics are a separate copy from the chart.** Editing them never changes the church chart. They carry their own sections and line times.
+- **Sections have no start time of their own.** A practice section starts at its first line's `start_seconds`; the seek line is derived from that. An empty section (intro, solo) keeps its own time on its chord line.
+- **Verse numbers are computed from position, not stored** (insert a verse and the later ones renumber). Store the type; derive the label.
+- **Transitions store the recipe, not the result:** From chord, the *section name* in the next song, and the style. The chords are worked out each time from whichever song is now next. If that song lacks the section, fall back to its first section and show a warning. Custom chords stay as typed, with a "written for X" note kept in `written_for_song_id` so a change can be flagged.
+- **Live mode syncs by section id**, never scroll position. Each phone scrolls its own layout to the section header.
+- **Key and capo are per person**, applied at display time; the stored chart stays in the song's key.
+- **Guards that must live in policy *and* query, not UI alone:**
+  - Members can't edit songs or setlists; Editors can't manage people.
+  - Only the current operator can change the live section or hand over the role.
+  - Invite tokens are single use and expire.
+  - A song request is claimed by one PC at a time and released if abandoned.
+  - A song's tracks are never reachable by direct URL unless the song is visible to that user.
+
+### State tables to write before Phase 2 (and turn into tests)
+
+**Invite:** Pending → Accepted (PIN set) · Pending → Expired · Pending → Revoked (admin) · Accepted → *(PIN reset by a leader sends it back to Pending)*.
+
+**Song request:** Pending → Splitting (claimed) → Ready · Splitting → Failed (reason, retry) → Pending · Splitting → Pending (claim released after timeout).
+
+**Live session:** Idle → Live (operator starts) → Live (section changes, song changes) → Ended; a follower is Following ↔ Left, and Rejoin returns to the *current* section; the operator role can be handed to another person.
+
+**Transition:** None → Saved (suggested style) · Saved → Saved (edited) · Saved → Resolved *again* (setlist reorder) → Warning (section missing; custom chords written for a different song).
+
+---
+
+## 4. UI module ↔ mockup mapping
+
+| Mockup screen (static) | Real route | Component |
+|---|---|---|
+| 00 Sign in | `/sign-in` | `Auth\SignIn` (names grid, then PIN pad) |
+| 00b Invite | `/invite/{token}` | `Auth\AcceptInvite` (make and confirm a PIN) |
+| 01 Library | `/` | `Library\Index` |
+| 02 Song chart | `/songs/{song}` | `Songs\Show` |
+| 02b Leader keys | sheet inside `Songs\Show` | `Songs\LeaderKeys` |
+| 03 Chart editor | `/songs/{song}/edit` | `Songs\Editor` |
+| 04 Setlists | `/setlists` | `Setlists\Index` |
+| 04b Setlist song | `/setlists/{setlist}/{position}` | `Setlists\Show` + `Setlists\TransitionSheet` |
+| 05 Tracks | `/tracks` | `Practice\Tracks` |
+| 06 New split | `/tracks/new` | `Practice\NewSplit` (computer only) |
+| 07 Practice | `/songs/{song}/practice` | `Practice\Player` + `Practice\LyricEditor` |
+| 08 Live · operator | `/live/{session}` (operator) | `Live\Operator` |
+| 09 Live · band member | `/live/{session}` (follower) | `Live\Follower` |
+| Screen switcher, demo PIN `1234` | — | *(mockup only; never ported)* |
+
+---
+
+## 5. Build order
+
+Each phase ends runnable and demoable. Don't start a phase before the previous one's tests pass. After the scaffold exists, "build X" means: migrations, models and policies, then swap the component's hardcoded data for queries and its toast stubs for real actions, keeping the markup and the mockup's sample songs as seeders.
+
+### Phase 0 — Prove the risky parts on phones
+- Install as a PWA; play six tracks in sync; keep playing with the screen locked (iPhones especially); check memory on a real device. This is a throwaway spike. Do it before building on the assumption.
+
+### Phase 1 — Foundation
+- Layout, tokens, `auth` middleware, roles and policies, access log.
+- Invite and PIN sign-in with throttling, then "stay signed in". Tests for: wrong PIN, lockout, expired invite, remember-me, reset by a leader.
+
+### Phase 2 — Songbook core
+- Songs, sections and lines; the ChordPro parser with tests (round trip); transpose and capo.
+- Library (A–Z, search, group by title or artist), chart view, the chart editor (chords on letters, section buttons, auto-numbering, chord lines for empty sections).
+- ChordPro import and export, paste-to-import, the Ultimate Guitar search button.
+
+### Phase 3 — Setlists and transitions
+- Setlists and ordering, swipe between songs, per-song key by leader, leader keys.
+- `TransitionResolver` with its transition table and tests *before* the UI: Direct, Dominant, ii–V, Sus lift, custom, section fallback, reorder re-resolution.
+
+### Phase 4 — Offline
+- Manifest, service worker, "save tonight's setlist on this device". Test on an installed iPhone PWA.
+
+### Phase 5 — Live mode
+- Reverb, channel authorization, the operator bar, followers jumping by section, leave and rejoin, setlist moves, handing over. Tests for who may broadcast.
+
+### Phase 6 — Practice
+- Upload and track storage, browser split on the PC, the song request queue, the player (mixer, key, speed, loop, seek line by section, metronome), the practice lyrics and both editor modes.
+
+### Phase 7 — Extras
+- Tempo detection, the YouTube helper (only if wanted), personal notes, anything left in "Still to decide".
+
+### Phase 8 — Maintenance
+- Backups copied off the VM, storage cap and cleanup, the danger-zone flows (preview → confirm → execute).
+
+### Phase 9 — Hardening *(checklist-driven)*
+- [ ] Every route and action authorized by policy, not menu visibility.
+- [ ] No chart, track URL or setlist reachable by direct link that the list would hide.
+- [ ] Every state-table transition has a reachable control and a real handler.
+- [ ] Only the operator can change the live section; test with a follower's token.
+- [ ] PINs hashed, attempts throttled, invites single use and expiring.
+- [ ] Test coverage: happy path, every branch of the state tables, every role × action combination.
+- [ ] Copyright: the app sits behind logins; check the church's CCLI licence.
+
+---
+
+## 6. Suggested first week
+
+1. Finish `docs/ui-scaffold-checklist.md` Step 0 (shell, theme, routes stubbed). One checklist step per session.
+2. Write the three state tables above on paper.
+3. Phase 0's PWA and six-track spike on a real iPhone and a real Android phone.
+4. Then Phase 1: invite and PIN sign-in, tested.
