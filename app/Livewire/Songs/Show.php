@@ -7,6 +7,7 @@ use App\Models\Setlist;
 use App\Models\Song;
 use App\Models\UserSongSetting;
 use App\Services\Chords;
+use App\Services\Live;
 use App\Services\Setlists;
 use App\Services\SongBook;
 use Illuminate\Support\Facades\Gate;
@@ -86,6 +87,49 @@ class Show extends Component
         $this->dispatch('toast', message: "Saved {$this->key} as your key for this song");
     }
 
+    // ---- the order the song is sung in (live mode's section buttons) --------------------------
+
+    /** @var list<int> places in the chart, repeats allowed */
+    public array $arr = [];
+
+    public function openArrangement(): void
+    {
+        Gate::authorize('edit-songs');
+
+        $this->arr = app(Live::class)->order($this->song);
+        $this->dispatch('close-sheet');
+        $this->dispatch('open-sheet', name: 'order');
+    }
+
+    public function arrAdd(int $place): void
+    {
+        Gate::authorize('edit-songs');
+
+        if ($place >= 0 && $place < $this->song->sections()->count() && count($this->arr) < 40) {
+            $this->arr[] = $place;
+        }
+    }
+
+    public function arrRemove(int $at): void
+    {
+        Gate::authorize('edit-songs');
+
+        if (count($this->arr) > 1 && isset($this->arr[$at])) {
+            array_splice($this->arr, $at, 1);
+        }
+    }
+
+    public function arrSave(): void
+    {
+        Gate::authorize('edit-songs');
+
+        $count = $this->song->sections()->count();
+        $order = array_values(array_filter($this->arr, fn ($i) => is_int($i) && $i >= 0 && $i < $count));
+        $this->song->update(['arrangement' => $order === range(0, $count - 1) ? null : $order]);   // the chart's own order needs no arrangement
+        $this->dispatch('close-sheet');
+        $this->dispatch('toast', message: 'Sung order saved');
+    }
+
     public function addToSetlist(int $setlistId, Setlists $setlists): void
     {
         Gate::authorize('edit-setlists');
@@ -153,6 +197,8 @@ class Show extends Component
             'sections' => $this->sections(),
             'leaders' => $leaders,
             'slug' => $this->song->slug,
+            'chart' => app(SongBook::class)->chart($this->song),
+            'codes' => collect(app(SongBook::class)->chart($this->song))->map(fn ($c) => app(Live::class)->code($c['type'], $c['label']))->all(),
             'upcoming' => Setlist::whereDate('service_date', '>=', today())->orderBy('service_date')->get(['id', 'name', 'service_date']),
             'shape' => Chords::shiftKey($this->key, -$this->capo),
             'whoName' => collect($leaders)->firstWhere('id', $this->who)['name'] ?? null,

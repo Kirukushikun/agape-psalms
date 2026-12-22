@@ -26,8 +26,7 @@ class ScaffoldRoutesTest extends TestCase
             'tracks' => ['/tracks', 'Tracks'],
             'new split' => ['/tracks/new', 'New split'],
             'practice' => ['/songs/amazing-grace/practice', 'Practice'],
-            'live operator' => ['/live/operator', 'Live · operator'],
-            'live follower' => ['/live/follower', 'Live · band member'],
+            'live (nobody)' => ['/live', 'Nobody is live'],
             'settings' => ['/settings', 'Settings'],
             'people' => ['/people', 'People'],
         ];

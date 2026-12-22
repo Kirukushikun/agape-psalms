@@ -13,7 +13,9 @@
         <div class="nav">
             <a href="{{ route('library') }}" class="ib sm" aria-label="Back"><x-ui.icon name="chl" /></a>
             <div class="tt"></div>
-            <a href="{{ route('live.operator') }}" class="golive"><span class="dot"></span>Go live</a>
+            @can('lead-live')
+                <form method="post" action="{{ route('live.start') }}" style="display:contents">@csrf<input type="hidden" name="song" value="{{ $slug }}"><button type="submit" class="golive"><span class="dot"></span>Go live</button></form>
+            @endcan
             <button type="button" class="ib sm" aria-label="Text size" x-on:click="size = (size + 1) % 3"><x-ui.icon name="text" /></button>
             <button type="button" class="ib sm" :class="{ on: scrolling }" aria-label="Auto-scroll" x-on:click="toggleScroll()"><x-ui.icon name="scroll" /></button>
             @can('edit-songs')
@@ -58,6 +60,9 @@
                 <button type="button" x-on:click="$dispatch('close-sheet'); $dispatch('open-sheet', { name: 'addset' })"><span class="mi" style="--c:#7CC4FF"><x-ui.icon name="list" /></span><span class="tx"><b>Add to setlist</b></span><x-ui.icon name="chr" class="ch" /></button>
             @endcan
             <button type="button" data-toast="Requests aren't saved yet (scaffold)"><span class="mi" style="--c:#B49CFF"><x-ui.icon name="wave" /></span><span class="tx"><b>Request practice tracks</b></span><x-ui.icon name="chr" class="ch" /></button>
+            @can('edit-songs')
+                <button type="button" wire:click="openArrangement"><span class="mi" style="--c:#FF7A7A"><x-ui.icon name="list" /></span><span class="tx"><b>Sung order</b><span>The section buttons in live mode</span></span><x-ui.icon name="chr" class="ch" /></button>
+            @endcan
             <a href="https://www.ultimate-guitar.com/search.php?search_type=title&value={{ urlencode($song->title) }}" target="_blank" rel="noopener noreferrer" style="display:flex;align-items:center;gap:14px;padding:12px 14px;border-bottom:1px solid var(--line);color:inherit;text-decoration:none">
                 <span class="mi" style="--c:#FFC46B"><x-ui.icon name="search" /></span><span class="tx"><b>Search on Ultimate Guitar</b><span>Opens in a new tab</span></span><x-ui.icon name="link" class="ch" />
             </a>
@@ -100,6 +105,27 @@
                 @empty
                     <x-ui.empty icon="list" title="No upcoming setlists" text="Make one on the Setlists tab first." />
                 @endforelse
+            </div>
+        </x-ui.sheet>
+    @endcan
+
+    @can('edit-songs')
+        <x-ui.sheet name="order" title="Sung order" sub="The buttons the operator taps in live mode. A chorus can repeat.">
+            <div class="tlab" style="margin-top:8px">In this order</div>
+            <div class="row" style="flex-wrap:wrap;gap:8px;margin-bottom:14px">
+                @foreach ($arr as $at => $place)
+                    <button type="button" wire:key="arr-{{ $at }}-{{ $place }}" class="pill" wire:click="arrRemove({{ $at }})" aria-label="Remove {{ $chart[$place]['label'] ?? '' }}">{{ $codes[$place] ?? '?' }} <x-ui.icon name="close" :size="14" /></button>
+                @endforeach
+            </div>
+            <div class="tlab">Tap to add</div>
+            <div class="row" style="flex-wrap:wrap;gap:8px">
+                @foreach ($chart as $place => $c)
+                    <button type="button" class="pill acc" wire:key="add-{{ $place }}" wire:click="arrAdd({{ $place }})" aria-label="Add {{ $c['label'] }}">+ {{ $c['label'] }}</button>
+                @endforeach
+            </div>
+            <div class="row" style="margin-top:18px;gap:8px">
+                <button type="button" class="btn" style="margin-top:0" wire:click="$set('arr', {{ json_encode(array_keys($chart)) }})">Chart order</button>
+                <button type="button" class="btn acc" style="margin-top:0" wire:click="arrSave">Save</button>
             </div>
         </x-ui.sheet>
     @endcan

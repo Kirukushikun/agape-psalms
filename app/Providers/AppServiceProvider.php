@@ -24,6 +24,9 @@ class AppServiceProvider extends ServiceProvider
         // Members can't edit songs or setlists; only Admins manage people. Enforced here, not in the UI alone.
         Gate::define('edit-songs', fn (User $u) => $u->active && $u->role->canEditSongs());
         Gate::define('edit-setlists', fn (User $u) => $u->active && $u->role->canEditSongs());
+        // Who may start live mode and become the operator (an open question in docs/PLAN.md): Editors and Admins.
+        // Anyone active can follow, and the operator may hand the role to anyone.
+        Gate::define('lead-live', fn (User $u) => $u->active && $u->role->canEditSongs());
         Gate::define('manage-people', fn (User $u) => $u->active && $u->role->canManagePeople());
     }
 }

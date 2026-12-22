@@ -1,77 +1,107 @@
-// Live mode (Step 12): the operator taps a section and every follower's screen jumps to it.
-// Ported from the v2 mockup. The scaffold has no server, so the two pages talk to each other through
-// a BroadcastChannel: open /live/operator and /live/follower in two tabs to see it work.
-// The real version syncs by section over Laravel Reverb (Phase 5), never by scroll position.
+// Live mode: the operator taps a section and every phone jumps to it.
+//
+// The server decides (App\Services\Live checks that the tap comes from the current operator) and tells
+// everyone over Reverb. Phones sync by SECTION, never by scroll position: each one scrolls its own
+// layout to that section's header. If a phone sleeps or loses signal it asks /live/state to catch up.
+import { getEcho } from './echo';
+
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 
-const KEY = 'agape.live.cur';
+export function initLive({ role, wire, index, session, stateUrl, liveUrl, home }) {
+    let cur = index;          // where the band is (follower) or where I am (operator)
+    let here = 0;
+    const secs = () => $$('.lsec');
+    const last = () => secs().length - 1;
+    const following = () => role === 'operator' || wire.following;
 
-export function initLive({ role, start = 2 }) {
-    const secs = $$('.lsec');
-    const last = secs.length - 1;
-    const stored = parseInt(localStorage.getItem(KEY) ?? '', 10);
-    let cur = Number.isInteger(stored) && stored >= 0 && stored <= last ? stored : start;
-    let following = true;
-    const ch = 'BroadcastChannel' in window ? new BroadcastChannel('agape-live') : null;
-
-    // put the current section's header near the top, so it is the first thing seen
+    // put the section's header near the top, so it is the first thing seen
     function center(smooth = true) {
-        const sec = secs[cur];
+        const sec = secs()[cur];
         if (!sec) return;
         window.scrollTo({ top: sec.getBoundingClientRect().top + window.scrollY - 96, behavior: smooth ? 'smooth' : 'auto' });
     }
 
     function paint() {
-        secs.forEach((x, i) => x.classList.toggle('on', role === 'operator' ? i === cur : following && i === cur));
+        secs().forEach((x, i) => x.classList.toggle('on', following() && i === cur));
         if (role === 'operator') {
             $$('#opDock .sc').forEach((b) => {
                 const j = +b.dataset.i;
                 b.className = 'sc' + (j === cur ? ' on' : j < cur ? ' done' : j === cur + 1 ? ' nx' : '');
             });
         } else {
-            $('#fwWhere').textContent = (following ? 'Now on ' : 'Ana is on ') + secs[cur].dataset.name;
+            const name = secs()[cur]?.dataset.name;
+            const where = $('#fwWhere');
+            if (where && name) where.textContent = (following() ? 'Now on ' : 'Band is on ') + name;
         }
     }
 
-    function go(i, { broadcast = true } = {}) {
-        cur = Math.max(0, Math.min(last, i));
+    function move(i, { scroll = true } = {}) {
+        cur = Math.max(0, Math.min(last(), i));
         paint();
-        if (role === 'operator') {
-            center();
-            if (broadcast) {
-                localStorage.setItem(KEY, String(cur));
-                ch?.postMessage({ i: cur });
-            }
-        } else if (following) {
-            setTimeout(center, 180);
-        }
+        if (scroll && following()) setTimeout(center, role === 'operator' ? 0 : 180);
     }
 
+    function count() {
+        const el = $('#liveHere');
+        if (el) el.textContent = `${Math.max(0, here - 1)} here`;
+    }
+
+    const bye = (msg, to) => { window.toast(msg); setTimeout(() => location.assign(to), 1600); };
+
+    // ---- what the server says --------------------------------------------------------------------
+    const ch = getEcho().join('live')
+        .here((u) => { here = u.length; count(); })
+        .joining(() => { here++; count(); })
+        .leaving(() => { here = Math.max(0, here - 1); count(); })
+        .listen('.section', (e) => {
+            if (e.session !== session) return;
+            latest = e.index;
+            if (role === 'follower') move(e.index);
+        })
+        .listen('.song', (e) => { if (e.session === session) location.reload(); })
+        .listen('.operator', (e) => { if (e.session === session) location.assign(liveUrl); })
+        .listen('.ended', (e) => { if (e.session === session) bye('Live has ended', home); });
+
+    let latest = index;
+
+    // catch up after sleeping, a dropped connection, or a missed message
+    async function resync() {
+        try {
+            const r = await fetch(stateUrl, { headers: { Accept: 'application/json' }, credentials: 'same-origin' });
+            if (!r.ok) return;
+            const s = await r.json();
+            if (!s.live) return bye('Live has ended', home);
+            if (s.session !== session || s.song !== window.__liveSong) return location.reload();
+            if (s.operator !== window.__liveOperator) return location.assign(liveUrl);
+            latest = s.index;
+            if (role === 'follower' && following() && s.index !== cur) move(s.index);
+        } catch (_) { /* offline: try again later */ }
+    }
+    document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && resync());
+    window.addEventListener('online', resync);
+    getEcho().connector.pusher.connection.bind('connected', resync);
+    setInterval(resync, 20000);
+
+    // ---- what I do -------------------------------------------------------------------------------
     if (role === 'operator') {
-        $('#opDock').addEventListener('click', (e) => {
+        $('#opDock').addEventListener('click', async (e) => {
             const b = e.target.closest('.sc');
-            if (b) go(+b.dataset.i);
-        });
-        // the other pages hear about the first section too, so a follower opened later starts in step
-        localStorage.setItem(KEY, String(cur));
-    } else {
-        ch?.addEventListener('message', (e) => go(e.data.i, { broadcast: false }));
-        $('#fwLeave').addEventListener('click', () => {
-            following = !following;
-            $('#fwDock').classList.toggle('off', !following);
-            $('#fwLive').classList.toggle('idle', !following);
-            $('#fwState').textContent = 'Following Ana';
-            $('#fwLeave').textContent = following ? 'Leave' : 'Rejoin';
-            // rejoining jumps back to wherever the band is now
-            const stored = parseInt(localStorage.getItem(KEY) ?? '', 10);
-            if (following && Number.isInteger(stored)) cur = Math.max(0, Math.min(last, stored));
-            go(cur, { broadcast: false });
+            if (!b) return;
+            move(+b.dataset.i);
+            const ok = await wire.go(+b.dataset.i);
+            if (ok === false) location.assign(liveUrl);   // someone else has the role now
         });
     }
 
-    requestAnimationFrame(() => {
-        paint();
-        center(false);
-    });
+    // buttons that change what the page shows ask the server, then the page is painted again
+    window.liveAct = async (name, ...args) => {
+        await wire[name](...args);
+        if (name === 'rejoin') await resync();
+        cur = name === 'rejoin' ? latest : cur;
+        requestAnimationFrame(() => { paint(); if (name === 'rejoin') center(false); });
+    };
+
+    requestAnimationFrame(() => { paint(); center(false); });
+    return ch;
 }

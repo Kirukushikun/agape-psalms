@@ -25,9 +25,13 @@ import * as ChordEditor from './chord-editor';
 window.ChordEditor = ChordEditor;
 import './setlist-swipe';
 import './offline';
+import './echo';
 
 // Server-side toasts: $this->dispatch('toast', message: '…') from a Livewire component.
 window.addEventListener('toast', (e) => window.toast(e.detail.message ?? e.detail[0]?.message ?? 'Done'));
+
+import { initLive } from './live';
+window.initLive = initLive;
 
 import { initPractice } from './practice';
 window.initPractice = initPractice;
@@ -49,8 +53,6 @@ window.initPractice = initPractice;
         bt = setTimeout(() => (bub.style.opacity = 0), 900);
     });
 }
-import { initLive } from './live';
-window.initLive = initLive;
 
 // Copy to clipboard: <button data-copy="text" data-toast="Copied">.
 document.addEventListener('click', (e) => {

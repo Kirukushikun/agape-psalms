@@ -48,9 +48,12 @@ Route::middleware('auth')->group(function () {
     // 07 Practice
     Route::get('/songs/{song}/practice', PracticeController::class)->name('practice');
 
-    // 08 / 09 Live (operator and follower are separate doors, so each gets its own lock later)
+    // 08 / 09 Live: /live sends each person to the right door (operator and follower are separate on purpose)
+    Route::get('/live', [LiveController::class, 'enter'])->name('live');
+    Route::get('/live/state', [LiveController::class, 'state'])->name('live.state');
     Route::get('/live/operator', [LiveController::class, 'operator'])->name('live.operator');
     Route::get('/live/follower', [LiveController::class, 'follower'])->name('live.follower');
+    Route::post('/live/start', [LiveController::class, 'start'])->name('live.start');
 
     // Auxiliary (Step 13)
     Route::get('/settings', App\Livewire\Settings\Index::class)->name('settings');

@@ -37,3 +37,9 @@
 .sdock,.fdock{z-index:35}
 .live-nav a.ib{text-decoration:none;color:inherit}
 .sc{cursor:pointer}
+
+/* "Someone is live" pill: on every page except the live screens. */
+.livepill{position:fixed;left:50%;top:calc(8px + env(safe-area-inset-top));transform:translateX(-50%);z-index:55;display:flex;align-items:center;gap:8px;height:34px;padding:0 6px 0 12px;border-radius:999px;background:rgba(255,92,92,.16);color:#FF9A9A;font-size:13px;font-weight:700;text-decoration:none;white-space:nowrap;border:1px solid rgba(255,122,122,.35)}
+.livepill[hidden]{display:none}
+.livepill .dot{width:8px;height:8px;border-radius:50%;background:#FF5C5C;animation:pulse 1.4s infinite}
+.livepill span:last-child{height:24px;padding:0 10px;border-radius:999px;background:#FF5C5C;color:#1a0707;display:grid;place-items:center;font-size:12px}
