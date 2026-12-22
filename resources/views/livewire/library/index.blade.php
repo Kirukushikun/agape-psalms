@@ -32,13 +32,6 @@
     @endif
 
     <x-ui.section-header title="All songs" :meta="$q === '' ? $total : $shown.' of '.$total" />
-    <div style="padding:0 20px 6px">
-        <div class="seg" role="group" aria-label="Group by">
-            <button type="button" @class(['on' => $by === 'title']) wire:click="setBy('title')">Title</button>
-            <button type="button" @class(['on' => $by === 'artist']) wire:click="setBy('artist')">Artist</button>
-        </div>
-    </div>
-
     <div>
         @forelse ($groups as $letter => $songs)
             <section data-l="{{ $letter }}" id="letter-{{ $letter }}">

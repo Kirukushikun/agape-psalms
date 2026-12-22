@@ -42,12 +42,6 @@ class LibraryTest extends TestCase
         Livewire::test(Index::class)->set('q', 'wretch like me')->assertSee('Amazing Grace');
     }
 
-    public function test_group_by_artist(): void
-    {
-        Livewire::test(Index::class)->call('setBy', 'artist')->assertSeeHtml('data-l="H"')->assertSet('by', 'artist')
-            ->call('setBy', 'nonsense')->assertSet('by', 'title');
-    }
-
     public function test_a_search_with_wildcards_is_taken_literally(): void
     {
         Livewire::test(Index::class)->set('q', '%')->assertSee('No songs match');

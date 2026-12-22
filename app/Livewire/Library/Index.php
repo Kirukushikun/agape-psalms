@@ -9,20 +9,12 @@ use Livewire\Attributes\Layout;
 use Livewire\Attributes\Url;
 use Livewire\Component;
 
-/** 01 Library: every song, searched by title, artist or lyrics, grouped A to Z by title or artist. */
+/** 01 Library: every song, searched by title, artist or lyrics, grouped A to Z by title. */
 #[Layout('components.layouts.app', ['title' => 'Library', 'tabs' => true, 'active' => 'library'])]
 class Index extends Component
 {
     #[Url(as: 'q', except: '')]
     public string $q = '';
-
-    #[Url(as: 'by', except: 'title')]
-    public string $by = 'title';
-
-    public function setBy(string $by): void
-    {
-        $this->by = $by === 'artist' ? 'artist' : 'title';
-    }
 
     public function render()
     {
@@ -48,17 +40,15 @@ class Index extends Component
             });
         }
 
-        $by = $this->by === 'artist' ? 'artist' : 'title';
-        $songs = $query->orderByRaw("lower({$by})")->orderByRaw('lower(title)')->get();
+        $songs = $query->orderByRaw('lower(title)')->get();
 
         $groups = [];
         foreach ($songs as $s) {
-            $name = $s->{$by} !== '' ? $s->{$by} : $s->title;
-            $groups[Str::upper(Str::substr(ltrim($name, " \"'("), 0, 1)) ?: '#'][] = ['title' => $s->title, 'artist' => $s->artist, 'slug' => $s->slug];
+            $groups[Str::upper(Str::substr(ltrim($s->title, " \"'("), 0, 1)) ?: '#'][] = ['title' => $s->title, 'artist' => $s->artist, 'slug' => $s->slug];
         }
         ksort($groups);
 
-        $letters = Song::pluck($by === 'artist' ? 'artist' : 'title')
+        $letters = Song::pluck('title')
             ->map(fn ($n) => Str::upper(Str::substr(ltrim($n, " \"'("), 0, 1)))->unique()->values()->all();
 
         return view('livewire.library.index', [
