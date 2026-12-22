@@ -53,7 +53,6 @@
 @keyframes shake{20%,60%{transform:translateX(-10px)}40%,80%{transform:translateX(10px)}}
 .pad{display:grid;grid-template-columns:repeat(3,72px);justify-content:center;gap:14px 26px;margin-top:14px}
 .pad button{width:72px;height:72px;border-radius:50%;background:var(--s2);font-size:28px;font-weight:600;display:grid;place-items:center;line-height:1;transition:background .1s,transform .08s}
-.pad button small{display:block;font-size:9px;font-weight:700;letter-spacing:.14em;color:var(--t3);margin-top:-6px}
 .pad button:active{background:var(--s3);transform:scale(.94)}
 .pad button.ghost2{background:none;font-size:14px;color:var(--t2);font-weight:600}
 .pad button.ghost2 svg{width:24px;height:24px}
