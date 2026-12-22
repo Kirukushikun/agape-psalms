@@ -47,6 +47,7 @@ Route::middleware(['auth', 'active'])->group(function () {
 
     // The backup file (admins)
     Route::get('/backup/download', [App\Http\Controllers\BackupController::class, 'download'])->name('backup.download');
+    Route::get('/backup/download-with-tracks', [App\Http\Controllers\BackupController::class, 'downloadWithTracks'])->name('backup.download.tracks');
 
     // What changed since a page was drawn (phones that missed the live notice ask here)
     Route::get('/changes', App\Http\Controllers\ChangesController::class)->name('changes');

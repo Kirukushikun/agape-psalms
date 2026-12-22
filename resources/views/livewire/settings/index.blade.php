@@ -59,13 +59,21 @@
             <div class="tx"><b>Download a backup</b><span>{{ $songCount }} {{ \Illuminate\Support\Str::plural('song', $songCount) }} and {{ $setlistCount }} {{ \Illuminate\Support\Str::plural('setlist', $setlistCount) }}, in one file</span></div>
             <x-ui.icon name="chr" style="color:var(--t3)" />
         </a>
+        @if ($zipOk)
+            {{-- a zip of the same file plus the audio: built when asked for, so it can take a moment and be large --}}
+            <a class="opt" href="{{ route('backup.download.tracks') }}" download x-data="{ busy: false }" x-on:click="busy = true; setTimeout(() => busy = false, 4000)" style="color:inherit;text-decoration:none">
+                <x-ui.icon name="wave" style="color:var(--acc)" />
+                <div class="tx"><b>Download with practice tracks</b><span x-show="!busy">Also the audio of {{ $trackSets }} {{ \Illuminate\Support\Str::plural('song', $trackSets) }}, about {{ \Illuminate\Support\Number::fileSize($trackBytes) }}</span><span x-show="busy" style="display:none">Getting it ready. The download starts in a moment…</span></div>
+                <x-ui.icon name="chr" style="color:var(--t3)" />
+            </a>
+        @endif
         <label class="opt" for="backupFile" style="cursor:pointer" wire:target="file">
             <x-ui.icon name="upload" style="color:var(--acc)" />
-            <div class="tx"><b>Restore from a backup</b><span wire:loading.remove wire:target="file">Choose the file you downloaded. Nothing changes until you confirm.</span><span wire:loading wire:target="file" style="display:none">Reading the file…</span></div>
+            <div class="tx"><b>Restore from a backup</b><span wire:loading.remove wire:target="file">Choose the file you downloaded (either kind). Nothing changes until you confirm.</span><span wire:loading wire:target="file" style="display:none">Reading the file…</span></div>
             <x-ui.icon name="chr" style="color:var(--t3)" />
-            <input id="backupFile" type="file" accept=".json,application/json" wire:model="file" hidden x-on:click="$el.value = ''">
+            <input id="backupFile" type="file" accept=".json,.zip,application/json,application/zip" wire:model="file" hidden x-on:click="$el.value = ''">
         </label>
-        <p style="margin:0;padding:10px 16px 14px;font-size:12.5px;line-height:1.45;color:var(--t3)">Charts, keys, sung orders, setlists, leaders and transitions. Practice tracks are audio and are not included.</p>
+        <p style="margin:0;padding:10px 16px 14px;font-size:12.5px;line-height:1.45;color:var(--t3)">The everyday backup has charts, keys, sung orders, setlists, leaders and transitions. The one with practice tracks also has the audio and practice timing, so it is much bigger.</p>
     </div>
     @endcan
 
@@ -85,6 +93,12 @@
                     <x-ui.icon name="list" style="color:var(--acc)" />
                     <div class="tx"><b>{{ $preview['setlists'] }} {{ \Illuminate\Support\Str::plural('setlist', $preview['setlists']) }}</b><span>{{ $preview['setlists_new'] }} new · {{ $preview['setlists_here'] }} already here</span></div>
                 </div>
+                @if ($preview['tracks'])
+                    <div class="opt">
+                        <x-ui.icon name="wave" style="color:var(--acc)" />
+                        <div class="tx"><b>{{ $preview['tracks'] }} practice {{ \Illuminate\Support\Str::plural('track', $preview['tracks']) }}</b><span>{{ $preview['tracks_new'] }} new · {{ $preview['tracks_here'] }} already here · {{ \Illuminate\Support\Number::fileSize($preview['tracks_bytes']) }}</span></div>
+                    </div>
+                @endif
             </div>
 
             <div class="seg" style="margin:14px 0 8px" role="tablist">
@@ -95,7 +109,7 @@
                 @if ($mode === 'add')
                     Songs and setlists you already have stay exactly as they are. Only the ones that are missing are added.
                 @else
-                    A song with the same address, and a setlist with the same name and date, take the backup's version. Your edits to those are lost.
+                    A song with the same address, a setlist with the same name and date, and practice tracks for the same song, take the backup's version. Your edits to those are lost.
                 @endif
                 Nothing is ever deleted.
             </p>

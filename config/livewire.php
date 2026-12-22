@@ -130,7 +130,7 @@ return [
 
     'temporary_file_upload' => [
         'disk' => env('LIVEWIRE_TEMPORARY_FILE_UPLOAD_DISK'), // Example: 'local', 's3'             | Default: 'default'
-        'rules' => ['required', 'file', 'max:204800'],         // songs and stems are big: up to 200 MB each (the PHP limits must allow it too)
+        'rules' => ['required', 'file', 'max:2097152'],        // a backup with tracks is big: up to 2 GB (the PHP and web server limits must allow it too)
         'directory' => null,                                  // Example: 'tmp'                     | Default: 'livewire-tmp'
         'middleware' => ['auth', 'throttle:30,1'],            // only signed-in people upload, and not in floods
         'preview_mimes' => [                                  // Supported file types for temporary pre-signed file URLs...

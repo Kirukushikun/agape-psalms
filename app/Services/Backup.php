@@ -2,7 +2,9 @@
 
 namespace App\Services;
 
+use App\Enums\RequestStatus;
 use App\Enums\SectionType;
+use App\Enums\Stem;
 use App\Exceptions\InvalidBackup;
 use App\Models\Activity;
 use App\Models\LeaderKey;
@@ -10,16 +12,20 @@ use App\Models\Setlist;
 use App\Models\SetlistSong;
 use App\Models\SetlistTransition;
 use App\Models\Song;
+use App\Models\SongRequest;
+use App\Models\Track;
 use App\Models\User;
 use App\Support\Revisions;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 
 /**
  * One file with every song (chart, key, tempo, sung order, leaders' keys) and every setlist (its songs
- * in order, keys, leaders, transitions). Practice tracks are audio and stay out: they are far too big for
- * one file, and can be split again from the song.
+ * in order, keys, leaders, transitions). Practice tracks are audio, far too big for the everyday file, so they
+ * stay out of it. The "with tracks" download is a zip of this same file plus the audio (see BackupArchive); its
+ * `tracks` list says which stems belong to which song.
  *
  * People are written by name and email, never by id, so a backup can go into a fresh install: whoever is
  * on the team there is matched, and anyone who is not is left out rather than invented.
@@ -31,6 +37,9 @@ class Backup
     public const FORMAT = 1;
 
     private const MAX_BYTES = 25 * 1024 * 1024;
+
+    /** What a stem may say it is. It is only ever served back with this type from a private disk. */
+    public const AUDIO = ['audio/ogg', 'audio/opus', 'audio/mpeg', 'audio/mp3', 'audio/mp4', 'audio/aac', 'audio/wav', 'audio/x-wav', 'audio/webm', 'audio/flac'];
 
     public function __construct(private SongBook $book) {}
 
@@ -68,9 +77,34 @@ class Backup
         ];
     }
 
-    public function filename(): string
+    public function filename(bool $withTracks = false): string
     {
-        return 'agape-psalms-backup-'.now()->format('Y-m-d').'.json';
+        return 'agape-psalms-backup'.($withTracks ? '-with-tracks-' : '-').now()->format('Y-m-d').($withTracks ? '.zip' : '.json');
+    }
+
+    /**
+     * The finished practice tracks: only a full set of stems whose files are really there. `meta` goes into the
+     * file; each stem's `path` is where the audio is on disk (never written to the file).
+     *
+     * @return list<array{meta: array<string,mixed>, stems: list<array{stem:string, mime:string, size:int, path:string}>}>
+     */
+    public function trackSets(): array
+    {
+        $disk = Storage::disk(SongRequests::DISK);
+        $order = array_map(fn (Stem $s) => $s->value, Stem::cases());
+
+        return SongRequest::with(['song', 'tracks'])->where('status', RequestStatus::Ready)->orderBy('id')->get()
+            ->filter(fn (SongRequest $r) => $r->tracks->count() === count($order) && $r->tracks->every(fn ($t) => $disk->exists($t->path)))
+            ->map(fn (SongRequest $r) => [
+                'meta' => [
+                    'title' => $r->title, 'artist' => $r->artist, 'song' => $r->song?->slug, 'source' => $r->source, 'link' => $r->link,
+                    'detected_key' => $r->detected_key, 'tempo_bpm' => $r->tempo_bpm, 'beat_offset' => $r->beat_offset,
+                    'chords' => $r->chords, 'practice' => $r->practice,
+                ],
+                'stems' => $r->tracks->sortBy(fn ($t) => array_search($t->stem->value, $order, true))->map(fn ($t) => [
+                    'stem' => $t->stem->value, 'mime' => $t->mime ?: 'audio/mpeg', 'size' => (int) $disk->size($t->path), 'path' => $disk->path($t->path),
+                ])->values()->all(),
+            ])->values()->all();
     }
 
     /** @return array{name:string, email:?string}|null */
@@ -141,6 +175,33 @@ class Backup
             'setlists.*.songs.*.transition.custom_chords' => ['nullable', 'string', 'max:200'],
             'setlists.*.songs.*.transition.for_song' => ['nullable', 'string', 'max:120'],
             'setlists.*.songs.*.transition.for_key' => $key,
+            // practice tracks (only in the zip): what each set is, and which file in the zip is each stem
+            'tracks' => ['nullable', 'array', 'max:2000'],
+            'tracks.*.title' => ['required', 'string', 'max:200'],
+            'tracks.*.artist' => ['nullable', 'string', 'max:200'],
+            'tracks.*.song' => ['nullable', 'string', 'max:120'],
+            'tracks.*.source' => ['nullable', Rule::in(['upload', 'link', 'stems'])],
+            'tracks.*.link' => ['nullable', 'string', 'max:255'],
+            'tracks.*.detected_key' => $key,
+            'tracks.*.tempo_bpm' => ['nullable', 'integer', 'min:20', 'max:400'],
+            'tracks.*.beat_offset' => ['nullable', 'numeric', 'min:0', 'max:10'],
+            'tracks.*.chords' => ['nullable', 'array', 'max:1500'],
+            'tracks.*.chords.*.s' => ['required', 'numeric', 'min:0', 'max:36000'],
+            'tracks.*.chords.*.e' => ['required', 'numeric', 'min:0', 'max:36000'],
+            'tracks.*.chords.*.c' => ['required', 'string', 'regex:/^[A-G][#b]?m?$/'],
+            'tracks.*.practice' => ['nullable', 'array'],
+            'tracks.*.practice.lines' => ['nullable', 'array', 'max:400'],
+            'tracks.*.practice.lines.*.text' => ['present', 'string', 'max:600'],
+            'tracks.*.practice.lines.*.t' => ['required', 'numeric', 'min:0', 'max:36000'],
+            'tracks.*.practice.marks' => ['nullable', 'array', 'max:60'],
+            'tracks.*.practice.marks.*.type' => ['required', Rule::enum(SectionType::class)],
+            'tracks.*.practice.marks.*.at' => ['required', 'integer', 'min:0', 'max:400'],
+            'tracks.*.practice.marks.*.t' => ['nullable', 'numeric', 'min:0', 'max:36000'],
+            'tracks.*.stems' => ['required', 'array', 'size:'.count(Stem::cases())],
+            'tracks.*.stems.*.stem' => ['required', Rule::enum(Stem::class)],
+            'tracks.*.stems.*.mime' => ['required', Rule::in(self::AUDIO)],
+            'tracks.*.stems.*.size' => ['required', 'integer', 'min:1'],
+            'tracks.*.stems.*.file' => ['required', 'string', 'regex:/^tracks\/\d{1,5}\/(vocals|drums|bass|guitar|piano|other)$/'],
         ]);
         if ($v->fails()) {
             throw new InvalidBackup($this->say($v->errors()->keys()[0], $data));
@@ -157,18 +218,30 @@ class Backup
             }
         }
 
+        // a track set is the whole six or it is nothing: the mixer needs all of them
+        $all = array_map(fn (Stem $s) => $s->value, Stem::cases());
+        foreach ($data['tracks'] ?? [] as $t) {
+            $have = array_column($t['stems'], 'stem');
+            sort($have);
+            $want = $all;
+            sort($want);
+            if ($have !== $want || count(array_unique(array_column($t['stems'], 'file'))) !== count($all)) {
+                throw new InvalidBackup("The tracks for \"{$t['title']}\" are not a full set of six stems.");
+            }
+        }
+
         return $data;
     }
 
     /** "songs.3.chart.0.type" -> 'Song 4 ("Amazing Grace") has something wrong in chart > 1 > type.' */
     private function say(string $key, array $data): string
     {
-        if (! preg_match('/^(songs|setlists)\.(\d+)\.?(.*)$/', $key, $m)) {
+        if (! preg_match('/^(songs|setlists|tracks)\.(\d+)\.?(.*)$/', $key, $m)) {
             return 'The file looks damaged.';
         }
         $item = $data[$m[1]][(int) $m[2]] ?? [];
         $name = is_array($item) ? ($item['title'] ?? $item['name'] ?? null) : null;
-        $where = ($m[1] === 'songs' ? 'Song ' : 'Setlist ').($m[2] + 1).(is_string($name) && $name !== '' ? " (\"{$name}\")" : '');
+        $where = ['songs' => 'Song ', 'setlists' => 'Setlist ', 'tracks' => 'Track set '][$m[1]].($m[2] + 1).(is_string($name) && $name !== '' ? " (\"{$name}\")" : '');
         $field = collect(explode('.', $m[3]))->filter(fn ($p) => $p !== '')->map(fn ($p) => ctype_digit($p) ? (string) ($p + 1) : $p)->implode(' > ');
 
         return "The file looks damaged: {$where} has something wrong".($field ? " in {$field}" : '').'.';
@@ -177,9 +250,9 @@ class Backup
     /**
      * What restoring this file would do, without doing it.
      *
-     * @return array{made:?string, songs:int, songs_new:int, songs_here:int, setlists:int, setlists_new:int, setlists_here:int, people_missing:int}
+     * @return array{made:?string, songs:int, songs_new:int, songs_here:int, setlists:int, setlists_new:int, setlists_here:int, people_missing:int, tracks:int, tracks_new:int, tracks_here:int, tracks_bytes:int}
      */
-    public function preview(array $data): array
+    public function preview(array $data, bool $hasAudio = false): array
     {
         $here = Song::pluck('slug')->flip();
         $songsHere = count(array_filter($data['songs'], fn ($s) => isset($here[$s['slug']])));
@@ -204,7 +277,14 @@ class Backup
             }
         }
 
+        // practice tracks count only when the audio really came with the file (a zip)
+        $sets = $hasAudio ? ($data['tracks'] ?? []) : [];
+        $bySlug = Song::pluck('id', 'slug');
+        $setsHere = count(array_filter($sets, fn ($t) => ($r = $this->findRequest($t, isset($t['song']) ? ($bySlug[$t['song']] ?? null) : null)) && $r->tracks()->count() === count(Stem::cases())));
+        $bytes = array_sum(array_map(fn ($t) => array_sum(array_column($t['stems'], 'size')), $sets));
+
         return [
+            'tracks' => count($sets), 'tracks_new' => count($sets) - $setsHere, 'tracks_here' => $setsHere, 'tracks_bytes' => (int) $bytes,
             'made' => $data['exported_at'] ?? null,
             'songs' => count($data['songs']), 'songs_new' => count($data['songs']) - $songsHere, 'songs_here' => $songsHere,
             'setlists' => count($data['setlists']), 'setlists_new' => count($data['setlists']) - $listsHere, 'setlists_here' => $listsHere,
@@ -219,92 +299,118 @@ class Backup
      *
      * @param  bool  $replace  false: what is already here stays exactly as it is. true: a song with the same
      *                         address and a setlist with the same name and date take the backup's version.
-     * @return array{songs_added:int, songs_replaced:int, songs_kept:int, setlists_added:int, setlists_replaced:int, setlists_kept:int}
+     * @param  \ZipArchive|null  $zip  the opened zip when the file came with audio: its practice tracks are restored too
+     * @return array{songs_added:int, songs_replaced:int, songs_kept:int, setlists_added:int, setlists_replaced:int, setlists_kept:int, tracks_added:int, tracks_replaced:int, tracks_kept:int}
      */
-    public function restore(array $data, bool $replace, ?User $by = null): array
+    public function restore(array $data, bool $replace, ?User $by = null, ?\ZipArchive $zip = null): array
     {
         $by ??= auth()->user();
         $users = $this->people();
-        $out = ['songs_added' => 0, 'songs_replaced' => 0, 'songs_kept' => 0, 'setlists_added' => 0, 'setlists_replaced' => 0, 'setlists_kept' => 0];
+        $out = ['songs_added' => 0, 'songs_replaced' => 0, 'songs_kept' => 0, 'setlists_added' => 0, 'setlists_replaced' => 0, 'setlists_kept' => 0, 'tracks_added' => 0, 'tracks_replaced' => 0, 'tracks_kept' => 0];
         $changed = [];   // things people may be looking at right now
+        $staged = [];    // audio written next to its place, moved in once the database has agreed
+        $fresh = [];     // folders of requests made by this restore: removed again if it fails
 
-        DB::transaction(function () use ($data, $replace, $by, $users, &$out, &$changed) {
-            foreach ($data['songs'] as $s) {
-                $song = Song::firstWhere('slug', $s['slug']);
-                if ($song && ! $replace) {
-                    $out['songs_kept']++;
+        try {
+            DB::transaction(function () use ($data, $replace, $by, $users, $zip, &$out, &$changed, &$staged, &$fresh) {
+                foreach ($data['songs'] as $s) {
+                    $song = Song::firstWhere('slug', $s['slug']);
+                    if ($song && ! $replace) {
+                        $out['songs_kept']++;
 
-                    continue;
-                }
+                        continue;
+                    }
 
-                $sections = array_map(fn ($c) => ['type' => $c['type'], 'lines' => $c['lines']], $s['chart']);
-                $arrangement = $s['arrangement'] ?? null;
-                if ($arrangement && count(array_filter($arrangement, fn ($i) => $i >= count($sections))) > 0) {
-                    $arrangement = null;   // points at sections that are not there
-                }
-                $fields = [
-                    'title' => $s['title'], 'artist' => $s['artist'] ?? '', 'key' => $s['key'],
-                    'tempo_bpm' => $s['tempo_bpm'] ?? null, 'time_signature' => $s['time_signature'] ?? null, 'arrangement' => $arrangement,
-                ];
-                if ($song) {
-                    $song->update($fields);
-                    $out['songs_replaced']++;
-                    $changed[] = ['song', $song];
-                } else {
-                    $song = Song::create($fields + ['slug' => $s['slug'], 'created_by' => $by?->id]);
-                    $out['songs_added']++;
-                }
-                $this->book->replaceChart($song, $sections, announce: false);
+                    $sections = array_map(fn ($c) => ['type' => $c['type'], 'lines' => $c['lines']], $s['chart']);
+                    $arrangement = $s['arrangement'] ?? null;
+                    if ($arrangement && count(array_filter($arrangement, fn ($i) => $i >= count($sections))) > 0) {
+                        $arrangement = null;   // points at sections that are not there
+                    }
+                    $fields = [
+                        'title' => $s['title'], 'artist' => $s['artist'] ?? '', 'key' => $s['key'],
+                        'tempo_bpm' => $s['tempo_bpm'] ?? null, 'time_signature' => $s['time_signature'] ?? null, 'arrangement' => $arrangement,
+                    ];
+                    if ($song) {
+                        $song->update($fields);
+                        $out['songs_replaced']++;
+                        $changed[] = ['song', $song];
+                    } else {
+                        $song = Song::create($fields + ['slug' => $s['slug'], 'created_by' => $by?->id]);
+                        $out['songs_added']++;
+                    }
+                    $this->book->replaceChart($song, $sections, announce: false);
 
-                foreach ($s['leader_keys'] ?? [] as $lk) {
-                    if ($id = $this->resolve($lk['person'] ?? null, $users)) {
-                        LeaderKey::updateOrCreate(['song_id' => $song->id, 'user_id' => $id], ['key' => $lk['key'], 'last_used_at' => $lk['last_used_at'] ?? null]);
+                    foreach ($s['leader_keys'] ?? [] as $lk) {
+                        if ($id = $this->resolve($lk['person'] ?? null, $users)) {
+                            LeaderKey::updateOrCreate(['song_id' => $song->id, 'user_id' => $id], ['key' => $lk['key'], 'last_used_at' => $lk['last_used_at'] ?? null]);
+                        }
                     }
                 }
-            }
 
-            $bySlug = Song::pluck('id', 'slug');   // after the songs above, so setlists can point at them
-            foreach ($data['setlists'] as $l) {
-                $list = $this->findSetlist($l);
-                if ($list && ! $replace) {
-                    $out['setlists_kept']++;
+                $bySlug = Song::pluck('id', 'slug');   // after the songs above, so setlists can point at them
+                foreach ($data['setlists'] as $l) {
+                    $list = $this->findSetlist($l);
+                    if ($list && ! $replace) {
+                        $out['setlists_kept']++;
 
-                    continue;
-                }
-
-                $fields = ['name' => $l['name'], 'service_date' => $l['date'], 'leader_user_id' => $this->resolve($l['leader'] ?? null, $users)];
-                if ($list) {
-                    $list->update($fields);
-                    $list->items()->get()->each->delete();   // their transitions go with them
-                    $out['setlists_replaced']++;
-                    $changed[] = ['setlist', $list];
-                } else {
-                    $list = Setlist::create($fields + ['created_by' => $by?->id]);
-                    $out['setlists_added']++;
-                }
-
-                $seen = [];
-                foreach ($l['songs'] as $it) {
-                    $songId = $bySlug[$it['song']] ?? null;
-                    if (! $songId || isset($seen[$songId])) {
-                        continue;   // a song can be in a setlist once
+                        continue;
                     }
-                    $seen[$songId] = true;
-                    $item = SetlistSong::create([
-                        'setlist_id' => $list->id, 'song_id' => $songId, 'position' => count($seen) - 1,
-                        'key_override' => $it['key'] ?? null, 'leader_user_id' => $this->resolve($it['leader'] ?? null, $users),
-                    ]);
-                    if ($t = $it['transition'] ?? null) {
-                        SetlistTransition::create([
-                            'setlist_song_id' => $item->id, 'from_chord' => $t['from_chord'] ?? null, 'into_section' => $t['into_section'],
-                            'style' => $t['style'], 'custom_chords' => $t['custom_chords'] ?? null,
-                            'written_for_song_id' => isset($t['for_song']) ? ($bySlug[$t['for_song']] ?? null) : null,
-                            'written_for_key' => $t['for_key'] ?? null,
+
+                    $fields = ['name' => $l['name'], 'service_date' => $l['date'], 'leader_user_id' => $this->resolve($l['leader'] ?? null, $users)];
+                    if ($list) {
+                        $list->update($fields);
+                        $list->items()->get()->each->delete();   // their transitions go with them
+                        $out['setlists_replaced']++;
+                        $changed[] = ['setlist', $list];
+                    } else {
+                        $list = Setlist::create($fields + ['created_by' => $by?->id]);
+                        $out['setlists_added']++;
+                    }
+
+                    $seen = [];
+                    foreach ($l['songs'] as $it) {
+                        $songId = $bySlug[$it['song']] ?? null;
+                        if (! $songId || isset($seen[$songId])) {
+                            continue;   // a song can be in a setlist once
+                        }
+                        $seen[$songId] = true;
+                        $item = SetlistSong::create([
+                            'setlist_id' => $list->id, 'song_id' => $songId, 'position' => count($seen) - 1,
+                            'key_override' => $it['key'] ?? null, 'leader_user_id' => $this->resolve($it['leader'] ?? null, $users),
                         ]);
+                        if ($t = $it['transition'] ?? null) {
+                            SetlistTransition::create([
+                                'setlist_song_id' => $item->id, 'from_chord' => $t['from_chord'] ?? null, 'into_section' => $t['into_section'],
+                                'style' => $t['style'], 'custom_chords' => $t['custom_chords'] ?? null,
+                                'written_for_song_id' => isset($t['for_song']) ? ($bySlug[$t['for_song']] ?? null) : null,
+                                'written_for_key' => $t['for_key'] ?? null,
+                            ]);
+                        }
                     }
                 }
+
+                if ($zip) {
+                    $this->restoreTracks($data['tracks'] ?? [], $zip, $replace, $by, $bySlug->all(), $out, $staged, $fresh);
+                }
+            });
+        } catch (\Throwable $e) {
+            $disk = Storage::disk(SongRequests::DISK);
+            foreach ($staged as [$tmp]) {
+                $disk->delete($tmp);
             }
-        });
+            foreach ($fresh as $dir) {
+                $disk->deleteDirectory($dir);
+            }
+
+            throw $e;
+        }
+
+        // the database has agreed: put the audio where the app looks for it
+        $disk = Storage::disk(SongRequests::DISK);
+        foreach ($staged as [$tmp, $final]) {
+            $disk->delete($final);
+            $disk->move($tmp, $final);
+        }
 
         // only what already existed can be on someone's screen; new things have no watchers
         foreach ($changed as [$type, $model]) {
@@ -313,6 +419,79 @@ class Backup
         Activity::record('backup.restored', null, $out + ['replace' => $replace], $by?->id);
 
         return $out;
+    }
+
+    /**
+     * Practice tracks: a finished set already here is kept (or replaced); otherwise the request is made or completed.
+     * Audio goes to "<stem>.restoring" first and is moved into place only after the transaction commits, so a failure
+     * leaves the old audio untouched and no half-written files.
+     *
+     * @param  list<array<string,mixed>>  $sets
+     * @param  array<string,int>  $bySlug
+     */
+    private function restoreTracks(array $sets, \ZipArchive $zip, bool $replace, ?User $by, array $bySlug, array &$out, array &$staged, array &$fresh): void
+    {
+        foreach ($sets as $t) {
+            $songId = isset($t['song']) ? ($bySlug[$t['song']] ?? null) : null;
+            $req = $this->findRequest($t, $songId);
+            $whole = $req && $req->tracks()->count() === count(Stem::cases());
+            if ($whole && ! $replace) {
+                $out['tracks_kept']++;
+
+                continue;
+            }
+
+            $fields = [
+                'title' => $t['title'], 'artist' => $t['artist'] ?? null, 'source' => $t['source'] ?? 'stems', 'link' => $t['link'] ?? null,
+                'detected_key' => $t['detected_key'] ?? null, 'tempo_bpm' => $t['tempo_bpm'] ?? null, 'beat_offset' => $t['beat_offset'] ?? null,
+                'chords' => $t['chords'] ?? null, 'practice' => $t['practice'] ?? null,
+                'status' => RequestStatus::Ready, 'progress' => 100, 'failed_reason' => null, 'claimed_by' => null, 'claimed_at' => null,
+            ];
+            if ($req) {
+                $req->update($fields);
+                $out['tracks_replaced']++;
+            } else {
+                $req = SongRequest::create($fields + ['song_id' => $songId, 'requested_by' => $by?->id]);
+                $fresh[] = "tracks/r{$req->id}";
+                $out['tracks_added']++;
+            }
+
+            foreach ($t['stems'] as $s) {
+                $final = "tracks/r{$req->id}/{$s['stem']}";
+                $tmp = $final.'.restoring';
+                $staged[] = [$tmp, $final];   // listed before it is written: a half-written file is cleaned up too
+                $bytes = $this->copyStem($zip, $s['file'], $tmp);
+                Track::updateOrCreate(['song_request_id' => $req->id, 'stem' => $s['stem']], ['path' => $final, 'size' => $bytes, 'mime' => $s['mime']]);
+            }
+        }
+    }
+
+    /** Stream one file of the zip onto the private disk. Reads at most the size the zip declares, and checks it came out whole. */
+    private function copyStem(\ZipArchive $zip, string $entry, string $to): int
+    {
+        $declared = (int) ($zip->statName($entry)['size'] ?? 0);
+        $in = $zip->getStream($entry);
+        if (! $in || $declared < 1) {
+            throw new InvalidBackup("The zip is missing {$entry}.");
+        }
+        $disk = Storage::disk(SongRequests::DISK);
+        $disk->makeDirectory(dirname($to));
+        $out = fopen($disk->path($to), 'wb');
+        $bytes = stream_copy_to_stream($in, $out, $declared + 1);
+        fclose($out);
+        fclose($in);
+        if ($bytes !== $declared) {
+            throw new InvalidBackup("The zip is damaged: {$entry} is not the size it should be.");
+        }
+
+        return $bytes;
+    }
+
+    /** The request these tracks belong to: the song's own, else one with the same title that no song claims. */
+    private function findRequest(array $t, ?int $songId): ?SongRequest
+    {
+        return ($songId ? SongRequest::firstWhere('song_id', $songId) : null)
+            ?? SongRequest::whereNull('song_id')->whereRaw('lower(title) = ?', [mb_strtolower($t['title'])])->first();
     }
 
     // ---- helpers ------------------------------------------------------------------------------------
