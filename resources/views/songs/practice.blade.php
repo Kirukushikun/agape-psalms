@@ -4,7 +4,7 @@
         <div class="ploading" id="pLoad" role="status"><b>Loading tracks</b><span id="pLoadN">0 of 6</span></div>
         <div class="pr">
             <div class="nav">
-                <a href="{{ route('tracks') }}" class="ib sm" style="background:rgba(255,255,255,.08)" aria-label="Back to Tracks"><x-ui.icon name="chd" /></a>
+                <a href="{{ route('tracks') }}" class="ib sm" style="background:rgba(255,255,255,.08)" aria-label="Back to Tracks"><x-ui.icon name="chl" /></a>
                 <div class="tt"><b>{{ $track->title }}</b><span>Practice</span></div>
                 @if ($song)
                     <a href="{{ route('songs.show', $song) }}" class="pill" style="height:36px;background:rgba(255,255,255,.08)"><x-ui.icon name="doc" :size="17" />Chart</a>

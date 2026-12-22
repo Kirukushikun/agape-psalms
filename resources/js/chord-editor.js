@@ -153,7 +153,26 @@ export function makeEditor(root,{onSave,sections,timing,now}={}){
      if(t.il!=null){const L=E.EL[t.il];L.seq.splice(t.j,0,[b.dataset.c]);E.sel={l:t.il,i:t.j};dirty(true);render();return}
      const li=+t.c.parentNode.dataset.l,L=E.EL[li];let pos=+t.c.dataset.i+(t.after?1:0);
      if(pos>=L.text.length)pos=L.text.length-1;if(L.text[pos]===' '&&pos+1<L.text.length)pos++;
-     (L.ch[pos]??=[]).includes(b.dataset.c)||L.ch[pos].push(b.dataset.c);E.sel={l:li,i:pos};dirty(true);render()})}
+     (L.ch[pos]??=[]).includes(b.dataset.c)||L.ch[pos].push(b.dataset.c);E.sel={l:li,i:pos};dirty(true);render()})
+   // placed chords: drag one off a lyric line onto any letter of any lyric line (taps and double-taps still work)
+   let m=null,skipClick=false;
+   list.addEventListener('pointerdown',e=>{if(timingOn())return;const ci=e.target.closest('.eln:not(.einst) .cp2 i');if(!ci)return;
+     m={ci,x:e.clientX,y:e.clientY,on:false,t:null,id:e.pointerId}});
+   list.addEventListener('pointermove',e=>{if(!m)return;
+     if(!m.on){if(Math.hypot(e.clientX-m.x,e.clientY-m.y)<6)return;m.on=true;m.ci.setPointerCapture(m.id);m.ci.closest('.cp2').classList.add('drag');ghost.textContent=m.ci.textContent;ghost.style.display='flex'}
+     e.preventDefault();ghost.style.left=e.clientX+'px';ghost.style.top=(e.clientY-62)+'px';
+     const t=hit(e.clientX,e.clientY-38);m.t=t&&t.c?t:null;
+     if(m.t){const {r,after}=m.t;slice.style.display='block';slice.style.left=(after?r.right:r.left)+'px';slice.style.top=(r.top+3)+'px';slice.style.height=(r.height-4)+'px'}else slice.style.display='none'});
+   const mEnd=()=>{if(!m)return;const {ci,on,t}=m;m=null;ghost.style.display='none';slice.style.display='none';if(!on)return;
+     skipClick=true;ci.closest('.cp2')?.classList.remove('drag');if(!t)return;
+     const from=+ci.closest('.eln').dataset.l,fi=+ci.closest('.c').dataset.i,c=E.EL[from].ch[fi][+ci.dataset.k];
+     const li=+t.c.parentNode.dataset.l,L=E.EL[li];let pos=+t.c.dataset.i+(t.after?1:0);
+     if(pos>=L.text.length)pos=L.text.length-1;if(L.text[pos]===' '&&pos+1<L.text.length)pos++;
+     if(li===from&&pos===fi){E.sel={l:li,i:pos};render();return}
+     const src=E.EL[from].ch[fi];src.splice(+ci.dataset.k,1);if(!src.length)delete E.EL[from].ch[fi];
+     (L.ch[pos]??=[]).includes(c)||L.ch[pos].push(c);E.sel={l:li,i:pos};dirty(true);render()};
+   list.addEventListener('pointerup',mEnd);list.addEventListener('pointercancel',mEnd);
+   list.addEventListener('click',e=>{if(skipClick){skipClick=false;e.stopPropagation()}},true)}
   // section markers: drag between lines; a horizontal slice shows where the section will start.
   // Existing markers keep their order (they move only between their neighbours). With sections on,
   // new ones drag in from the buttons in the sheet, and double-tapping a marker removes it.

@@ -129,3 +129,8 @@
   #pracRoot #pEdit .pseg{padding-left:calc(var(--edg) + 20px);padding-right:calc(var(--edg) + 20px)}
   #pracRoot #pEdit .pep{left:calc(var(--edg) + 20px);right:calc(var(--edg) + 20px)}
 }
+
+/* Placed chords can be dragged to another word */
+.eln:not(.einst) .cp2{touch-action:none}.eln:not(.einst) .cp2 i{cursor:grab}
+.eln .cp2.drag{opacity:.35}
+#pEdit.mode-timing .eln .cp2{cursor:default}
