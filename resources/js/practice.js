@@ -413,7 +413,21 @@ export function initPractice(cfg) {
     buildFromCfg(); seekDraw(); lyrBuild();
     $('#pPlay').disabled = false;
     $('#pLoad').classList.add('done');
-    const size = () => { $('#lyr').style.height = $('.pr .mix').offsetHeight + 'px'; lyrUpdate(true); };
+    // The lyrics card fills the room down to the player bar, never shorter than the stems panel.
+    // Side by side (wide screens) it takes the whole height; stacked, the stems stay in view below it.
+    const wide = matchMedia('(min-width: 1040px)');
+    const size = () => {
+      const pr = $('.pr'), lyr = $('#lyr'), mix = $('.pr .mix');
+      const top = lyr.getBoundingClientRect().top + pr.scrollTop - pr.getBoundingClientRect().top;
+      const bottom = $('.pbar').getBoundingClientRect().top - pr.getBoundingClientRect().top - 16;
+      const below = wide.matches ? 0 : parseFloat(getComputedStyle(mix).marginTop) + mix.offsetHeight;
+      lyr.style.height = Math.max(mix.offsetHeight, Math.floor(bottom - top - below)) + 'px';
+      lyrUpdate(true);
+    };
+    let sizeRaf = 0;
+    const resize = () => { cancelAnimationFrame(sizeRaf); sizeRaf = requestAnimationFrame(size); };
+    addEventListener('resize', resize);
+    $('#met').addEventListener('transitionend', (e) => { if (e.propertyName === 'max-height') resize(); });
     size(); metShow(); requestAnimationFrame(frame);
     window.practiceDebug = { state: () => ({ pos: position(), playing: pPlaying, D, semis, speed: pSpeed, sections: PSEC.map((s) => [s[1], +s[2].toFixed(1)]), loop: pLoop }), engine: E };
   }).catch((e) => {
