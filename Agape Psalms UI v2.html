@@ -154,7 +154,10 @@ svg.i{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .w{font-size:18px;padding:1px 2px;border-radius:6px}
 .tk.sel .w{background:rgba(201,243,106,.14);box-shadow:0 0 0 1.5px var(--acc)}
 .tk.sel .cp{background:var(--acc);color:var(--accInk)}
-.cg{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:14px}
+.cg{display:grid;grid-template-columns:repeat(5,1fr);grid-auto-rows:58px;gap:8px;margin-top:14px;height:124px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;border-radius:15px}
+.cg::-webkit-scrollbar{display:none}
+.cg.more{-webkit-mask-image:linear-gradient(#000 calc(100% - 22px),transparent);mask-image:linear-gradient(#000 calc(100% - 22px),transparent)}
+.cg.more.end{-webkit-mask-image:none;mask-image:none}
 .cb{height:58px;border-radius:15px;background:var(--s2);display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:700;font-size:16px;gap:1px}
 .cb small{font-size:11px;color:var(--t3);font-weight:600}
 .cb.on{background:var(--acc);color:var(--accInk)}
@@ -244,38 +247,60 @@ svg.i{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-widt
 /* practice */
 .phone:has(.chrome) .sb,.phone:has(.req) .sb{background:none}
 .pbg{position:absolute;inset:0;background:radial-gradient(130% 55% at 50% -5%,rgba(201,243,106,.20),transparent 60%),radial-gradient(80% 40% at 100% 0%,rgba(124,196,255,.10),transparent 60%),var(--bg)}
-.pr{position:absolute;inset:0;overflow-y:auto;padding-top:54px;scrollbar-width:none}
+.pr{position:absolute;inset:0;overflow-y:auto;padding-top:54px;padding-bottom:190px;scrollbar-width:none}
 .pr::-webkit-scrollbar{display:none}
-.lyr{margin:6px 20px 0;padding:16px 18px;border-radius:22px;background:rgba(255,255,255,.04);border:1px solid var(--line)}
-.lyr .ln{font-size:21px;font-weight:600;margin:0}
-.lyr .ch{font-size:15px}
-.lyr .nx{margin-top:8px;font-size:14px;color:var(--t3)}
-.wv{position:relative;margin:18px 20px 0;height:58px;display:flex;align-items:center;gap:2px}
-.wv i{flex:1;border-radius:2px;background:rgba(255,255,255,.16);display:block}
-.wv i.p{background:var(--acc)}
-.wv .loop{position:absolute;top:-6px;bottom:-6px;border-radius:10px;background:rgba(201,243,106,.08);border:1px solid rgba(201,243,106,.35)}
-.wv .ph{position:absolute;top:-8px;bottom:-8px;width:2px;border-radius:2px;background:#fff;box-shadow:0 0 0 3px rgba(255,255,255,.12)}
-.parts{display:flex;gap:2px;margin:10px 20px 0}
-.parts button{height:30px;border-radius:9px;font-size:12px;font-weight:700;color:var(--t3);background:rgba(255,255,255,.04)}
-.parts button.on{color:var(--accInk);background:var(--acc)}
-.times{display:flex;justify-content:space-between;margin:8px 20px 0;font-size:12px;color:var(--t3);font-variant-numeric:tabular-nums}
-.tp{display:flex;align-items:center;justify-content:space-between;padding:14px 26px 0}
+.lyr{margin:14px 12px 0;padding:16px 18px;border-radius:24px;background:rgba(255,255,255,.04);border:1px solid var(--line)}
+.lyr{position:relative;overflow:hidden;padding:0 !important}
+.lyrs{height:100%;overflow:hidden;padding:0 18px;touch-action:none;-webkit-mask:linear-gradient(rgba(0,0,0,.45),#000 22%,#000 78%,rgba(0,0,0,.45));mask:linear-gradient(rgba(0,0,0,.45),#000 22%,#000 78%,rgba(0,0,0,.45))}
+.lyrs::before,.lyrs::after{content:"";display:block;height:50%}
+.lyrs .lyh{font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--t3);margin:16px 0 6px}
+.lyrs .ll{font-size:16px;font-weight:600;color:var(--t2);margin-bottom:8px;transition:color .3s;cursor:pointer}
+.lyrs .ll .ch{font-size:12px;color:color-mix(in srgb,var(--acc) 60%,transparent);transition:color .3s}
+.lyrs .ll.past{color:var(--t3)}
+.lyrs .ll.cur{color:var(--t1);font-size:20px}
+.lyrs .ll.cur .ch{color:var(--acc);font-size:14px}
+.lyrs .ll.inst{font-style:italic;font-weight:500}
+.lyr .lyedit{position:absolute;top:10px;right:10px;z-index:3;width:34px;height:34px;border-radius:11px;display:grid;place-items:center;color:var(--t2);background:rgba(20,20,24,.7);border:1px solid var(--line)}
+.lyr .lyedit svg{width:16px;height:16px}
+.pbar{position:absolute;left:0;right:0;bottom:0;z-index:30;padding:14px 0 30px;border-top:1px solid var(--line2);border-radius:26px 26px 0 0;box-shadow:0 -18px 40px rgba(0,0,0,.55)}
+.seek{position:relative;display:flex;gap:3px;margin:0 20px}
+.seek .sgm{position:relative;min-width:0;padding:5px 0 0;display:flex;flex-direction:column;align-items:stretch;gap:5px}
+.seek .sgm i{display:block;height:6px;border-radius:3px;background:linear-gradient(90deg,var(--c) var(--p),color-mix(in srgb,var(--c) 28%,transparent) var(--p));transition:box-shadow .2s}
+.seek .sgm span{font-size:10px;font-weight:700;color:var(--t3);text-align:center;white-space:nowrap;overflow:hidden;letter-spacing:.02em}
+.seek .sgm.on i{box-shadow:0 0 0 2px var(--bg),0 0 0 3.5px color-mix(in srgb,var(--c) 70%,transparent)}
+.seek .sgm.on span{color:var(--c)}
+.seek .knob{position:absolute;top:2px;width:12px;height:12px;margin-left:-6px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.6);cursor:grab;touch-action:none;transition:left .25s,transform .15s}
+.seek .knob::before{content:"";position:absolute;inset:-12px}
+.seek.drag .knob{transition:transform .15s;transform:scale(1.35);cursor:grabbing;box-shadow:0 0 0 6px rgba(255,255,255,.12),0 2px 6px rgba(0,0,0,.6)}
+.times{display:flex;justify-content:space-between;align-items:center;margin:4px 20px 0;font-size:12px;color:var(--t3);font-variant-numeric:tabular-nums}
+.times span:nth-child(2){display:flex;align-items:center;gap:5px;color:var(--acc);font-weight:600}
+.times svg{width:13px;height:13px}
+.tp{display:flex;align-items:center;justify-content:space-between;padding:8px 26px 0}
 .tp .t{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:var(--t2)}
 .tp .t.on{color:var(--acc);background:rgba(201,243,106,.12)}
 .tp .t svg{width:22px;height:22px}
-.play{width:74px;height:74px;border-radius:50%;background:var(--acc);color:var(--accInk);display:grid;place-items:center;box-shadow:0 12px 30px -8px rgba(201,243,106,.45),inset 0 1px 0 rgba(255,255,255,.5)}
-.play svg{width:30px;height:30px}
-.ks{display:flex;gap:10px;padding:18px 20px 0}
+.play{width:62px;height:62px;border-radius:50%;background:var(--acc);color:var(--accInk);display:grid;place-items:center;box-shadow:0 12px 30px -8px rgba(201,243,106,.45),inset 0 1px 0 rgba(255,255,255,.5)}
+.play svg{width:26px;height:26px}
+.ks{display:flex;gap:10px;padding:10px 20px 0}
+.met{margin:0 20px;max-height:0;opacity:0;overflow:hidden;transition:max-height .3s ease,opacity .25s,margin .3s}
+.met.on{max-height:60px;opacity:1;margin-top:8px}
+.met .mh{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--t3);margin-bottom:7px;font-variant-numeric:tabular-nums}
+.met .mh span:first-child{display:flex;align-items:center;gap:5px}
+.met .mh b{color:var(--t1);font-weight:700}
+.met .mh svg{width:13px;height:13px;color:var(--acc)}
+.met #metMode{font-weight:600}
+.met.sync #metMode{color:var(--acc)}
+.mb{display:flex;gap:6px}
+.mb i{flex:1;height:8px;border-radius:4px;background:rgba(255,255,255,.09);transition:background .25s,box-shadow .25s}
+.mb i.hit{background:rgba(201,243,106,.7);transition:none}
+.mb i.hit:first-child{background:var(--acc);box-shadow:0 0 12px rgba(201,243,106,.6)}
 .ks .stp{flex:1;justify-content:space-between;background:rgba(255,255,255,.05);height:46px}
 .ks .stp button{width:44px;height:46px}
 .ks .stp .v{display:flex;align-items:baseline;gap:6px}
 .ks .stp .v small{font-size:11px}
-.mix{margin:20px 12px 40px;border-radius:24px;background:rgba(255,255,255,.03);border:1px solid var(--line);padding:6px 0 8px}
+.mix{margin:20px 12px 0;border-radius:24px;background:rgba(255,255,255,.03);border:1px solid var(--line);padding:6px 0 8px}
 .mix .hd{display:flex;align-items:center;justify-content:space-between;padding:10px 16px 6px}
 .mix .hd b{font-size:16px;font-weight:700}
-.mix .pre{display:flex;gap:6px;padding:4px 16px 8px}
-.mix .pre button{height:30px;padding:0 12px;border-radius:999px;background:var(--s2);font-size:12.5px;font-weight:600;color:var(--t2)}
-.mix .pre button.on{background:rgba(201,243,106,.14);color:var(--acc)}
 .stem{display:flex;align-items:center;gap:12px;height:50px;padding:0 12px 0 16px}
 .stem .ic{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;background:color-mix(in srgb,var(--c) 16%,transparent);color:var(--c);flex:none}
 .stem .ic svg{width:17px;height:17px}
@@ -294,6 +319,161 @@ svg.i{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .rng::-moz-range-track{height:6px;border-radius:3px;background:rgba(255,255,255,.1)}
 .rng::-moz-range-progress{height:6px;border-radius:3px;background:var(--c)}
 .rng::-moz-range-thumb{width:20px;height:20px;border:0;border-radius:50%;background:#fff}
+
+/* setlist: transition into the next song */
+.addtr{display:block;width:100%;text-align:left;padding-top:30px}
+.addtr .sec-h{color:var(--t3);opacity:.7;margin:0}
+.addtr .sec-h svg{width:14px;height:14px;margin-right:-4px}
+.addtr:hover .sec-h{opacity:1}
+.addtr .sec-h::after{background:repeating-linear-gradient(90deg,rgba(255,255,255,.16) 0 6px,transparent 6px 11px)}
+.trsec .sec-h .pen{order:2;width:30px;height:30px;margin:-8px -6px -8px 0;border-radius:10px;display:grid;place-items:center;color:var(--t2)}
+.trsec .sec-h .pen svg{width:16px;height:16px}
+.trsec .sec-h .pen:hover{background:var(--s2);color:var(--t1)}
+.trline{font-size:19px;font-weight:800;color:var(--acc);letter-spacing:.01em}
+.trline i{font-style:normal;color:var(--t3);font-weight:600;margin:0 7px}
+.trto{margin-top:6px;font-size:13px;color:var(--t3)}
+.trto b{color:var(--t2);font-weight:600}
+.tft{display:flex;align-items:stretch;gap:8px;margin-top:16px}
+.tft button{flex:1;border-radius:16px;background:var(--s2);border:1px solid var(--line);padding:10px 12px;text-align:left}
+.tft button.on{border-color:rgba(201,243,106,.55);box-shadow:0 0 0 3px rgba(201,243,106,.12)}
+.tft small{display:block;font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--t3)}
+.tft b{display:block;font-size:24px;font-weight:800;color:var(--acc);margin:2px 0 1px}
+.tft span{font-size:12px;color:var(--t3)}
+.tft .ar{align-self:center;width:18px;height:18px;color:var(--t3);flex:none}
+.tpick{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.tpick button{min-width:44px;height:36px;padding:0 10px;border-radius:11px;background:var(--s2);font-weight:750;font-size:14px;color:var(--t1)}
+.tpick button.on{background:var(--acc);color:var(--accInk)}
+.tlab{margin:16px 0 8px;font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--t3)}
+.tsecs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
+.tsecs button{flex:none;height:32px;padding:0 12px;border-radius:999px;background:var(--s2);color:var(--t2);font-size:13px;font-weight:650}
+.tsecs button.on{background:var(--t1);color:var(--bg)}
+.tsug{border-radius:18px;background:var(--s1);border:1px solid var(--line);overflow:hidden}
+.tsug button{width:100%;display:flex;align-items:center;gap:12px;padding:11px 14px;border-bottom:1px solid var(--line);text-align:left}
+.tsug button:last-child{border-bottom:0}
+.tsug .rd{width:20px;height:20px;border-radius:50%;border:2px solid var(--t3);flex:none;display:grid;place-items:center}
+.tsug button.on .rd{border-color:var(--acc)}
+.tsug button.on .rd::after{content:"";width:10px;height:10px;border-radius:50%;background:var(--acc)}
+.tsug .tx{flex:1;min-width:0}
+.tsug .tx b{display:block;font-size:14.5px;font-weight:650}
+.tsug .tx span{display:block;font-size:12px;color:var(--t3);margin-top:1px}
+.tsug .tcp{font-size:14px;font-weight:800;color:var(--acc);white-space:nowrap}
+.tsug .tcp i{font-style:normal;color:var(--t3);font-weight:600;margin:0 3px}
+.tsug input{width:100%;margin-top:6px;height:38px;border-radius:11px;background:var(--s2);border:1px solid var(--line2);color:var(--t1);font:700 14px/1 inherit;padding:0 10px;outline:none}
+.tsug input:focus{border-color:rgba(201,243,106,.5)}
+.tinto{flex:1;border-radius:16px;background:rgba(201,243,106,.07);border:1px dashed rgba(201,243,106,.3);padding:10px 12px}
+.tinto small{display:block;font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--t3)}
+.tinto b{display:block;font-size:24px;font-weight:800;color:var(--acc);margin:2px 0 1px}
+.tinto span{font-size:12px;color:var(--t3)}
+.tsecs button em,.tpick button em{font-style:normal;font-weight:800;color:var(--acc);margin-left:4px}
+.tsecs button.on em{color:#4a6a10}
+.tpick button em{font-size:10px;font-weight:700;color:var(--t3);margin-left:3px}
+.tpick button.on em{color:var(--accInk);opacity:.7}
+.trwarn{margin-top:8px;padding:8px 11px;border-radius:12px;background:rgba(255,196,107,.1);color:var(--amber);font-size:12.5px;font-weight:600}
+#trSheet{max-height:calc(100% - 56px);overflow-y:auto;scrollbar-width:none;padding-bottom:36px}
+
+/* setlist song: swipe between songs */
+.sltrack{will-change:transform}
+.slchrome{border-bottom:0}
+.slbar{position:absolute;left:0;right:0;bottom:-1px;display:flex;gap:4px;height:2px}
+.slbar i{flex:1;background:rgba(255,255,255,.22);transition:background .25s,box-shadow .25s}
+.slbar i.on{background:var(--acc);box-shadow:0 0 8px rgba(201,243,106,.45)}
+.upnext{position:absolute;left:50%;transform:translateX(-50%);bottom:106px;z-index:34;height:36px;padding:0 8px 0 14px;border-radius:999px;border:1px solid var(--line2);display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:var(--t2);white-space:nowrap}
+.upnext b{color:var(--t1);font-weight:700}
+.upnext svg{width:16px;height:16px;color:var(--acc)}
+.peek{position:absolute;top:50%;z-index:33;display:flex;align-items:center;gap:6px;max-width:150px;padding:10px 12px;border-radius:16px;background:rgba(201,243,106,.12);color:var(--acc);font-size:13px;font-weight:700;opacity:0;pointer-events:none;transform:translateY(-50%)}
+.peek span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.peek.l{left:10px}
+.peek.r{right:10px;flex-direction:row-reverse}
+
+/* chart editor: letter-level chords, stacking, drag */
+.eln{position:relative;padding-top:10px;margin-bottom:2px;font-size:18px;line-height:52px;white-space:pre-wrap;user-select:none;-webkit-user-select:none}
+.eln .c{position:relative;cursor:pointer}
+.eln .c.wd{background:rgba(201,243,106,.12)}
+.eln .c.sel::before{content:"";position:absolute;left:-1px;top:3px;bottom:1px;width:2px;border-radius:1px;background:var(--acc);box-shadow:0 0 8px rgba(201,243,106,.8)}
+.cp2{position:absolute;bottom:100%;left:-3px;margin-bottom:2px;white-space:nowrap;font-size:12px;font-weight:700;line-height:1;color:var(--acc);background:rgba(201,243,106,.1);border-radius:7px;padding:4px 7px}
+.cp2 i{font-style:normal;cursor:pointer;border-radius:4px}
+.cp2 i.gone{animation:gone .18s forwards}
+@keyframes gone{to{opacity:0;transform:scale(.6)}}
+.cp2.on{background:var(--acc);color:var(--accInk)}
+.crt{display:inline-block;width:2px;height:18px;margin:0 2px;vertical-align:-3px;border-radius:1px;background:var(--acc);box-shadow:0 0 8px rgba(201,243,106,.8)}
+.edsave{color:var(--t3);transition:background .2s,color .2s}
+.edsave.dirty{background:var(--acc);color:var(--accInk)}
+.saved{position:absolute;left:50%;top:118px;transform:translate(-50%,-8px);z-index:60;height:34px;padding:0 14px 0 10px;border-radius:999px;display:flex;align-items:center;gap:6px;font-size:13.5px;font-weight:700;background:var(--acc);color:var(--accInk);box-shadow:0 10px 24px rgba(0,0,0,.45);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s}
+.saved svg{width:16px;height:16px}
+.saved.show{opacity:1;transform:translate(-50%,0)}
+.emk{display:flex;align-items:center;gap:8px;margin:18px 0 4px;font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--t3);touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}
+.emk::after{content:"";flex:1;height:1px;background:var(--line)}
+.emk .gp{width:26px;height:26px;margin-left:-6px;border-radius:8px;display:grid;place-items:center;color:var(--t3);background:rgba(255,255,255,.05)}
+.emk .gp svg{width:14px;height:14px}
+.emk .dt{width:8px;height:8px;border-radius:50%;background:var(--c,transparent);display:var(--dd,none)}
+.emk em{font-style:normal;font-weight:600;letter-spacing:0;text-transform:none;font-variant-numeric:tabular-nums;order:2}
+.emk:hover{color:var(--t2)}
+.emk.drag{opacity:.3}
+.emk + .emk{margin-top:6px}
+.skr{display:flex;gap:6px;margin:12px -20px 0;padding:0 20px;overflow-x:auto;scrollbar-width:none}
+.skr::-webkit-scrollbar{display:none}
+.skb{flex:none;height:32px;padding:0 12px 0 10px;border-radius:999px;background:var(--s2);border:1px solid var(--line);font-size:13px;font-weight:650;color:var(--t1);display:flex;align-items:center;gap:7px;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}
+.skb i{width:8px;height:8px;border-radius:50%;background:var(--c)}
+.skb.drag{opacity:.35}
+.emk.gone{animation:gone .18s forwards}
+.eph{display:flex;align-items:center;gap:8px;margin:6px 0 4px;height:44px;padding:0 14px;border-radius:12px;border:1.5px dashed rgba(255,255,255,.14);color:var(--t2);font-size:14px;font-weight:650;cursor:pointer}
+.eph svg{width:16px;height:16px;color:var(--acc)}
+.eph span{font-size:12px;font-weight:500;color:var(--t3)}
+.eph:hover{border-color:rgba(201,243,106,.4)}
+.einst{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 0 6px;line-height:1}
+.einst .ic{display:inline-flex;cursor:pointer}
+.einst .cp2{position:static;margin:0;font-size:15px;padding:8px 11px;border-radius:10px}
+.einst .ic.sel .cp2{box-shadow:0 0 0 2px var(--bg),0 0 0 3.5px rgba(201,243,106,.7)}
+.einst .iadd{width:36px;height:34px;border-radius:10px;border:1.5px dashed rgba(255,255,255,.16);display:grid;place-items:center;color:var(--t3);cursor:pointer}
+.einst .iadd svg{width:15px;height:15px}
+.einst .iadd.sel{border-color:var(--acc);color:var(--acc);box-shadow:0 0 0 3px rgba(201,243,106,.12)}
+#pEdit.mode-timing .einst .cp2{display:inline-block}
+#pEdit.mode-timing .einst .iadd{display:none}
+.mghost{position:fixed;z-index:1000;pointer-events:none;transform:translate(-50%,-50%);height:30px;padding:0 12px;border-radius:10px;background:var(--s3);border:1px solid var(--line2);color:var(--t1);font:700 12px var(--font);letter-spacing:.1em;text-transform:uppercase;display:none;align-items:center;gap:7px;box-shadow:0 10px 24px rgba(0,0,0,.5)}
+.hslice{position:fixed;z-index:999;height:3px;margin-top:-1.5px;border-radius:2px;background:var(--acc);box-shadow:0 0 0 3px rgba(201,243,106,.18),0 0 14px rgba(201,243,106,.9);pointer-events:none;display:none}
+.hslice::before,.hslice::after{content:"";position:absolute;top:-3.5px;width:10px;height:10px;border-radius:50%;background:var(--acc)}
+.hslice::before{left:-5px}.hslice::after{right:-5px}
+.pedit{position:absolute;inset:0;z-index:80;background:var(--bg);display:none}
+.etm{display:flex;align-items:center;gap:8px;margin:10px 0 -4px;cursor:pointer}
+.etm .ttx{font:600 12.5px/1 ui-monospace,SFMono-Regular,Consolas,monospace;color:var(--t3);font-variant-numeric:tabular-nums;transition:color .2s}
+.etm .tin{font-size:14px;font-style:italic;color:var(--t3)}
+.etm .tact{margin-left:auto;display:flex;align-items:center;gap:2px}
+.etm .tnow{height:26px;padding:0 10px;border-radius:8px;background:rgba(201,243,106,.1);color:var(--acc);font-size:12px;font-weight:700;margin-left:6px}
+.etm .tnow:hover{background:rgba(201,243,106,.2)}
+.etm .tnd{width:26px;height:26px;border-radius:8px;display:grid;place-items:center;color:var(--t3)}
+.etm .tnd:hover{background:var(--s2);color:var(--t1)}
+.etm .tnd svg{width:13px;height:13px}
+.etm.now .ttx{color:var(--t1)}
+.etm.now .ttx::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--acc);margin-right:6px;vertical-align:1px;box-shadow:0 0 8px rgba(201,243,106,.8)}
+.etm.set .ttx{color:var(--acc)}
+#pEdit.mode-timing .eln{cursor:pointer;border-radius:8px}
+#pEdit.mode-timing .eln:active{background:rgba(201,243,106,.08)}
+.pseg{position:absolute;left:0;right:0;top:106px;z-index:39;padding:10px 20px 8px;background:linear-gradient(var(--bg) 70%,transparent)}
+#pEdit .edScroll{padding-top:168px;padding-bottom:360px}
+#pEdit.mode-timing .edScroll{padding-top:236px;padding-bottom:60px}
+#pEdit .pep{display:none}
+#pEdit.mode-timing .pep{display:flex}
+#pEdit.mode-timing .sheet,#pEdit.mode-timing .edToast{display:none}
+#pEdit.mode-timing .emk{cursor:default}
+#pEdit.mode-timing .emk .gp{display:none}
+#pEdit.mode-timing .eln .c{cursor:default}
+#pEdit.mode-timing .eln .c.wd{background:none}
+#pEdit.mode-timing .eln .c.sel::before{display:none}
+#pEdit.mode-timing .cp2{display:none}
+#pEdit.mode-timing .eln{padding-top:4px;line-height:1.45;margin-bottom:0}
+#pEdit.mode-timing .eln .c{padding-right:0 !important}
+#pEdit.mode-timing .etm{margin:14px 0 2px}
+.pep{position:absolute;left:10px;right:10px;top:166px;z-index:39;height:62px;border-radius:20px;border:1px solid var(--line2);display:flex;align-items:center;gap:10px;padding:0 8px;box-shadow:0 12px 30px rgba(0,0,0,.5)}
+.pep .pp2{width:44px;height:44px;border-radius:50%;flex:none;display:grid;place-items:center;background:var(--t1);color:var(--bg)}
+.pep .pp2 svg{width:20px;height:20px}
+.pep .mid{flex:1;min-width:0}
+.pep .mid .rng{width:100%;display:block}
+.pep .tt2{display:flex;justify-content:space-between;font-size:11px;color:var(--t3);font-variant-numeric:tabular-nums;margin-top:3px}
+.pedit.open{display:block}
+.cb{touch-action:none;user-select:none;-webkit-user-select:none}
+.cb.drag{opacity:.35}
+.ghost{position:fixed;z-index:1000;pointer-events:none;transform:translate(-50%,-100%);height:34px;padding:0 12px;border-radius:11px;background:var(--acc);color:var(--accInk);font:800 15px var(--font);display:flex;align-items:center;box-shadow:0 10px 24px rgba(0,0,0,.5)}
+.slice{position:fixed;z-index:999;width:3px;margin-left:-1.5px;border-radius:2px;background:var(--acc);box-shadow:0 0 0 3px rgba(201,243,106,.18),0 0 14px rgba(201,243,106,.9);pointer-events:none;display:none}
 
 /* more menu + leader keys */
 .ov{position:absolute;inset:0;z-index:70;display:none;flex-direction:column;background:rgba(0,0,0,.55);backdrop-filter:blur(3px)}
@@ -531,14 +711,11 @@ svg.i{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-widt
 
 <!-- 03 CHART EDITOR -->
 <div class="cell">
-  <p class="cap"><b>03 Chart editor</b>Tap a word, pick a chord from the key</p>
-  <div class="phone">
-    <div class="scroll" style="padding-top:106px">
+  <p class="cap"><b>03 Chart editor</b>Tap chords to stack them on a word, or drag one onto an exact letter</p>
+  <div class="phone" id="edPhone">
+    <div class="scroll edScroll" style="padding-top:106px;padding-bottom:410px">
       <div style="padding:14px 20px 4px"><div class="seg" data-seg><button class="on">Visual</button><button>ChordPro</button></div></div>
-      <div class="sec" style="padding-top:18px"><div class="sec-h">Verse 1</div></div>
-      <div class="edl" id="ed1"></div>
-      <div class="sec" style="padding-top:10px"><div class="sec-h">Verse 2</div></div>
-      <div class="edl" id="ed2"></div>
+      <div class="edl edList"></div>
     </div>
     <div class="chrome glass">
       <div class="nav">
@@ -547,19 +724,7 @@ svg.i{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-widt
         <button class="pill acc" style="height:34px">Done</button>
       </div>
     </div>
-    <div class="sheet" style="position:absolute;left:0;right:0;bottom:0;z-index:50">
-      <div class="grab"></div>
-      <div class="row" style="justify-content:space-between">
-        <div><div class="sub">Chord over</div><h4>“grace!”</h4></div>
-        <div class="row" style="gap:8px">
-          <button class="ib sm" aria-label="Move left"><svg class="i"><use href="#chl"/></svg></button>
-          <button class="ib sm" aria-label="Move right"><svg class="i"><use href="#chr"/></svg></button>
-          <button class="ib sm" aria-label="Remove chord" style="color:var(--red)"><svg class="i"><use href="#trash"/></svg></button>
-        </div>
-      </div>
-      <div class="cg" id="cg"></div>
-      <div class="field" style="margin-top:12px"><input placeholder="Other chord, like Gsus4"><button class="pill">Use</button></div>
-    </div>
+    <div class="edSheetSlot"></div>
   </div>
 </div>
 
@@ -598,6 +763,35 @@ svg.i{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-widt
         <div style="flex:1"><b style="font-size:17px;font-weight:600">First Sunday</b><div style="font-size:14px;color:var(--t2);margin-top:2px">Draft · 2 songs</div></div>
         <svg class="i" style="color:var(--t3)"><use href="#chr"/></svg>
       </div></div>
+    </div>
+  </div>
+</div>
+
+<!-- 04b SETLIST SONG -->
+<div class="cell">
+  <p class="cap"><b>04b Setlist song</b>Swipe left for the next song, right for the previous</p>
+  <div class="phone" id="slPhone">
+    <div class="scroll" id="slScroll" style="padding-top:0;padding-bottom:170px;touch-action:pan-y"><div class="sltrack" id="slTrack"></div></div>
+    <div class="peek l" id="peekL"><svg class="i"><use href="#chl"/></svg><span></span></div>
+    <div class="peek r" id="peekR"><svg class="i"><use href="#chr"/></svg><span></span></div>
+    <div class="chrome glass slchrome">
+      <div class="nav">
+        <button class="ib sm" aria-label="Back to setlist"><svg class="i"><use href="#chl"/></svg></button>
+        <div class="tt"></div>
+        <button class="golive"><span class="dot"></span>Go live</button>
+        <button class="ib sm" aria-label="Text size"><svg class="i"><use href="#text"/></svg></button>
+        <button class="ib sm" aria-label="Auto-scroll"><svg class="i"><use href="#scroll"/></svg></button>
+        <button class="ib sm" aria-label="Edit"><svg class="i"><use href="#edit"/></svg></button>
+        <button class="ib sm" aria-label="More"><svg class="i"><use href="#more"/></svg></button>
+      </div>
+      <div class="slbar" id="slBar" aria-hidden="true"></div>
+    </div>
+    <button class="upnext glass" id="slNext"></button>
+    <div class="ov" data-ov="trn"><div style="flex:1" data-dismiss></div><div class="sheet" id="trSheet"></div></div>
+    <div class="dock glass">
+      <div class="stp"><button aria-label="Key down"><svg class="i"><use href="#minus"/></svg></button><div class="v"><small>Key</small><b id="slKey">D</b></div><button aria-label="Key up"><svg class="i"><use href="#plus"/></svg></button></div>
+      <div class="stp"><button aria-label="Capo down"><svg class="i"><use href="#minus"/></svg></button><div class="v"><small>Capo</small><b>0</b></div><button aria-label="Capo up"><svg class="i"><use href="#plus"/></svg></button></div>
+      <button class="pp"><svg class="i"><use href="#wave"/></svg>Practice</button>
     </div>
   </div>
 </div>
@@ -676,7 +870,7 @@ svg.i{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-widt
 
 <!-- 07 PRACTICE -->
 <div class="cell">
-  <p class="cap"><b>07 Practice</b>Waveform, sections, and a stem mixer</p>
+  <p class="cap"><b>07 Practice</b>Sections on the seek line, and a stem mixer</p>
   <div class="phone">
     <div class="pbg"></div>
     <div class="pr">
@@ -685,29 +879,49 @@ svg.i{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-widt
         <div class="tt"><b>Amazing Grace</b><span>Practice</span></div>
         <button class="pill" style="height:36px;background:rgba(255,255,255,.08)"><svg class="i" style="width:17px;height:17px"><use href="#doc"/></svg>Chart</button>
       </div>
-      <div class="lyr">
-        <div class="ln" id="nowLine"></div>
-        <div class="nx">Next · I once was lost, but now am found,</div>
-      </div>
-      <div class="wv" id="waveBars"><div class="loop" style="left:12%;width:22%"></div><div class="ph" style="left:17%"></div></div>
-      <div class="parts" id="parts"></div>
-      <div class="times"><span>0:30</span><span>Looping verse 1</span><span>3:52</span></div>
-      <div class="tp">
-        <button class="t on" aria-label="Loop"><svg class="i"><use href="#loop"/></svg></button>
-        <button class="t" aria-label="Previous section"><svg class="i"><use href="#prev"/></svg></button>
-        <button class="play" data-play aria-label="Play"><svg class="i"><use href="#play"/></svg></button>
-        <button class="t" aria-label="Next section"><svg class="i"><use href="#next"/></svg></button>
-        <button class="t" aria-label="Count-in"><svg class="i"><use href="#metro"/></svg></button>
+      <div class="met" id="met" aria-hidden="true">
+        <div class="mh"><span><svg class="i"><use href="#metro"/></svg><b id="metBpm">72</b> BPM · 4/4</span><span id="metMode">Free</span></div>
+        <div class="mb" id="metBars"><i></i><i></i><i></i><i></i></div>
       </div>
       <div class="ks">
         <div class="stp"><button><svg class="i"><use href="#minus"/></svg></button><div class="v"><small>Key</small><b>G</b></div><button><svg class="i"><use href="#plus"/></svg></button></div>
-        <div class="stp"><button><svg class="i"><use href="#minus"/></svg></button><div class="v"><small>Speed</small><b>100%</b></div><button><svg class="i"><use href="#plus"/></svg></button></div>
+        <div class="stp"><button data-spd="-5" aria-label="Slower"><svg class="i"><use href="#minus"/></svg></button><div class="v"><small>Speed</small><b id="pSpd">100%</b></div><button data-spd="5" aria-label="Faster"><svg class="i"><use href="#plus"/></svg></button></div>
+      </div>
+      <div class="lyr" id="lyr">
+        <button class="lyedit" id="lyEdit" aria-label="Edit practice lyrics"><svg class="i"><use href="#edit"/></svg></button>
+        <div class="lyrs" id="lyrs"></div>
       </div>
       <div class="mix">
         <div class="hd"><b>Stems</b><button style="font-size:14px;color:var(--acc);font-weight:600">Reset</button></div>
-        <div class="pre" data-seg><button class="on">Full mix</button><button>Only piano</button><button>No piano</button></div>
         <div id="mixer"></div>
       </div>
+    </div>
+    <div class="pbar glass">
+      <div class="seek" id="seek" aria-label="Song sections"></div>
+      <div class="times"><span>0:30</span><span><svg class="i"><use href="#loop"/></svg>Looping verse 1</span><span>3:52</span></div>
+      <div class="tp">
+        <button class="t on" id="pLoopBtn" aria-label="Loop"><svg class="i"><use href="#loop"/></svg></button>
+        <button class="t" aria-label="Previous section"><svg class="i"><use href="#prev"/></svg></button>
+        <button class="play" id="pPlay" aria-label="Play"><svg class="i"><use href="#play"/></svg></button>
+        <button class="t" aria-label="Next section"><svg class="i"><use href="#next"/></svg></button>
+        <button class="t" id="pMet" aria-label="Metronome" aria-pressed="false"><svg class="i"><use href="#metro"/></svg></button>
+      </div>
+    </div>
+    <div class="pedit" id="pEdit">
+      <div class="scroll edScroll"><div class="edl edList"></div></div>
+      <div class="pseg"><div class="seg" id="pEdMode"><button class="on" data-mode="chords">Chords &amp; sections</button><button data-mode="timing">Line timing</button></div></div>
+      <div class="pep glass" style="padding-right:14px">
+        <button class="pp2" id="pepPlay" aria-label="Play"><svg class="i"><use href="#play"/></svg></button>
+        <div class="mid"><input class="rng" id="pepSeek" type="range" min="0" max="232" step="0.1" value="30" style="--c:#fff" aria-label="Position"><div class="tt2"><span id="pepT">0:30.0</span><span>3:52</span></div></div>
+      </div>
+      <div class="chrome glass">
+        <div class="nav">
+          <button class="txtbtn" id="pEdCancel">Cancel</button>
+          <div class="tt"><b>Practice lyrics</b><span>Follows this recording, not the chart</span></div>
+          <button class="pill acc" style="height:34px" id="pEdDone">Done</button>
+        </div>
+      </div>
+      <div class="edSheetSlot"></div>
     </div>
   </div>
 </div>
@@ -813,15 +1027,299 @@ document.addEventListener('click',e=>{const ph=e.target.closest('.phone');if(!ph
   if(e.target.closest('[data-leaders]')){ov('menu').classList.remove('open');ov('keys').classList.add('open')}
   if(e.target.closest('[data-dismiss]'))$$('.ov',ph).forEach(o=>o.classList.remove('open'));
   const lb=e.target.closest('.lead button');if(lb){setKey(ph,lb.dataset.key,lb.dataset.who);setTimeout(()=>$$('.ov',ph).forEach(o=>o.classList.remove('open')),260)}});
-$('#nowLine').innerHTML=parse(V1[1]).map(([c,t])=>`<span class="sg"><span class="ch">${c||'&nbsp;'}</span><span>${t||'&nbsp;'}</span></span>`).join('');
 
-// 03 editor: word tokens with chord pills
-function tokens(l){const words=[];parse(l).forEach(([c,t])=>{t.split(/(?<= )/).forEach((w,i)=>{if(w.trim()||i===0)words.push([i===0?c:'',w.trim()||w])})});return words}
-const ed=(ls,selLine,selWord)=>ls.map((l,li)=>`<div>${tokens(l).map(([c,w],wi)=>`<span class="tk ${li===selLine&&wi===selWord?'sel':''}"><span class="cp ${c?'':'e'}">${c}</span><span class="w">${w}</span></span>`).join('')}</div>`).join('');
-$('#ed1').innerHTML=ed(V1,0,1);$('#ed2').innerHTML=ed(V2.slice(0,2),-1,-1);
-$('#cg').innerHTML=[['G','I'],['Am','ii'],['Bm','iii'],['C','IV'],['D','V'],['Em','vi'],['G7',''],['D/F#',''],['Cadd9',''],['Dsus4','']].map(([c,r])=>`<button class="cb ${c==='G7'?'on':''}">${c}<small>${r||'&nbsp;'}</small></button>`).join('');
-$('#cg').addEventListener('click',e=>{const b=e.target.closest('.cb');if(!b)return;$$('.cb').forEach(x=>x.classList.toggle('on',x===b));$('#ed1 .tk.sel .cp').textContent=b.firstChild.textContent});
 
+// Chord editor, used by the chart (03) and by practice lyrics (07). Chords sit on letters: tap to stack,
+// drag one from the palette onto a letter. Section markers drag between lines on a horizontal slice.
+const STYPES=[['intro','Intro','#8A8A95'],['verse','Verse','#C9F36A'],['pre','Pre-chorus','#FFC46B'],['chorus','Chorus','#7CC4FF'],['bridge','Bridge','#B49CFF'],['tag','Tag','#6BF0C8'],['outro','Outro','#8A8A95']];
+const STYPE=Object.fromEntries(STYPES.map(([k,n,c])=>[k,{n,c}]));
+const PALETTE=[['G','I'],['Am','ii'],['Bm','iii'],['C','IV'],['D','V'],['Em','vi'],['G7',''],['D/F#',''],['Cadd9',''],['Dsus4','']];
+const edSheetHTML=secs=>`<div class="saved edToast"><svg class="i"><use href="#check"/></svg>Saved</div>
+  <div class="sheet" style="position:absolute;left:0;right:0;bottom:0;z-index:50">
+    <div class="grab"></div>
+    <div class="row" style="justify-content:space-between">
+      <div><div class="sub">Chords over</div><h4 class="edWord"></h4></div>
+      <div class="row" style="gap:8px">
+        <button class="ib sm" aria-label="Move left" data-nudge="-1"><svg class="i"><use href="#chl"/></svg></button>
+        <button class="ib sm" aria-label="Move right" data-nudge="1"><svg class="i"><use href="#chr"/></svg></button>
+        <button class="ib sm edClear" aria-label="Remove chords" style="color:var(--red)"><svg class="i"><use href="#trash"/></svg></button>
+        <button class="ib sm edsave edSave" aria-label="Save"><svg class="i"><use href="#check"/></svg></button>
+      </div>
+    </div>
+    ${secs?`<div class="skr">${STYPES.map(([k,n,c])=>`<button class="skb" data-st="${k}" style="--c:${c}"><i></i>${n}</button>`).join('')}</div>`:''}
+    <div class="cg"></div>
+    <div class="field" style="margin-top:12px"><input class="edCustom" placeholder="Other chord, like Gsus4"><button class="pill edUse">Use</button></div>
+  </div>`;
+const isChordLine=l=>/\[/.test(l)&&l.replace(/\[[^\]]+\]/g,'').trim()==='';
+const toEL=l=>{if(isChordLine(l))return {text:'',ch:{},inst:true,seq:[...l.matchAll(/\[([^\]]+)\]/g)].map(m=>m[1].split(/\s+-\s+/))};
+  let text='';const ch={};l.replace(/\[([^\]]+)\]|([^\[]+)/g,(m,c,t)=>{if(c)(ch[text.length]??=[]).push(...c.split(/\s+-\s+/));else text+=t;return ''});return {text,ch}};
+const fromEL=L=>L.inst?L.seq.map(c=>`[${c.join(' - ')}]`).join('   '):[...L.text].map((c,i)=>(L.ch[i]?`[${L.ch[i].join(' - ')}]`:'')+c).join('');
+const wr=(t,i)=>{let a=i,b=i;while(a>0&&t[a-1]!==' ')a--;while(b<t.length&&t[b]!==' ')b++;return [a,b]};
+const esc=c=>c==='<'?'&lt;':c==='&'?'&amp;':c;
+function makeEditor(root,{onSave,sections,timing,now}={}){
+  const q=x=>$(x,root),qa=x=>$$(x,root);
+  q('.edSheetSlot').outerHTML=edSheetHTML(sections);
+  const E={EL:[],MK:[],TM:[],rows:[],arm:null,sel:{l:0,i:0},mode:'chords'};
+  const timingOn=()=>timing&&E.mode==='timing';
+  E.setMode=m=>{E.mode=m;root.classList.toggle('mode-timing',m==='timing');render()};
+  const list=q('.edList'),scroller=q('.edScroll');
+  E.load=(lines,marks,times)=>{E.EL=lines.map(toEL);E.MK=marks.map(m=>({...m}));E.TM=times?[...times]:[];E.sel={l:0,i:0};dirty(false);render()};
+  // timing (practice): every line, and every empty section, has a start time; a section starts at its first line
+  const fmt=t=>Math.floor(t/60)+':'+(t%60).toFixed(1).padStart(4,'0');
+  const isEmpty=k=>E.MK[k].at===(k<E.MK.length-1?E.MK[k+1].at:E.EL.length);
+  const rowT=key=>{const n=+key.slice(1);if(key[0]==='l')return E.TM[n];const m=E.MK[n];
+    return m.t??(m.at<E.EL.length?E.TM[m.at]:(E.TM[E.EL.length-1]??0)+4)};
+  const setRowT=(key,v)=>{v=Math.max(0,Math.round(v*10)/10);const n=+key.slice(1);if(key[0]==='l')E.TM[n]=v;else E.MK[n].t=v};
+  // a row per line: the time as plain text, actions on the far right.
+  // While the song plays, tap the line (or Start now) as it is sung to set its start to that moment.
+  const tmRow=(key,inst)=>{E.rows.push(key);return `<div class="etm" data-key="${key}">
+    <span class="ttx">${fmt(rowT(key))}</span>${inst?'<span class="tin">Instrumental</span>':''}
+    <span class="tact"><button class="tnd" data-d="-0.5" aria-label="Half a second earlier"><svg class="i"><use href="#minus"/></svg></button>
+    <button class="tnd" data-d="0.5" aria-label="Half a second later"><svg class="i"><use href="#plus"/></svg></button>
+    <button class="tnow" aria-label="Start this line now">Start now</button></span></div>`};
+  const stamp=key=>{if(!now)return;setRowT(key,now());dirty(true);render();
+    const el=$(`.etm[data-key="${key}"]`,list);if(el){el.classList.add('set');setTimeout(()=>el.classList.remove('set'),700)}};
+  E.playing=pos=>{let key=null;for(const r of E.rows){if(rowT(r)<=pos+.05)key=r}
+    qa('.etm').forEach(el=>el.classList.toggle('now',el.dataset.key===key))};
+  const label=k=>{const m=E.MK[k];if(!m.type)return m.name;if(m.type!=='verse')return STYPE[m.type].n;
+    return 'Verse '+(E.MK.slice(0,k+1).filter(x=>x.type==='verse').length)};
+  const colr=m=>m.c||(m.type&&STYPE[m.type].c);
+  const mkHTML=(m,k)=>`<div class="emk" data-m="${k}" style="${colr(m)?`--c:${colr(m)};--dd:block`:''}"><span class="gp"><svg class="i"><use href="#grip"/></svg></span><span class="dt"></span>${label(k)}</div>`;
+  const marksAt=g=>E.MK.map((m,k)=>[m,k]).filter(([m])=>m.at===g).map(([m,k])=>mkHTML(m,k)+(isEmpty(k)?(timingOn()?tmRow('m'+k,true):`<div class="eph" data-m="${k}"><svg class="i"><use href="#plus"/></svg>Add chords<span>for an intro, solo or instrumental</span></div>`):'')).join('');
+  // a chord line in an empty section: its section keeps it, later sections move down by one line
+  E.addChordLine=(k,seq)=>{const g=E.MK[k].at,t=rowT('m'+k);E.EL.splice(g,0,{text:'',ch:{},inst:true,seq});if(timing)E.TM.splice(g,0,t);
+    E.MK.forEach((m,n)=>{if(n>k&&m.at>=g)m.at++});E.sel={l:g,i:seq.length};dirty(true);render()};
+  const dropLine=li=>{let k=0;E.MK.forEach((m,n)=>{if(m.at<=li)k=n});const t=E.TM[li];
+    E.EL.splice(li,1);if(timing)E.TM.splice(li,1);E.MK.forEach(m=>{if(m.at>li)m.at--});if(timing&&isEmpty(k))E.MK[k].t=t;
+    E.sel={l:Math.max(0,Math.min(li,E.EL.length-1)),i:0}};
+  const instHTML=(L,li)=>`<div class="eln einst" data-l="${li}">${L.seq.map((c,j)=>`<span class="ic${li===E.sel.l&&j===E.sel.i?' sel':''}" data-j="${j}"><b class="cp2${li===E.sel.l&&j===E.sel.i?' on':''}">${c.map((x,k)=>`<i data-k="${k}">${x}</i>`).join(' - ')}</b></span>`).join('')}<span class="iadd${li===E.sel.l&&E.sel.i===L.seq.length?' sel':''}" data-j="${L.seq.length}" aria-label="Add a chord"><svg class="i"><use href="#plus"/></svg></span></div>`;
+  function render(){const {EL,sel}=E;E.rows=[];
+    list.innerHTML=EL.map((L,li)=>{const [a,b]=li===sel.l?wr(L.text,sel.i):[-1,-1];
+      if(L.inst)return marksAt(li)+(timingOn()?tmRow('l'+li):'')+instHTML(L,li);
+      return marksAt(li)+(timingOn()?tmRow('l'+li):'')+`<div class="eln" data-l="${li}">${[...L.text].map((c,i)=>`<span class="c${li===sel.l&&i===sel.i?' sel':''}${i>=a&&i<b?' wd':''}" data-i="${i}">${esc(c)}${L.ch[i]?`<b class="cp2${li===sel.l&&i===sel.i?' on':''}">${L.ch[i].map((c,k)=>`<i data-k="${k}">${c}</i>`).join(' - ')}</b>`:''}</span>`).join('')}</div>`}).join('')+marksAt(EL.length);
+    qa('.eln:not(.einst)').forEach(ln=>{const ps=$$('.cp2',ln);for(let k=1;k<ps.length;k++){const A=ps[k-1].getBoundingClientRect(),B=ps[k].getBoundingClientRect();
+        if(Math.abs(A.top-B.top)>4)continue;const over=A.right+6-B.left;if(over>0){const prev=ps[k].parentNode.previousElementSibling;if(prev)prev.style.paddingRight=over+'px'}}});
+    const L=EL[sel.l];if(!L){q('.edWord').textContent='';return}
+    if(L.inst){const n=L.seq.length;q('.edWord').textContent=sel.i>=n?'New chord at the end':`Chord ${sel.i+1} of ${n}`;
+      const on=L.seq[sel.i]||[];qa('.cg .cb').forEach(x=>x.classList.toggle('on',on.includes(x.dataset.c)));return}
+    const [a,b]=wr(L.text,sel.i),w=L.text.slice(a,b);
+    q('.edWord').innerHTML='“'+(sel.i>a?w.slice(0,sel.i-a)+'<span class="crt"></span>'+w.slice(sel.i-a):w)+'”';
+    const on=L.ch[sel.i]||[];qa('.cg .cb').forEach(x=>x.classList.toggle('on',on.includes(x.dataset.c)))}
+  E.render=render;
+  const dirty=v=>q('.edSave').classList.toggle('dirty',v);
+  E.isDirty=()=>q('.edSave').classList.contains('dirty');
+  function toggleChord(c){dirty(true);const L=E.EL[E.sel.l];
+    if(L.inst){if(E.sel.i>=L.seq.length){L.seq.push([c]);E.sel.i=L.seq.length}
+      else{const a=L.seq[E.sel.i],k=a.indexOf(c);if(k>=0)a.splice(k,1);else a.push(c);if(!a.length){L.seq.splice(E.sel.i,1);if(!L.seq.length)dropLine(E.sel.l)}}
+      render();return}
+    const arr=L.ch[E.sel.i]||[];const k=arr.indexOf(c);if(k>=0)arr.splice(k,1);else arr.push(c);
+    if(arr.length)L.ch[E.sel.i]=arr;else delete L.ch[E.sel.i];render()}
+  q('.cg').innerHTML=PALETTE.map(([c,r])=>`<button class="cb" data-c="${c}">${c}<small>${r||'&nbsp;'}</small></button>`).join('');
+  let lastTap={};
+  scroller.addEventListener('click',e=>{const tr=e.target.closest('.etm');
+    if(tr){const key=tr.dataset.key,nd=e.target.closest('.tnd');
+      if(nd){setRowT(key,rowT(key)+ +nd.dataset.d);dirty(true);render();return}
+      stamp(key);return} // Start now, or anywhere else on the row
+    if(timingOn()){const ln=e.target.closest('.eln');if(ln)stamp('l'+ln.dataset.l);return} // tapping the lyric line also starts it now
+    const ph=e.target.closest('.eph');if(ph){const k=+ph.dataset.m;E.addChordLine(k,[]);return}
+    const il=e.target.closest('.einst');
+    if(il){const li=+il.dataset.l,L=E.EL[li],ci=e.target.closest('.cp2 i'),slot=e.target.closest('[data-j]');
+      if(ci){const now=Date.now(),j=+ci.closest('.ic').dataset.j,key='i'+li+':'+j+':'+ci.textContent;
+        if(lastTap.key===key&&now-lastTap.t<350){lastTap={};ci.classList.add('gone');
+          setTimeout(()=>{L.seq[j].splice(+ci.dataset.k,1);if(!L.seq[j].length)L.seq.splice(j,1);
+            if(!L.seq.length)dropLine(li);else E.sel={l:li,i:Math.min(j,L.seq.length)};dirty(true);render()},170);return}
+        lastTap={key,t:now}}
+      E.sel={l:li,i:slot?+slot.dataset.j:L.seq.length};render();return}
+    const ck=e.target.closest('.cp2 i');
+    if(ck){const now=Date.now(),key=ck.closest('.eln').dataset.l+':'+ck.closest('.c').dataset.i+':'+ck.textContent;
+      if(lastTap.key===key&&now-lastTap.t<350){lastTap={};const li=+ck.closest('.eln').dataset.l,i=+ck.closest('.c').dataset.i,L=E.EL[li];
+        ck.classList.add('gone');setTimeout(()=>{L.ch[i].splice(+ck.dataset.k,1);if(!L.ch[i].length)delete L.ch[i];E.sel={l:li,i};dirty(true);render()},170);return}
+      lastTap={key,t:now}}
+    const c=e.target.closest('.eln .c');if(!c)return;const li=+c.parentNode.dataset.l,L=E.EL[li];
+    let i=+c.dataset.i;if(L.text[i]===' ')i=Math.min(i+1,L.text.length-1);const [a,b]=wr(L.text,i);
+    const spots=Object.keys(L.ch).map(Number).filter(k=>k>=a&&k<b);E.sel={l:li,i:spots.length?spots.sort((x,y)=>Math.abs(x-i)-Math.abs(y-i))[0]:a};render()});
+  qa('[data-nudge]').forEach(bt=>bt.onclick=()=>{const L=E.EL[E.sel.l];
+    if(L.inst){const j=E.sel.i,n=j+ +bt.dataset.nudge;if(j>=L.seq.length||n<0||n>=L.seq.length)return;[L.seq[j],L.seq[n]]=[L.seq[n],L.seq[j]];E.sel.i=n;dirty(true);render();return}
+    const arr=L.ch[E.sel.i];const ni2=E.sel.i+ +bt.dataset.nudge;
+    if(!arr||ni2<0||ni2>=L.text.length)return;delete L.ch[E.sel.i];L.ch[ni2]=[...new Set([...(L.ch[ni2]||[]),...arr])];E.sel.i=ni2;dirty(true);render()});
+  q('.edClear').onclick=()=>{const L=E.EL[E.sel.l];
+    if(L.inst){if(E.sel.i<L.seq.length){L.seq.splice(E.sel.i,1);if(!L.seq.length)dropLine(E.sel.l);dirty(true);render()}return}
+    if(E.EL[E.sel.l].ch[E.sel.i])dirty(true);delete E.EL[E.sel.l].ch[E.sel.i];render()};
+  E.save=()=>{onSave&&onSave(E.EL.map(fromEL),E.MK,E.TM);dirty(false)};
+  q('.edSave').onclick=()=>{if(!E.isDirty())return;E.save();const t=q('.edToast');t.classList.add('show');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('show'),1400)};
+  const cg=q('.cg'),cgFade=()=>{cg.classList.toggle('more',cg.scrollHeight>cg.clientHeight+1);cg.classList.toggle('end',cg.scrollTop+cg.clientHeight>=cg.scrollHeight-2)};
+  cg.addEventListener('scroll',cgFade);
+  q('.edUse').onclick=()=>{const v=q('.edCustom').value.trim();if(!v)return;
+    if(!$(`.cb[data-c="${CSS.escape(v)}"]`,cg)){cg.insertAdjacentHTML('beforeend',`<button class="cb" data-c="${v}">${v}<small>&nbsp;</small></button>`);cgFade();cg.scrollTo({top:cg.scrollHeight,behavior:'smooth'})}
+    const L=E.EL[E.sel.l];q('.edCustom').value='';if(L.inst){toggleChord(v);return}(L.ch[E.sel.i]??=[]).includes(v)||L.ch[E.sel.i].push(v);dirty(true);render()};
+  // chords: drag from the palette, a glowing vertical slice shows the exact gap between letters
+  {let d=null;const ghost=document.createElement('div'),slice=document.createElement('div');ghost.className='ghost';slice.className='slice';ghost.style.display='none';
+   document.body.append(ghost,slice);
+   const hit=(x,y)=>{const el=document.elementFromPoint(x,y);if(!el||!root.contains(el))return null;
+     const ph=el.closest('.eph');if(ph){const r=ph.getBoundingClientRect();return {ph:+ph.dataset.m,r:{left:r.left+14,right:r.left+14,top:r.top,height:r.height}}}
+     const il=el.closest('.einst');
+     if(il){const chips=$$('.ic',il);let j=chips.length,edge=null;
+       for(let n=0;n<chips.length;n++){const r=chips[n].getBoundingClientRect();if(x<r.left+r.width/2){j=n;edge=r.left-3;break}}
+       const lr=(chips[j-1]||$('.iadd',il)).getBoundingClientRect(),ar=$('.iadd',il).getBoundingClientRect();
+       if(edge==null)edge=chips.length?chips[chips.length-1].getBoundingClientRect().right+3:ar.left;
+       return {il:+il.dataset.l,j,r:{left:edge,right:edge,top:ar.top-4,height:ar.height+8}}}
+     let c=el.closest('.eln .c');
+     if(!c){const ln=el.closest('.eln');if(!ln)return null;let best=1e9;$$('.c',ln).forEach(k=>{const r=k.getBoundingClientRect(),dd=Math.abs(r.left+r.width/2-x)+Math.abs(r.top+r.height/2-y)*3;if(dd<best){best=dd;c=k}})}
+     if(!c)return null;const r=c.getBoundingClientRect(),after=x>r.left+r.width/2;return {c,r,after}};
+   cg.addEventListener('pointerdown',e=>{const b=e.target.closest('.cb');if(!b)return;d={b,x:e.clientX,y:e.clientY,on:false,t:null,sc:false,st:cg.scrollTop,top:cg.getBoundingClientRect().top};b.setPointerCapture(e.pointerId)});
+   cg.addEventListener('pointermove',e=>{if(!d)return;
+     if(!d.on){const dy=e.clientY-d.y,dx=e.clientX-d.x;
+       if(e.clientY<d.top-4){d.on=true;d.b.classList.add('drag');ghost.textContent=d.b.dataset.c;ghost.style.display='flex'}
+       else{if(Math.abs(dy)>6||Math.abs(dx)>6)d.sc=true;if(d.sc){cg.scrollTop=d.st-dy;return}}}
+     if(!d.on)return;ghost.style.left=e.clientX+'px';ghost.style.top=(e.clientY-62)+'px';
+     d.t=hit(e.clientX,e.clientY-38);if(d.t){const {r,after}=d.t;slice.style.display='block';slice.style.left=(after?r.right:r.left)+'px';slice.style.top=(r.top+3)+'px';slice.style.height=(r.height-4)+'px'}else slice.style.display='none'});
+   cg.addEventListener('pointerup',()=>{if(!d)return;const {b,on,t}=d,d_sc=d.sc;d=null;b.classList.remove('drag');ghost.style.display='none';slice.style.display='none';
+     if(!on){if(!d_sc)toggleChord(b.dataset.c);return}
+     if(!t)return;
+     if(t.ph!=null){E.addChordLine(t.ph,[[b.dataset.c]]);return}
+     if(t.il!=null){const L=E.EL[t.il];L.seq.splice(t.j,0,[b.dataset.c]);E.sel={l:t.il,i:t.j};dirty(true);render();return}
+     const li=+t.c.parentNode.dataset.l,L=E.EL[li];let pos=+t.c.dataset.i+(t.after?1:0);
+     if(pos>=L.text.length)pos=L.text.length-1;if(L.text[pos]===' '&&pos+1<L.text.length)pos++;
+     (L.ch[pos]??=[]).includes(b.dataset.c)||L.ch[pos].push(b.dataset.c);E.sel={l:li,i:pos};dirty(true);render()})}
+  // section markers: drag between lines; a horizontal slice shows where the section will start.
+  // Existing markers keep their order (they move only between their neighbours). With sections on,
+  // new ones drag in from the buttons in the sheet, and double-tapping a marker removes it.
+  {let d=null;const ghost=document.createElement('div'),hs=document.createElement('div');ghost.className='mghost';hs.className='hslice';document.body.append(ghost,hs);
+   const gapY=g=>{const lns=qa('.eln');if(!lns.length)return list.getBoundingClientRect().top;
+     if(g>=lns.length){const r=lns[lns.length-1].getBoundingClientRect();return r.bottom+4}
+     const r=lns[g].getBoundingClientRect();return r.top+1};
+   const dotted=(c,t)=>(c?`<span style="width:8px;height:8px;border-radius:50%;background:${c}"></span>`:'')+t;
+   const begin=()=>{d.on=true;if(d.el)d.el.classList.add('drag');
+     ghost.innerHTML=d.k!=null?dotted(colr(E.MK[d.k]),label(d.k)):dotted(STYPE[d.type].c,STYPE[d.type].n);ghost.style.display='flex'};
+   const move=e=>{ghost.style.left=e.clientX+'px';ghost.style.top=(e.clientY-46)+'px';
+     const lr=list.getBoundingClientRect(),sr=scroller.getBoundingClientRect();
+     if(d.k==null&&e.clientY>sr.bottom-330){d.g=null;hs.style.display='none';return}
+     const lo=d.k!=null&&d.k>0?E.MK[d.k-1].at:0,hi=d.k!=null&&d.k<E.MK.length-1?E.MK[d.k+1].at:E.EL.length;
+     let best=lo,bd=1e9;for(let g=lo;g<=hi;g++){const dd=Math.abs(gapY(g)-e.clientY);if(dd<bd){bd=dd;best=g}}
+     d.g=best;hs.style.display='block';hs.style.left=(lr.left+14)+'px';hs.style.width=(lr.width-28)+'px';hs.style.top=gapY(best)+'px';
+     if(e.clientY<sr.top+130)scroller.scrollTop-=8;else if(d.k!=null&&e.clientY>sr.bottom-380)scroller.scrollTop+=8};
+   const end=()=>{if(!d)return;const {on,g,k,type}=d;if(d.el)d.el.classList.remove('drag');d=null;ghost.style.display='none';hs.style.display='none';
+     if(!on||g==null)return;
+     if(k!=null){if(E.MK[k].at!==g){E.MK[k].at=g;dirty(true);render()}return}
+     let pos=E.MK.findIndex(m=>m.at>=g);if(pos<0)pos=E.MK.length;E.MK.splice(pos,0,{type,at:g});dirty(true);render()}; // goes above a section already starting there, so it starts empty
+   let lastMk={};
+   list.addEventListener('pointerdown',e=>{const m=e.target.closest('.emk');if(!m||timingOn())return;e.preventDefault();
+     const k=+m.dataset.m,now=Date.now();
+     if(sections&&lastMk.k===k&&now-lastMk.t<350){lastMk={};m.classList.add('gone');setTimeout(()=>{E.MK.splice(k,1);dirty(true);render()},170);return}
+     lastMk={k,t:now};d={el:m,k,y:e.clientY,on:false,g:null};list.setPointerCapture(e.pointerId)});
+   list.addEventListener('pointermove',e=>{if(!d||d.type)return;if(!d.on){if(Math.abs(e.clientY-d.y)<5)return;begin()}move(e)});
+   list.addEventListener('pointerup',end);list.addEventListener('pointercancel',end);
+   const skr=q('.skr');
+   if(skr){skr.addEventListener('pointerdown',e=>{const b=e.target.closest('.skb');if(!b)return;
+       d={el:b,k:null,type:b.dataset.st,x:e.clientX,y:e.clientY,on:false,g:null,sc:false,sl:skr.scrollLeft};b.setPointerCapture(e.pointerId)});
+     skr.addEventListener('pointermove',e=>{if(!d||!d.type)return;const dx=e.clientX-d.x,dy=e.clientY-d.y;
+       if(!d.on){if(d.sc){skr.scrollLeft=d.sl-dx;return}
+         if(Math.abs(dx)>6&&Math.abs(dx)>Math.abs(dy)){d.sc=true;return}
+         if(dy<-8)begin();else return}
+       move(e)});
+     skr.addEventListener('pointerup',end);skr.addEventListener('pointercancel',end)}}
+  return E}
+// 03: the chart editor
+const chartEd=makeEditor($('#edPhone'),{sections:true});
+{const ls=[...V1,...V2.slice(0,2)];chartEd.load(ls,[{type:'verse',at:0},{type:'verse',at:4}]);
+ const L=chartEd.EL[0],gi=L.text.indexOf('grace');L.ch[gi]=['G','Am','Bm'];chartEd.sel={l:0,i:gi};chartEd.render()}
+
+// 04b setlist song: swipe left = next song, swipe right = previous
+const SET=[
+ {t:'Come Thou Fount',a:'Robert Robinson',k:'D',v:[['Verse 1',['[D]Come, Thou Fount of [G]every [D]blessing,','[D]Tune my heart to [A]sing Thy [D]grace;','[D]Streams of mercy, [G]never [D]ceasing,','[D]Call for songs of [A]loudest [D]praise.']]]},
+ {t:'Holy, Holy, Holy',a:'Reginald Heber',k:'D',v:[['Verse 1',['[D]Holy, holy, [Bm]holy! [G]Lord God Al[D]mighty!','[D]Early in the [Bm]morning [G]our song shall [A]rise to Thee;','[D]Holy, holy, [Bm]holy, [G]merciful and [D]mighty!','[G]God in three [D]Persons, [G]blessed [A]Trini[D]ty!']]]},
+ {t:'Amazing Grace',a:'John Newton',k:'G',v:[['Verse 1',V1],['Verse 2',V2]]},
+ {t:'It Is Well',a:'Horatio Spafford',k:'C',v:[['Verse 1',['[C]When peace like a [F]river at[C]tendeth my way,','When [Am]sorrows like [D7]sea billows [G]roll;','What[C]ever my [F]lot, Thou hast [C]taught me to say,','It is [F]well, it is [G7]well with my [C]soul.']],['Refrain',['[C]It is well [G7]with my soul,','It is [G7]well, it is [C]well with my soul.']]]}];
+let si=1,slDragged=false;
+// transition into the next song: a grey "Add transition" header until one is saved
+const TR={},TSTYLE=[['dir','Direct','Count in and start'],['dom','Dominant','The V7 pulls you in'],['pivot','ii–V','Smooth, for slower songs'],['lift','Sus lift','Builds into a big start']];
+const FLATK=['F','Bb','Eb','Ab','Db','Gb','Dm','Gm','Cm'];
+const rootOf=c=>(c.match(/^[A-G][#b]?/)||['C'])[0];
+function nn(r,n,key){const i=(NS.indexOf(r)+1||NF.indexOf(r)+1)-1;return (FLATK.includes(key)?NF:NS)[(i+n+120)%12]}
+const diat=k=>[[0,''],[2,'m'],[4,'m'],[5,''],[7,''],[9,'m'],[7,'7']].map(([n,q])=>nn(k,n,k)+q);
+const chordsIn=l=>[...l.matchAll(/\[([^\]]+)\]/g)].map(m=>m[1]);
+const lastChord=S=>{const ls=S.v[S.v.length-1][1];return chordsIn(ls[ls.length-1]).pop()||S.k};
+const firstChord=(S,vi)=>chordsIn(S.v[vi][1][0])[0]||S.k;
+function trSuggest(f,t,st,key){const R=rootOf(t);
+  if(st==='dir')return f===t?[f,nn(R,5,key),nn(R,7,key),t]:[f,t];
+  if(st==='dom')return [f,nn(R,7,key)+'7',t];
+  if(st==='pivot')return [f,nn(R,2,key)+'m',nn(R,7,key),t];
+  return [f,nn(R,7,key)+'sus',nn(R,7,key),t]}
+const parseCh=v=>v.split(/[\s,\-–›>|]+/).filter(Boolean);
+const joinCh=(a,cls='')=>a.map(c=>`<span>${c}</span>`).join(`<i>-</i>`);
+// A saved transition keeps the section to land on, never the chord: the "Into" chord is read
+// from whatever song comes next, so reordering the setlist or changing a key keeps it right.
+function trResolve(i,T){const A=SET[i],B=SET[i+1],vi=Math.max(0,B.v.findIndex(([n])=>n===T.into)),
+  from=T.from||lastChord(A),to=firstChord(B,vi),into=B.v[vi][0],
+  custom=T.st==='custom',stale=custom&&T.forT&&(T.forT!==B.t||T.forK!==B.k),
+  chords=custom?parseCh(T.custom):trSuggest(from,to,T.st,B.k);
+  return {A,B,from,to,into,chords,stale,lost:T.into!==into}}
+function trnHTML(i){const T=TR[i];
+  if(!T)return `<button class="sec addtr" data-tropen><div class="sec-h"><svg class="i"><use href="#plus"/></svg>Add transition</div></button>`;
+  const r=trResolve(i,T);
+  return `<div class="sec trsec"><div class="sec-h">Transition<button class="pen" data-tropen aria-label="Edit transition"><svg class="i"><use href="#edit"/></svg></button></div>
+    <div class="trline">${joinCh(r.chords)}</div><div class="trto">into <b>${r.B.t}</b> · ${r.into}</div>
+    ${r.lost?`<div class="trwarn">${r.B.t} has no ${T.into}, so this lands on ${r.into}.</div>`:''}
+    ${r.stale?`<div class="trwarn">Written for ${T.forT} in ${T.forK}. Check it still fits.</div>`:''}</div>`}
+let D=null;
+function trOpen(){const B=SET[si+1],T=TR[si];
+  D=T?{...T,pick:false}:{from:null,into:B.v[0][0],st:'dom',custom:'',pick:false};trDraw();$('[data-ov="trn"]').classList.add('open')}
+function trDraw(){const r=trResolve(si,D),{A,B}=r,sh=$('#trSheet'),auto=lastChord(A);
+  sh.innerHTML=`<div class="grab"></div>
+  <div class="row" style="justify-content:space-between;align-items:flex-start">
+    <div><h4>Transition</h4><div class="sub">${A.t} → ${B.t} · key ${B.k}</div></div>
+    <button class="ib sm" data-dismiss aria-label="Close"><svg class="i"><use href="#close"/></svg></button></div>
+  <div class="tft">
+    <button data-tp class="${D.pick?'on':''}"><small>From</small><b>${r.from}</b><span>${D.from?'Picked':'Last chord'}</span></button>
+    <svg class="i ar"><use href="#chr"/></svg>
+    <div class="tinto"><small>Into</small><b>${r.to}</b><span>First chord of ${r.into}</span></div></div>
+  ${D.pick?`<div class="tpick">${diat(A.k).map(c=>`<button data-tc="${c}" class="${c===r.from?'on':''}">${c}${c===auto?' <em>last</em>':''}</button>`).join('')}</div>`:''}
+  <div class="tlab">Start ${B.t} at</div>
+  <div class="tsecs">${B.v.map(([n])=>`<button data-ti="${n}" class="${n===r.into?'on':''}">${n} <em>${firstChord(B,B.v.findIndex(x=>x[0]===n))}</em></button>`).join('')}</div>
+  <div class="tlab">Chords</div>
+  <div class="tsug">${TSTYLE.map(([k,n,h])=>`<button data-ts="${k}" class="${D.st===k?'on':''}"><span class="rd"></span><span class="tx"><b>${n}</b><span>${h}</span></span><span class="tcp">${trSuggest(r.from,r.to,k,B.k).join('<i>-</i>')}</span></button>`).join('')}
+    <button data-ts="custom" class="${D.st==='custom'?'on':''}"><span class="rd"></span><span class="tx"><b>Your own</b>${D.st==='custom'?`<input id="trIn" value="${D.custom}" placeholder="e.g. D - Bm - A/C# - G" spellcheck="false" autocomplete="off">`:'<span>Type the chords you play. These stay fixed if the next song changes.</span>'}</span></button></div>
+  ${r.stale?`<div class="trwarn" style="margin-top:10px">Your chords were written for ${D.forT} in ${D.forK}. The next song is now ${B.t} in ${B.k}.</div>`:''}
+  <div class="row" style="margin-top:14px;gap:8px">
+    ${TR[si]?`<button class="btn" data-trdel style="flex:0 0 auto;padding:0 16px;color:var(--red)" aria-label="Remove transition"><svg class="i"><use href="#trash"/></svg></button>`:''}
+    <button class="btn acc" data-trsave><svg class="i"><use href="#check"/></svg>Save transition</button></div>`}
+$('#trSheet').addEventListener('click',e=>{const t=e.target;
+  if(t.closest('[data-tp]')){D.pick=!D.pick;trDraw();return}
+  const tc=t.closest('[data-tc]');if(tc){D.from=tc.dataset.tc===lastChord(SET[si])?null:tc.dataset.tc;D.pick=false;trDraw();return}
+  const ti=t.closest('[data-ti]');if(ti){D.into=ti.dataset.ti;trDraw();return}
+  if(t.id==='trIn')return;
+  const ts=t.closest('[data-ts]');if(ts){const was=D.st;D.st=ts.dataset.ts;
+    if(D.st==='custom'&&was!=='custom'&&!D.custom)D.custom=trResolve(si,{...D,st:was}).chords.join(' - ');
+    trDraw();if(D.st==='custom'){const inp=$('#trIn');inp.focus();inp.setSelectionRange(inp.value.length,inp.value.length)}return}
+  if(t.closest('[data-trdel]')){delete TR[si];trClose();return}
+  if(t.closest('[data-trsave]')){const B=SET[si+1];if(D.st==='custom'&&!parseCh(D.custom).length)return;
+    TR[si]={from:D.from,into:trResolve(si,D).into,st:D.st,custom:D.custom,forT:B.t,forK:B.k};trClose()}});
+$('#trSheet').addEventListener('input',e=>{if(e.target.id==='trIn')D.custom=e.target.value});
+$('#trSheet').addEventListener('keydown',e=>{if(e.target.id==='trIn'&&e.key==='Enter')$('[data-trsave]').click()});
+function trClose(){$('[data-ov="trn"]').classList.remove('open');const o=$('#slTrack .addtr, #slTrack .trsec');if(o)o.outerHTML=trnHTML(si)}
+$('#slTrack').addEventListener('click',e=>{if(!slDragged&&e.target.closest('[data-tropen]'))trOpen()});
+function slRender(){const S=SET[si];
+  $('#slTrack').innerHTML=`<div class="ctitle"><h1>${S.t}</h1><p>${S.a}</p></div>`+S.v.map(([n,ls])=>`<div class="sec"><div class="sec-h">${n}</div>${ls.map(l=>line(l)).join('')}</div>`).join('')+(si<SET.length-1?trnHTML(si):'');
+  $('#slKey').textContent=S.k;
+  $('#slBar').innerHTML=SET.map((_,i)=>`<i class="${i===si?'on':''}"></i>`).join('');
+  $('#slNext').innerHTML=si<SET.length-1?`Next · <b>${SET[si+1].t}</b><svg class="i"><use href="#chr"/></svg>`:'Last song in the setlist';
+  $('#peekR span').textContent=si<SET.length-1?SET[si+1].t:'';$('#peekL span').textContent=si>0?SET[si-1].t:''}
+function slGo(n,dir){const tr=$('#slTrack'),sc=$('#slScroll');
+  if(n<0||n>=SET.length){tr.style.transition='transform .3s cubic-bezier(.2,.9,.3,1.2)';tr.style.transform='';return}
+  tr.style.transition='transform .22s ease-in, opacity .22s';tr.style.transform=`translateX(${dir*110}%)`;tr.style.opacity=0;
+  setTimeout(()=>{si=n;slRender();sc.scrollTop=0;tr.style.transition='none';tr.style.transform=`translateX(${-dir*35}%)`;
+    requestAnimationFrame(()=>requestAnimationFrame(()=>{tr.style.transition='transform .32s cubic-bezier(.2,.8,.2,1), opacity .32s';tr.style.transform='';tr.style.opacity=1}))},220)}
+{let g=null;const sc=$('#slScroll'),tr=$('#slTrack'),pl=$('#peekL'),pr=$('#peekR');
+ const peeks=dx=>{pr.style.opacity=dx<0&&si<SET.length-1?Math.min(1,-dx/90):0;pl.style.opacity=dx>0&&si>0?Math.min(1,dx/90):0};
+ sc.addEventListener('pointerdown',e=>{if(e.target.closest('input'))return;g={x:e.clientX,y:e.clientY,h:false,dx:0}});
+ sc.addEventListener('pointermove',e=>{if(!g)return;const dx=e.clientX-g.x,dy=e.clientY-g.y;
+   if(!g.h){if(Math.abs(dx)>10&&Math.abs(dx)>Math.abs(dy)*1.3){g.h=true;sc.setPointerCapture(e.pointerId);tr.style.transition='none'}else return}
+   const edge=(dx<0&&si===SET.length-1)||(dx>0&&si===0);g.dx=dx;tr.style.transform=`translateX(${edge?dx*.25:dx}px)`;peeks(dx)});
+ const end=()=>{if(!g)return;const {h,dx}=g;g=null;peeks(0);if(!h)return;slDragged=true;setTimeout(()=>slDragged=false,60);
+   if(dx<-90)slGo(si+1,-1);else if(dx>90)slGo(si-1,1);else{tr.style.transition='transform .25s ease-out';tr.style.transform=''}};
+ sc.addEventListener('pointerup',end);sc.addEventListener('pointercancel',end);
+ $('#slNext').onclick=()=>slGo(si+1,-1)}
+slRender();
 // 04 setlist songs
 $('#setSongs').innerHTML=[['Come Thou Fount','D','Robert Robinson'],['Holy, Holy, Holy','D','Reginald Heber'],['Amazing Grace','G','John Newton'],['It Is Well','C','Horatio Spafford']].map(([t,k,a],i)=>`<div class="ss"><span class="n">${i+1}</span><div class="art" data-art="${t}"></div><div class="tx"><b>${t}</b><span>${a}</span></div><span class="key">${k}</span><span class="grip">${svg('grip','width:18px;height:18px')}</span></div>`).join('');
 
@@ -831,9 +1329,118 @@ $('#getStems').innerHTML=STEMS.map(([n,ic,c])=>`<span style="--c:${c}">${svg(ic)
 
 // 07 practice: waveform, sections, mixer
 let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
-$("#waveBars").insertAdjacentHTML('afterbegin',Array.from({length:64},(_,i)=>{const env=.35+.65*Math.abs(Math.sin(i/9)),h=Math.round(8+50*env*(.45+.55*rnd()));return `<i class="${i<11?'p':''}" style="height:${h}px"></i>`}).join(''));
-$('#parts').innerHTML=[['Intro',12],['V1',22],['V2',22],['V3',22],['Outro',14]].map(([n,w],i)=>`<button class="${i===1?'on':''}" style="flex:${w}">${n}</button>`).join('');
-$('#parts').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;$$('#parts button').forEach(x=>x.classList.toggle('on',x===b));$('.times span:nth-child(2)').textContent='Looping '+b.textContent.replace('V','verse ')});
+// practice: the seek line is split into the song's sections, coloured by type; tap one to loop it
+const PSEC=[['i','In',12],['v','V1',30],['v','V2',30],['c','C',32],['v','V3',30],['c','C',32],['b','B',24],['c','C',28],['o','Out',14]];
+const PCOL={i:'#8A8A95',o:'#8A8A95',v:'#C9F36A',c:'#7CC4FF',b:'#B49CFF'},PNAME={i:'intro',o:'outro',c:'chorus',b:'bridge'};
+const PTOT=PSEC.reduce((a,x)=>a+x[2],0);let pPos=30,pLoop=1;
+const mmss=t=>Math.floor(t/60)+':'+String(Math.round(t%60)).padStart(2,'0');
+const secStart=k=>PSEC.slice(0,k).reduce((a,x)=>a+x[2],0);
+const secAt=t=>{let st=0;for(let k=0;k<PSEC.length;k++){if(t<st+PSEC[k][2]||k===PSEC.length-1)return k;st+=PSEC[k][2]}};
+function seekDraw(){
+  $('#seek').innerHTML=PSEC.map(([t,l,d],k)=>`<button class="sgm" data-k="${k}" style="flex:${d};--c:${PCOL[t]}" aria-label="Loop ${PNAME[t]||'verse '+l.slice(1)}"><i></i><span>${l}</span></button>`).join('')
+    +`<i class="knob" role="slider" aria-label="Position" aria-valuemin="0" aria-valuemax="${PTOT}"></i>`;
+  seekUpdate()}
+function seekUpdate(){const segs=$$('#seek .sgm'),k=secAt(pPos),[t,l]=PSEC[pLoop];let st=0;
+  segs.forEach((b,n)=>{const d=PSEC[n][2];b.style.setProperty('--p',Math.max(0,Math.min(100,(pPos-st)/d*100))+'%');b.classList.toggle('on',n===pLoop);st+=d});
+  const sg=segs[k],f=(pPos-secStart(k))/PSEC[k][2],kn=$('#seek .knob');
+  kn.style.left=(sg.offsetLeft+f*sg.offsetWidth)+'px';kn.setAttribute('aria-valuenow',Math.round(pPos));
+  if(window.lyrReady)lyrUpdate();
+  $('.pbar .times').innerHTML=`<span>${mmss(pPos)}</span><span><svg class="i"><use href="#loop"/></svg>Looping ${PNAME[t]||'verse '+l.slice(1)}</span><span>${mmss(PTOT)}</span>`}
+// a time from a pointer x: find the section under the finger, then how far into it
+function seekTime(x){const segs=$$('#seek .sgm');
+  for(let n=0;n<segs.length;n++){const r=segs[n].getBoundingClientRect(),nx=segs[n+1]?.getBoundingClientRect().left??Infinity;
+    if(x<(r.right+nx)/2||n===segs.length-1)return secStart(n)+Math.max(0,Math.min(1,(x-r.left)/r.width))*PSEC[n][2]}}
+{const sk=$('#seek');let drag=false;
+ sk.addEventListener('pointerdown',e=>{if(!e.target.classList.contains('knob'))return;drag=true;e.preventDefault();sk.setPointerCapture(e.pointerId);sk.classList.add('drag')});
+ sk.addEventListener('pointermove',e=>{if(!drag)return;pPos=Math.max(0,Math.min(PTOT,seekTime(e.clientX)));seekUpdate()});
+ const up=()=>{if(!drag)return;drag=false;sk.classList.remove('drag');setTimeout(()=>sk.dataset.dragged='',0);sk.dataset.dragged='1'};
+ sk.addEventListener('pointerup',up);sk.addEventListener('pointercancel',up);
+ sk.addEventListener('click',e=>{if(sk.dataset.dragged)return;const b=e.target.closest('.sgm');if(!b)return;
+   pLoop=+b.dataset.k;pPos=secStart(pLoop);seekUpdate()})}
+seekDraw();
+// practice playback (simulated) and the metronome. BPM and time signature come from the import.
+const BPM=72,BEATS=4;let pPlaying=false,pSpeed=100,metOn=false,metFree0=0,lastBeat=-1,lastT=0,actx=null;
+function click(acc){try{actx??=new (window.AudioContext||window.webkitAudioContext)();const o=actx.createOscillator(),g=actx.createGain(),t=actx.currentTime;
+  o.frequency.value=acc?1500:1000;g.gain.setValueAtTime(.12,t);g.gain.exponentialRampToValueAtTime(.001,t+.05);o.connect(g).connect(actx.destination);o.start(t);o.stop(t+.06)}catch(e){}}
+function metShow(){const m=$('#met');m.classList.toggle('on',metOn);m.classList.toggle('sync',metOn&&pPlaying);
+  $('#metMode').textContent=pPlaying?'Following the song':'Free · press play to sync';
+  $('#metBpm').textContent=Math.round(BPM*pSpeed/100);$('#pMet').classList.toggle('on',metOn);$('#pMet').setAttribute('aria-pressed',metOn);
+  if(!metOn)$$('#metBars i').forEach(x=>x.classList.remove('hit'));lastBeat=-1}
+function beat(n){if(n===lastBeat)return;lastBeat=n;const k=n%BEATS;$$('#metBars i').forEach((x,j)=>x.classList.toggle('hit',j===k));click(k===0)}
+function pFrame(now){const dt=Math.min(.1,(now-(lastT||now))/1000);lastT=now;
+  if(pPlaying){pPos+=dt*pSpeed/100;const ls=secStart(pLoop),le=ls+PSEC[pLoop][2];
+    if(!pEdOpen()&&$('#pLoopBtn').classList.contains('on')&&pPos>=le&&pPos-dt*pSpeed/100<le+.01)pPos=ls;
+    if(pPos>=PTOT){pPos=PTOT;pSetPlay(false)}
+    seekUpdate();pepUI()}
+  if(metOn){if(pPlaying)beat(Math.floor(pPos*BPM/60)); // locked to the song's beat grid
+    else beat(Math.floor((now-metFree0)/1000*BPM*pSpeed/100/60))}
+  requestAnimationFrame(pFrame)}
+function pSetPlay(on){pPlaying=on;$('#pPlay use').setAttribute('href',on?'#pause':'#play');$('#pPlay').setAttribute('aria-label',on?'Pause':'Play');
+  metOn=on; // playing brings the metronome in, locked to the song; pausing stops it (turn it back on from the side)
+  metFree0=performance.now();
+  metShow()}
+$('#pPlay').onclick=()=>pSetPlay(!pPlaying);
+$('#pMet').onclick=()=>{metOn=!metOn;metFree0=performance.now();metShow()};
+$('#pLoopBtn').onclick=e=>e.currentTarget.classList.toggle('on');
+$$('[data-spd]').forEach(b=>b.onclick=()=>{pSpeed=Math.max(50,Math.min(150,pSpeed+ +b.dataset.spd));$('#pSpd').textContent=pSpeed+'%';
+  const keep=lastBeat;metShow();if(!pPlaying)metFree0=performance.now()});
+// practice lyrics: the whole song as a timeline, the current line follows playback
+const CH4=["When [G]we've been [G7]there ten [C]thousand [G]years,",'Bright [G]shining [Em]as the [D]sun,',"We've [G]no less [G7]days to [C]sing God's [G]praise",'Than [Em]when we\'d [D]first be[G]gun.'];
+const BR=['The [C]earth shall [G]soon dis[D]solve like [Em]snow,','The [C]sun for[G]bear to [D]shine;','But [C]God, who [G]called me [D]here be[Em]low,','Will [C]be for[D]ever [G]mine.'];
+const PLINES={V1,V2,V3,C:CH4,B:BR},PHEAD={i:'Intro',o:'Outro',c:'Chorus',b:'Bridge'};
+const secName=([t,l])=>PHEAD[t]||'Verse '+l.slice(1);
+// practice lyrics are their own copy: lines with start times, plus the recording's sections in its order.
+// A section starts where its first line starts (an empty one keeps its own time), so the seek line follows the lyrics.
+const PMK=[],PLINE=[];{let st=0;PSEC.forEach((S,k)=>{const [t,l,d]=S,ls=t==='i'||t==='o'?[]:PLINES[l];
+  PMK.push({name:secName(S),c:PCOL[t],at:PLINE.length,t:ls.length?null:st});ls.forEach((x,n)=>PLINE.push({text:x,t:Math.round((st+n*d/ls.length)*10)/10}));st+=d})}
+const pmStart=k=>{const m=PMK[k],end=k<PMK.length-1?PMK[k+1].at:PLINE.length;return m.at<end?PLINE[m.at].t:(m.t??0)};
+function psecFromLyrics(){const st=PMK.map((m,k)=>k===0?0:pmStart(k));
+  PSEC.forEach((S,k)=>S[2]=Math.max(.5,(k<PSEC.length-1?st[k+1]:PTOT)-st[k]))}
+let LYR=[];
+const sgs=l=>parse(l).map(([c,t])=>`<span class="sg"><span class="ch">${c||'&nbsp;'}</span><span>${t||'&nbsp;'}</span></span>`).join('');
+function lyrBuild(){LYR=[];
+  PMK.forEach((m,k)=>{const end=k<PMK.length-1?PMK[k+1].at:PLINE.length;
+    if(m.at===end)LYR.push({t0:pmStart(k),k,head:m.name,text:null});
+    else for(let n=m.at;n<end;n++)LYR.push({t0:PLINE[n].t,k,head:n===m.at?m.name:null,text:PLINE[n].text})});
+  $('#lyrs').innerHTML=LYR.map((L,n)=>(L.head?`<div class="lyh">${L.head}</div>`:'')+(L.text?`<div class="ll" data-n="${n}">${sgs(L.text)}</div>`:`<div class="ll inst" data-n="${n}">Instrumental</div>`)).join('');
+  lyrCur=-1}
+let lyrCur=-1;
+// the current line always sits in the middle; the view itself can't be scrolled by hand
+function lyrUpdate(force){if(!LYR.length)return;let n=0;for(let i=0;i<LYR.length;i++)if(LYR[i].t0<=pPos+.05)n=i;
+  if(n===lyrCur&&!force)return;lyrCur=n;
+  $$('#lyrs .ll').forEach(el=>{const i=+el.dataset.n;el.classList.toggle('cur',i===n);el.classList.toggle('past',i<n)});
+  const box=$('#lyrs'),el=$(`#lyrs .ll[data-n="${n}"]`);
+  box.scrollTo({top:el.offsetTop+el.offsetHeight/2-box.clientHeight/2,behavior:force?'auto':'smooth'})}
+$('#lyrs').addEventListener('wheel',e=>e.preventDefault(),{passive:false});
+$('#lyrs').addEventListener('click',e=>{const el=e.target.closest('.ll');if(!el)return;pPos=LYR[+el.dataset.n].t0;seekUpdate()});
+// edit mode: the same chord editor as the chart, plus a player and tap-along timing.
+// Play the track and tap as each line starts; − and + nudge a line by half a second.
+const pEd=makeEditor($('#pEdit'),{timing:true,now:()=>pPos,
+  onSave:(lines,MK,TM)=>{PLINE.length=0;lines.forEach((x,i)=>PLINE.push({text:x,t:TM[i]}));
+    MK.forEach((m,k)=>Object.assign(PMK[k],{at:m.at,t:m.t??null}));
+    psecFromLyrics();seekDraw();lyrBuild();lyrUpdate(true)}});
+const pEdOpen=()=>$('#pEdit').classList.contains('open');
+$('#pEdMode').addEventListener('click',e=>{const b=e.target.closest('[data-mode]');if(!b)return;
+  $$('#pEdMode button').forEach(x=>x.classList.toggle('on',x===b));pEd.setMode(b.dataset.mode);
+  if(b.dataset.mode==='timing'){pEd.playing(pPos);const el=$('#pEdit .etm.now');el&&el.scrollIntoView({block:'center'})}pepUI()});
+function lyEdOpen(){$('#pEdit').classList.add('open'); // visible first, so chord widths can be measured
+  $$('#pEdMode button').forEach((x,i)=>x.classList.toggle('on',i===0));pEd.mode='chords';$('#pEdit').classList.remove('mode-timing');
+  pEd.load(PLINE.map(x=>x.text),PMK.map(m=>({name:m.name,c:m.c,at:m.at,t:m.t})),PLINE.map(x=>x.t));
+  const k=LYR[lyrCur]?.k??0,mk=$(`#pEdit .emk[data-m="${k}"]`);if(mk){$('#pEdit .edScroll').scrollTop=mk.offsetTop-200}pepUI()}
+function pepUI(){if(!pEdOpen())return;const sk=$('#pepSeek');sk.value=pPos;fill(sk);
+  $('#pepT').textContent=Math.floor(pPos/60)+':'+(pPos%60).toFixed(1).padStart(4,'0');
+  $('#pepPlay use').setAttribute('href',pPlaying?'#pause':'#play');
+  pEd.playing(pPos)}
+$('#pepPlay').onclick=()=>{pSetPlay(!pPlaying);pepUI()};
+$('#pepSeek').addEventListener('input',e=>{pPos=+e.target.value;seekUpdate();pepUI()});
+$('#lyEdit').onclick=lyEdOpen;
+$('#pEdCancel').onclick=()=>$('#pEdit').classList.remove('open');
+$('#pEdDone').onclick=()=>{if(pEd.isDirty())pEd.save();$('#pEdit').classList.remove('open')};
+lyrBuild();
+// same height as the stems panel
+function lyrSize(){$('#lyr').style.height=$('.pr .mix').offsetHeight+'px';lyrUpdate(true)}
+window.lyrReady=true;setTimeout(lyrSize,0); // after the mixer below is built
+metShow();requestAnimationFrame(pFrame);
 $('#mixer').innerHTML=STEMS.map(([n,ic,c,v])=>`<div class="stem" style="--c:${c}"><span class="ic">${svg(ic)}</span><span class="nm">${n}</span><input class="rng" type="range" min="0" max="100" value="${v}" style="--c:${c}" aria-label="${n} volume"><button class="ms m" aria-label="Mute ${n}">M</button><button class="ms s" aria-label="Solo ${n}">S</button></div>`).join('');
 $('#mixer').addEventListener('click',e=>{const b=e.target.closest('.ms');if(!b)return;b.classList.toggle('on');
   const solos=$$('#mixer .ms.s.on').map(x=>x.closest('.stem'));
