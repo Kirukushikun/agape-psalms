@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Enums\Stem;
 use App\Models\Song;
+use App\Models\SongRequest;
 use App\Models\Track;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
@@ -28,7 +29,7 @@ class ScaffoldRoutesTest extends TestCase
             'setlist song' => ['/setlists/1/2', 'Setlist song'],
             'tracks' => ['/tracks', 'Tracks'],
             'new split' => ['/tracks/new', 'New split'],
-            'practice' => ['/songs/amazing-grace/practice', 'Practice'],
+            'practice' => ['/tracks/1/practice', 'Practice'],
             'live (nobody)' => ['/live', 'Nobody is live'],
             'settings' => ['/settings', 'Settings'],
             'people' => ['/people', 'People'],
@@ -38,10 +39,12 @@ class ScaffoldRoutesTest extends TestCase
     #[DataProvider('routes')]
     public function test_every_mockup_screen_has_a_route(string $url, string $title): void
     {
-        if ($title === 'Practice') {   // the player needs all six stems
+        if ($title === 'Practice') {   // the player needs a track with all six stems
+            $req = SongRequest::create(['song_id' => Song::where('slug', 'amazing-grace')->value('id'), 'title' => 'Amazing Grace', 'status' => 'ready', 'source' => 'upload']);
             foreach (Stem::cases() as $s) {
-                Track::create(['song_id' => Song::where('slug', 'amazing-grace')->value('id'), 'stem' => $s, 'path' => 'x', 'size' => 1]);
+                Track::create(['song_request_id' => $req->id, 'stem' => $s, 'path' => 'x', 'size' => 1]);
             }
+            $url = "/tracks/{$req->id}/practice";
         }
         $this->get($url)->assertOk()->assertSee($title, false)->assertSee('<symbol id="search"', false);
     }

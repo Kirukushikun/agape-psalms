@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-#[Fillable(['song_id', 'stem', 'path', 'size', 'mime'])]
+#[Fillable(['song_request_id', 'stem', 'path', 'size', 'mime'])]
 class Track extends Model
 {
     protected function casts(): array
@@ -15,8 +15,8 @@ class Track extends Model
         return ['stem' => Stem::class];
     }
 
-    public function song(): BelongsTo
+    public function request(): BelongsTo
     {
-        return $this->belongsTo(Song::class);
+        return $this->belongsTo(SongRequest::class, 'song_request_id');
     }
 }

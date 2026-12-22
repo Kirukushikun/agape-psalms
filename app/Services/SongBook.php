@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Enums\SectionType;
 use App\Models\Song;
+use App\Models\SongRequest;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -57,7 +58,6 @@ class SongBook
     public function create(array $meta, array $sections, ?User $by = null): Song
     {
         return DB::transaction(function () use ($meta, $sections, $by) {
-            $held = Song::where('listed', false)->whereRaw('lower(title) = ?', [mb_strtolower(trim($meta['title']))])->first();
             $key = $meta['key'] ?? null;
             if (! $key || Chords::index($key) === null) {
                 $key = ChordPro::guessKey(array_map(fn ($s) => ['lines' => $s['lines']], $sections)) ?? 'G';
@@ -70,23 +70,14 @@ class SongBook
                 'key' => $key,
                 'tempo_bpm' => $tempo,
                 'time_signature' => $meta['time'] ?? null,
-                'listed' => true,
             ];
-            // a song that only holds split tracks becomes this Library song, tracks and all
-            $song = $held ? tap($held)->update($fields) : Song::create($fields + ['slug' => $this->slugFor($meta['title']), 'created_by' => $by?->id]);
+            $song = Song::create($fields + ['slug' => $this->slugFor($meta['title']), 'created_by' => $by?->id]);
+            // tracks already split under this title point at the new song (a reference only)
+            SongRequest::whereNull('song_id')->whereRaw('lower(title) = ?', [mb_strtolower(trim($meta['title']))])->update(['song_id' => $song->id]);
             $this->replaceChart($song, $sections);
 
             return $song;
         });
-    }
-
-    /** A song that only holds split tracks: title and artist, no chart, not in the Library. */
-    public function createUnlisted(string $title, string $artist, ?User $by = null): Song
-    {
-        return Song::create([
-            'slug' => $this->slugFor($title), 'title' => $title, 'artist' => $artist,
-            'key' => 'G', 'listed' => false, 'created_by' => $by?->id,
-        ]);
     }
 
     /** Export as ChordPro text. */

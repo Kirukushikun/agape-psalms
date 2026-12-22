@@ -33,7 +33,6 @@ class Show extends Component
 
     public function mount(Song $song): void
     {
-        abort_unless($song->listed, 404);
         $this->song = $song;
         $mine = $this->mine();
         $this->key = $mine?->key ?: $song->key;

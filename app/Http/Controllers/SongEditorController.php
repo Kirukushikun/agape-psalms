@@ -14,7 +14,6 @@ class SongEditorController extends Controller
 {
     public function edit(Song $song, SongBook $book)
     {
-        abort_unless($song->listed, 404);
         $flat = $book->toFlat($book->chart($song));
 
         return view('songs.edit', ['song' => $song, 'slug' => $song->slug, 'lines' => $flat['lines'], 'marks' => $flat['marks']]);
@@ -22,7 +21,6 @@ class SongEditorController extends Controller
 
     public function update(Request $request, Song $song, SongBook $book): JsonResponse
     {
-        abort_unless($song->listed, 404);
         $data = $request->validate([
             'lines' => ['present', 'array', 'max:400'],
             'lines.*' => ['string', 'max:600'],
@@ -38,7 +36,6 @@ class SongEditorController extends Controller
 
     public function export(Song $song, SongBook $book)
     {
-        abort_unless($song->listed, 404);
         return response()->streamDownload(
             fn () => print ($book->export($song)),
             $song->slug.'.pro',

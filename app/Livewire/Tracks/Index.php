@@ -72,7 +72,7 @@ class Index extends Component
 
         [$req, $isNew] = $requests->request(auth()->user(), $this->title, $this->artist, $this->source, $this->link, $this->source === 'upload' ? $this->audio : null);
         if (! $isNew) {
-            $this->addError('title', "“{$req->song->title}” is already in ".$this->where($req).'.');
+            $this->addError('title', "“{$req->title}” is already in ".$this->where($req).'.');
 
             return;
         }
@@ -90,7 +90,7 @@ class Index extends Component
         $requests->retry(SongRequest::findOrFail($id), auth()->user());
     }
 
-    /** Remove a request and its tracks (its song too, when the song only held the tracks). */
+    /** Remove a track: its request and stems. A song that points at it is untouched. */
     public function remove(int $id, SongRequests $requests): void
     {
         $req = SongRequest::with('song')->findOrFail($id);
@@ -101,7 +101,7 @@ class Index extends Component
 
             return;
         }
-        $this->dispatch('toast', message: "Deleted {$req->song->title}");
+        $this->dispatch('toast', message: "Deleted {$req->title}");
     }
 
     public function chooseFor(int $id): void
@@ -138,7 +138,7 @@ class Index extends Component
     public function render(SongRequests $requests)
     {
         $requests->releaseStale();
-        $all = SongRequest::with(['song', 'claimer'])->orderBy('id')->get();
+        $all = SongRequest::with(['tracks', 'claimer'])->orderBy('id')->get();
         $line = $all->where('status', RequestStatus::Pending)->values();
 
         return view('livewire.tracks.index', [
@@ -146,7 +146,7 @@ class Index extends Component
             'failed' => $all->where('status', RequestStatus::Failed)->values(),
             'waiting' => $line,
             'ready' => $all->where('status', RequestStatus::Ready)->values()->map(fn ($r) => [
-                'request' => $r, 'size' => $requests->total($r->song), 'count' => $r->song->tracks()->count(),
+                'request' => $r, 'size' => $requests->total($r), 'count' => $r->tracks()->count(),
             ]),
             'stems' => Stem::cases(),
             'canSplit' => Gate::allows('split-songs'),

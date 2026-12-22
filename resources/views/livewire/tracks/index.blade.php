@@ -13,12 +13,12 @@
         <div class="job" wire:key="job-{{ $job->id }}" wire:poll.10s>
             <div class="top">
                 <div class="ring"><svg viewBox="0 0 68 68"><circle cx="34" cy="34" r="29" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="6"/><circle cx="34" cy="34" r="29" fill="none" stroke="#C9F36A" stroke-width="6" stroke-linecap="round" stroke-dasharray="182.2" stroke-dashoffset="{{ round(182.2 * (1 - $pct / 100), 1) }}"/></svg><b>{{ $pct }}%</b></div>
-                <div style="flex:1;min-width:0"><div class="k">Splitting now</div><h2>{{ $job->song->title }}</h2><p>On {{ $job->claimer?->name ?? 'the church PC' }} · you can close the app</p></div>
+                <div style="flex:1;min-width:0"><div class="k">Splitting now</div><h2>{{ $job->title }}</h2><p>On {{ $job->claimer?->name ?? 'the church PC' }} · you can close the app</p></div>
             </div>
             <x-tracks.stages :pct="$pct" />
             <div class="stems">
                 @foreach ($stems as $n => $st)
-                    <span @class(['d' => $job->song->tracks->contains('stem', $st)]) style="--c:{{ $st->color() }}"><x-ui.icon :name="$st->icon()" />{{ $st->label() }}</span>
+                    <span @class(['d' => $job->tracks->contains('stem', $st)]) style="--c:{{ $st->color() }}"><x-ui.icon :name="$st->icon()" />{{ $st->label() }}</span>
                 @endforeach
             </div>
         </div>
@@ -29,8 +29,8 @@
         @foreach ($failed as $f)
             <div class="alert" wire:key="failed-{{ $f->id }}">
                 <div class="hd">
-                    <x-ui.art :title="$f->song->title" :size="44" />
-                    <div class="tx"><b>{{ $f->song->title }}</b><span>Requested {{ $f->created_at->diffForHumans() }}</span></div>
+                    <x-ui.art :title="$f->title" :size="44" />
+                    <div class="tx"><b>{{ $f->title }}</b><span>Requested {{ $f->created_at->diffForHumans() }}</span></div>
                     <span class="tag red"><span class="dot"></span>Failed</span>
                 </div>
                 <p>{{ $f->failed_reason }}</p>
@@ -40,7 +40,7 @@
                             <input type="file" accept="audio/*" hidden wire:model="replacement" wire:click="chooseFor({{ $f->id }})" x-on:livewire-upload-finish="$wire.replaceAudio()">
                         </label>
                         <button type="button" class="btn" wire:click="retry({{ $f->id }})"><x-ui.icon name="retry" />Try again</button>
-                        <button type="button" class="btn" wire:click="remove({{ $f->id }})" wire:confirm="Delete {{ $f->song->title }}? This can't be undone."><x-ui.icon name="trash" />Delete</button>
+                        <button type="button" class="btn" wire:click="remove({{ $f->id }})" wire:confirm="Delete {{ $f->title }}? This can't be undone."><x-ui.icon name="trash" />Delete</button>
                     </div>
                 @endif
             </div>
@@ -51,16 +51,16 @@
     <x-ui.section-header title="In line" :meta="count($waiting)" />
     @forelse ($waiting as $w)
         <div class="q" wire:key="wait-{{ $w->id }}">
-            <x-ui.art :title="$w->song->title" />
+            <x-ui.art :title="$w->title" />
             <div class="m" @style(['border:0' => $loop->last])>
-                <div class="tx"><b>{{ $w->song->title }}</b><span>{{ $loop->first ? 'Next' : 'Waiting' }} · by {{ $w->requester?->name ?? 'someone' }}</span></div>
+                <div class="tx"><b>{{ $w->title }}</b><span>{{ $loop->first ? 'Next' : 'Waiting' }} · by {{ $w->requester?->name ?? 'someone' }}</span></div>
                 {{-- One song at a time: only the first in line can be started; the rest wait their turn. --}}
                 @if ($canSplit && $loop->first)
                     <button type="button" class="pill acc" style="height:32px" data-sp-run data-id="{{ $w->id }}">Split now</button>
                 @else
                     <span class="tag"><x-ui.icon name="clock" :size="13" />Waiting</span>
                 @endif
-                @if ($canManage || $w->requested_by === auth()->id())<button type="button" class="ib sm" aria-label="Delete" wire:click="remove({{ $w->id }})" wire:confirm="Delete {{ $w->song->title }} and its tracks? This can't be undone."><x-ui.icon name="trash" :size="17" /></button>@endif
+                @if ($canManage || $w->requested_by === auth()->id())<button type="button" class="ib sm" aria-label="Delete" wire:click="remove({{ $w->id }})" wire:confirm="Delete {{ $w->title }} and its tracks? This can't be undone."><x-ui.icon name="trash" :size="17" /></button>@endif
             </div>
         </div>
     @empty
@@ -69,15 +69,13 @@
 
     <x-ui.section-header title="Ready" :meta="count($ready)" />
     @foreach ($ready as $r)
-        <div class="q" wire:key="ready-{{ $r['request']->id }}">
-            <x-ui.art :title="$r['request']->song->title" />
+        <div class="q" wire:key="ready-{{ $r['request']->id }}" style="position:relative">
+            <x-ui.art :title="$r['request']->title" />
             <div class="m" @style(['border:0' => $loop->last])>
-                <div class="tx"><b>{{ $r['request']->song->title }}</b><span>{{ $r['count'] }} stems · {{ \Illuminate\Support\Number::fileSize($r['size'], 0) }}</span></div>
-                <span style="display:flex;align-items:center;gap:6px">
-                    <a href="{{ route('practice', $r['request']->song) }}" class="pill" style="height:32px;color:var(--acc)">Practice</a>
-                    @if ($canManage || $r['request']->requested_by === auth()->id())<button type="button" class="ib sm" aria-label="Delete" wire:click="remove({{ $r['request']->id }})" wire:confirm="Delete {{ $r['request']->song->title }} and its tracks? This can't be undone."><x-ui.icon name="trash" :size="17" /></button>@endif
-                </span>
+                <div class="tx"><b>{{ $r['request']->title }}</b><span>{{ $r['count'] }} stems · {{ \Illuminate\Support\Number::fileSize($r['size'], 0) }}</span></div>
+                @if ($canManage || $r['request']->requested_by === auth()->id())<button type="button" class="ib sm" style="position:relative;z-index:2" aria-label="Delete" wire:click="remove({{ $r['request']->id }})" wire:confirm="Delete {{ $r['request']->title }} and its tracks? This can't be undone."><x-ui.icon name="trash" :size="17" /></button>@endif
             </div>
+            <a href="{{ route('practice', $r['request']) }}" style="position:absolute;inset:0;z-index:1" aria-label="Practice {{ $r['request']->title }}"></a>
         </div>
     @endforeach
 

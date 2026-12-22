@@ -51,7 +51,7 @@ Route::middleware(['auth', 'active'])->group(function () {
     Route::get('/tracks', App\Livewire\Tracks\Index::class)->middleware(IsolateForSplitting::class)->name('tracks');
     Route::get('/tracks/new', App\Livewire\Tracks\Index::class)->middleware(IsolateForSplitting::class)->defaults('new', true)->name('tracks.new');
 
-    Route::get('/songs/{song}/tracks/{stem}', [StemController::class, 'show'])->name('tracks.stem');
+    Route::get('/tracks/{songRequest}/stems/{stem}', [StemController::class, 'show'])->whereNumber('songRequest')->name('tracks.stem');
 
     // The splitting PC (Admins only)
     Route::middleware('can:split-songs')->prefix('/tracks/splitter')->name('splitter.')->group(function () {
@@ -66,8 +66,8 @@ Route::middleware(['auth', 'active'])->group(function () {
     });
 
     // 07 Practice
-    Route::get('/songs/{song}/practice', [PracticeController::class, 'show'])->name('practice');
-    Route::put('/songs/{song}/practice', [PracticeController::class, 'save'])->middleware('can:manage-tracks')->name('practice.save');
+    Route::get('/tracks/{songRequest}/practice', [PracticeController::class, 'show'])->whereNumber('songRequest')->name('practice');
+    Route::put('/tracks/{songRequest}/practice', [PracticeController::class, 'save'])->whereNumber('songRequest')->middleware('can:manage-tracks')->name('practice.save');
 
     // 08 / 09 Live: /live sends each person to the right door (operator and follower are separate on purpose)
     Route::get('/live', [LiveController::class, 'enter'])->name('live');

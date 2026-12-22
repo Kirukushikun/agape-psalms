@@ -5,8 +5,8 @@
         <div class="pr">
             <div class="nav">
                 <a href="{{ route('tracks') }}" class="ib sm" style="background:rgba(255,255,255,.08)" aria-label="Back to Tracks"><x-ui.icon name="chd" /></a>
-                <div class="tt"><b>{{ $song->title }}</b><span>Practice</span></div>
-                @if ($song->listed)
+                <div class="tt"><b>{{ $track->title }}</b><span>Practice</span></div>
+                @if ($song)
                     <a href="{{ route('songs.show', $song) }}" class="pill" style="height:36px;background:rgba(255,255,255,.08)"><x-ui.icon name="doc" :size="17" />Chart</a>
                 @else
                     <span style="width:60px"></span>

@@ -48,7 +48,7 @@
             <div class="v"><small>Capo</small><b>{{ $capo }}</b></div>
             <button type="button" wire:click="capoUp" aria-label="Capo up"><x-ui.icon name="plus" /></button>
         </div>
-        <a href="{{ route('practice', $slug) }}" class="pp"><x-ui.icon name="wave" />Practice</a>
+        <a href="{{ $song->request?->status === \App\Enums\RequestStatus::Ready ? route('practice', $song->request) : route('tracks.new', ['title' => $song->title]) }}" class="pp"><x-ui.icon name="wave" />Practice</a>
     </div>
 
     {{-- ⋯ menu --}}

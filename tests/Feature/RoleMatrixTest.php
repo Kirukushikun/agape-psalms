@@ -70,7 +70,7 @@ class RoleMatrixTest extends TestCase
     {
         $slug = 'amazing-grace';
         $setlist = Setlist::first();
-        $req = SongRequest::first() ?? null;
+        $req = SongRequest::create(['song_id' => Song::firstWhere('slug', $slug)->id, 'title' => 'Amazing Grace', 'status' => 'failed', 'source' => 'upload']);
 
         // guest, member, editor, leader, admin
         $routes = [
@@ -82,14 +82,14 @@ class RoleMatrixTest extends TestCase
             'new song' => [302, 403, 200, 200, 200, fn () => $this->get('/songs/new')],
             'chart editor' => [302, 403, 200, 200, 200, fn () => $this->get("/songs/$slug/edit")],
             'save chart' => [401, 403, 422, 422, 422, fn () => $this->putJson("/songs/$slug/chart", [])],
-            'practice' => [302, 302, 302, 302, 302, fn () => $this->get("/songs/$slug/practice")],   // no tracks yet: sent to ask for them
-            'save practice' => [401, 403, 403, 422, 422, fn () => $this->putJson("/songs/$slug/practice", [])],
+            'practice' => [302, 302, 302, 302, 302, fn () => $this->get("/tracks/{$req->id}/practice")],   // no tracks yet: sent to ask for them
+            'save practice' => [401, 403, 403, 422, 422, fn () => $this->putJson("/tracks/{$req->id}/practice", [])],
             'setlists' => [302, 200, 200, 200, 200, fn () => $this->get('/setlists')],
             'setlist song' => [302, 200, 200, 200, 200, fn () => $this->get("/setlists/{$setlist->id}/1")],
             'setlist offline' => [401, 200, 200, 200, 200, fn () => $this->getJson("/setlists/{$setlist->id}/offline.json")],
             'tracks' => [302, 200, 200, 200, 200, fn () => $this->get('/tracks')],
             'new split' => [302, 200, 200, 200, 200, fn () => $this->get('/tracks/new')],
-            'a stem' => [302, 404, 404, 404, 404, fn () => $this->get("/songs/$slug/tracks/vocals")],
+            'a stem' => [302, 404, 404, 404, 404, fn () => $this->get("/tracks/{$req->id}/stems/vocals")],
             'splitter claim' => [401, 403, 403, 403, 204, fn () => $this->postJson('/tracks/splitter/claim')],
             'live door' => [302, 200, 200, 200, 200, fn () => $this->get('/live')],
             'live state' => [401, 200, 200, 200, 200, fn () => $this->getJson('/live/state')],
@@ -108,7 +108,7 @@ class RoleMatrixTest extends TestCase
     {
         $this->as(Role::Admin);
         $song = Song::firstWhere('slug', 'amazing-grace');
-        $req = SongRequest::create(['song_id' => $song->id, 'requested_by' => User::first()->id, 'status' => 'pending', 'source' => 'upload']);
+        $req = SongRequest::create(['song_id' => $song->id, 'title' => 'T', 'requested_by' => User::first()->id, 'status' => 'pending', 'source' => 'upload']);
 
         foreach ([
             fn () => $this->postJson("/tracks/splitter/{$req->id}/heartbeat"),
@@ -179,7 +179,7 @@ class RoleMatrixTest extends TestCase
         $owner = User::factory()->role(Role::Member)->create();
         $song = Song::firstWhere('slug', 'amazing-grace');
         foreach ([Role::Member, Role::Editor, Role::Leader, Role::Admin] as $role) {
-            $req = SongRequest::updateOrCreate(['song_id' => $song->id], ['requested_by' => $owner->id, 'status' => 'failed', 'failed_reason' => 'x', 'source' => 'upload']);
+            $req = SongRequest::updateOrCreate(['song_id' => $song->id], ['title' => 'T', 'requested_by' => $owner->id, 'status' => 'failed', 'failed_reason' => 'x', 'source' => 'upload']);
             $this->as($role);
             $c = Livewire::test(Tracks::class)->call('retry', $req->id);
             $role->canManageTracks() ? $c->assertOk() : $c->assertForbidden();
@@ -188,12 +188,12 @@ class RoleMatrixTest extends TestCase
 
     public function test_a_partial_set_of_stems_is_not_served(): void
     {
-        $song = Song::firstWhere('slug', 'amazing-grace');
+        $req = SongRequest::create(['title' => 'Partial', 'status' => 'splitting', 'source' => 'upload']);
         $this->as(Role::Member);
         foreach (['vocals', 'drums'] as $stem) {
-            $song->tracks()->create(['stem' => $stem, 'path' => "tracks/{$song->id}/$stem", 'size' => 1, 'mime' => 'audio/ogg']);
+            $req->tracks()->create(['stem' => $stem, 'path' => "tracks/r{$req->id}/$stem", 'size' => 1, 'mime' => 'audio/ogg']);
         }
-        $this->get("/songs/{$song->slug}/tracks/vocals")->assertNotFound();
+        $this->get("/tracks/{$req->id}/stems/vocals")->assertNotFound();
         $this->assertCount(6, Stem::cases());
     }
 }

@@ -30,10 +30,10 @@ class TracksTest extends TestCase
         return app(SongRequests::class)->request(auth()->user(), $title, 'Ken', $source, 'https://youtu.be/dQw4w9WgXcQ')[0];
     }
 
-    private function allStems(Song $song): void
+    private function allStems(SongRequest $req): void
     {
         foreach (Stem::cases() as $s) {
-            app(SongRequests::class)->attachStems(auth()->user(), $song, [$s->value => UploadedFile::fake()->createWithContent($s->value.'.mp3', str_repeat('a', 1000))]);
+            app(SongRequests::class)->attachStems(auth()->user(), $req, [$s->value => UploadedFile::fake()->createWithContent($s->value.'.mp3', str_repeat('a', 1000))]);
         }
     }
 
@@ -45,54 +45,59 @@ class TracksTest extends TestCase
         $c = $this->request('Charlie');
         app(SongRequests::class)->claim(auth()->user());                  // Alpha: splitting
         $b->update(['status' => RequestStatus::Failed, 'failed_reason' => 'YouTube blocked it']);
-        $this->allStems($c->song);
+        $this->allStems($c);
 
         $this->get('/tracks')->assertOk()->assertSee('Splitting now')->assertSee('Alpha')
             ->assertSee('Needs attention')->assertSee('YouTube blocked it')
-            ->assertSee('Ready')->assertSee('6 stems')->assertSee(route('practice', $c->song), false);
+            ->assertSee('Ready')->assertSee('6 stems')->assertSee(route('practice', $c), false);
     }
 
-    public function test_a_split_does_not_put_a_song_in_the_library(): void
+    public function test_a_track_and_a_song_only_reference_each_other(): void
     {
         $this->signIn(Role::Editor);
         $req = $this->request('Hidden One');
-        $this->assertFalse($req->song->listed);
-        $this->get('/')->assertDontSee('Hidden One');
-        $this->get(route('songs.show', $req->song))->assertNotFound();
+        $this->assertNull($req->song_id);
+        $this->assertSame(0, Song::count());
 
-        // writing it in the Library later adopts the same song, tracks and all
-        $this->allStems($req->song);
+        // a song written later with the same title is linked to the track
         $song = app(SongBook::class)->create(['title' => 'Hidden One'], [['type' => 'verse', 'lines' => ['La la']]], auth()->user());
-        $this->assertSame($req->song_id, $song->id);
-        $this->assertTrue($song->fresh()->listed);
-        $this->assertSame(6, $song->tracks()->count());
+        $this->assertSame($song->id, $req->fresh()->song_id);
+        // and asking for a song's tracks points the track at that song
+        $other = app(SongBook::class)->create(['title' => 'Has Song'], [['type' => 'verse', 'lines' => ['x']]]);
+        $this->assertSame($other->id, $this->request('Has Song')->song_id);
+
+        // deleting the song leaves the track
+        $this->allStems($req);
+        $song->delete();
+        $this->assertNull($req->fresh()->song_id);
+        $this->assertSame(6, $req->fresh()->tracks()->count());
     }
 
-    public function test_deleting_a_ready_request_removes_tracks_and_a_hidden_song(): void
-    {
-        $this->signIn(Role::Leader);
-        $req = $this->request('Gone');
-        $this->allStems($req->song);
-        Livewire::test(Index::class)->call('remove', $req->id)->assertDispatched('toast');
-        $this->assertSame(0, SongRequest::count());
-        $this->assertSame(0, Song::where('title', 'Gone')->count());
-        $this->assertSame([], Storage::disk('local')->allFiles('tracks'));
-    }
-
-    public function test_deleting_keeps_a_library_song_and_refuses_a_splitting_one(): void
+    public function test_deleting_a_track_removes_its_stems_but_never_the_song(): void
     {
         $this->signIn(Role::Leader);
         $song = app(SongBook::class)->create(['title' => 'Kept'], [['type' => 'verse', 'lines' => ['x']]], auth()->user());
         $req = $this->request('Kept');
-        $this->allStems($song);
-        Livewire::test(Index::class)->call('remove', $req->id);
+        $this->allStems($req);
+        Storage::disk('local')->assertExists('tracks/r'.$req->id.'/vocals');
+        Livewire::test(Index::class)->call('remove', $req->id)->assertDispatched('toast');
         $this->assertNotNull(Song::find($song->id));
-        $this->assertSame(0, $song->tracks()->count());
+        $this->assertSame(0, SongRequest::count());
+        $this->assertSame(0, \App\Models\Track::count());
+        $this->assertSame([], Storage::disk('local')->allFiles('tracks'));
+    }
 
+    public function test_a_track_being_split_cannot_be_deleted_and_ready_tracks_open_practice(): void
+    {
+        $this->signIn(Role::Leader);
         $busy = $this->request('Busy');
         app(SongRequests::class)->claim(auth()->user());
         Livewire::test(Index::class)->call('remove', $busy->id);
         $this->assertNotNull(SongRequest::find($busy->id));
+
+        $ready = $this->request('Done');
+        $this->allStems($ready);
+        $this->get('/tracks')->assertSee('href="'.route('practice', $ready).'"', false)->assertDontSee('>Practice</a>', false);
     }
 
     public function test_new_split_route_opens_the_sheet(): void
@@ -102,13 +107,14 @@ class TracksTest extends TestCase
         $this->get('/tracks')->assertDontSee("open-sheet', { name: 'new-split' }", false);
     }
 
-    public function test_a_member_can_ask_for_a_song_by_link_and_it_creates_the_song(): void
+    public function test_a_member_can_ask_for_tracks_by_link_without_making_a_song(): void
     {
         $this->signIn(Role::Member);
         Livewire::test(Index::class)->call('setSource', 'link')->set('title', 'Doxology')->set('link', 'https://youtube.com/watch?v=abc')
             ->call('addToQueue')->assertHasNoErrors()->assertDispatched('close-sheet')->assertDispatched('toast')->assertSet('title', '');
         $this->assertSame('pending', SongRequest::first()->status->value);
-        $this->assertSame('Doxology', SongRequest::first()->song->title);
+        $this->assertSame('Doxology', SongRequest::first()->title);
+        $this->assertSame(0, Song::count());   // asking for tracks makes no song
     }
 
     public function test_an_uploaded_file_is_stored_privately(): void
@@ -177,13 +183,12 @@ class TracksTest extends TestCase
     public function test_stems_made_elsewhere_are_attached_and_the_request_is_ready_at_six(): void
     {
         $this->signIn();
-        $song = Song::first() ?? app(SongBook::class)->create(['title' => 'Own'], []);
-        $svc = app(SongRequests::class);
-        $svc->attachStems(auth()->user(), $song, ['vocals' => UploadedFile::fake()->create('v.mp3', 10)]);
-        $this->assertNull($song->fresh()->request);
-        $this->allStems($song->fresh());
-        $this->assertSame(RequestStatus::Ready, $song->fresh()->request->status);
-        $this->assertSame(6, $song->tracks()->count());
+        $req = $this->request('Own');
+        app(SongRequests::class)->attachStems(auth()->user(), $req, ['vocals' => UploadedFile::fake()->create('v.mp3', 10)]);
+        $this->assertNotSame(RequestStatus::Ready, $req->fresh()->status);
+        $this->allStems($req->fresh());
+        $this->assertSame(RequestStatus::Ready, $req->fresh()->status);
+        $this->assertSame(6, $req->tracks()->count());
     }
 
     public function test_the_new_split_sheet_has_no_stems_tab(): void
@@ -195,11 +200,11 @@ class TracksTest extends TestCase
     public function test_stems_are_served_to_signed_in_people_only_with_range(): void
     {
         $this->signIn();
-        $song = $this->request()->song;
+        $song = $this->request();
         $this->allStems($song);
         $this->get(route('tracks.stem', [$song, 'vocals']))->assertOk()->assertHeader('Accept-Ranges', 'bytes');
         $this->withHeader('Range', 'bytes=0-9')->get(route('tracks.stem', [$song, 'drums']))->assertStatus(206);
-        $this->get("/songs/{$song->slug}/tracks/kazoo")->assertNotFound();
+        $this->get("/tracks/{$song->id}/stems/kazoo")->assertNotFound();
 
         auth()->logout();
         $this->get(route('tracks.stem', [$song, 'vocals']))->assertRedirect('/sign-in');
@@ -221,8 +226,8 @@ class TracksTest extends TestCase
         }
         $this->postJson(route('splitter.complete', $r))->assertOk();
         $this->assertSame(RequestStatus::Ready, $r->fresh()->status);
-        $this->assertSame(6, $r->song->tracks()->count());
-        Storage::disk('local')->assertExists('tracks/'.$r->song_id.'/vocals');
+        $this->assertSame(6, $r->tracks()->count());
+        Storage::disk('local')->assertExists('tracks/r'.$r->id.'/vocals');
     }
 
     public function test_a_stem_can_arrive_in_pieces_and_must_arrive_in_order(): void
@@ -234,18 +239,18 @@ class TracksTest extends TestCase
         $put = fn (string $u, string $body) => $this->call('PUT', $u, [], [], [], ['CONTENT_TYPE' => 'audio/ogg'], $body);
 
         $put($url(0, 10), 'abcd')->assertOk();
-        $this->assertSame(0, $r->song->tracks()->count());                 // not whole yet
+        $this->assertSame(0, $r->tracks()->count());                 // not whole yet
         $put($url(7, 10), 'hij')->assertStatus(422);                        // a piece is missing
         $put($url(4, 10), 'efghij')->assertOk();
-        $this->assertSame(1, $r->song->tracks()->count());
-        Storage::disk('local')->assertExists('tracks/'.$r->song_id.'/vocals');
-        Storage::disk('local')->assertMissing('tracks/'.$r->song_id.'/vocals.part');
-        $this->assertSame('abcdefghij', Storage::disk('local')->get('tracks/'.$r->song_id.'/vocals'));
-        $this->assertSame(10, $r->song->tracks()->first()->size);
+        $this->assertSame(1, $r->tracks()->count());
+        Storage::disk('local')->assertExists('tracks/r'.$r->id.'/vocals');
+        Storage::disk('local')->assertMissing('tracks/r'.$r->id.'/vocals.part');
+        $this->assertSame('abcdefghij', Storage::disk('local')->get('tracks/r'.$r->id.'/vocals'));
+        $this->assertSame(10, $r->tracks()->first()->size);
 
         $put($url(0, 5), 'abcdefgh')->assertStatus(422);                    // longer than it said
         $put($url(0, 3), 'xyz')->assertOk();                                // sending the stem again replaces it
-        $this->assertSame('xyz', Storage::disk('local')->get('tracks/'.$r->song_id.'/vocals'));
+        $this->assertSame('xyz', Storage::disk('local')->get('tracks/r'.$r->id.'/vocals'));
     }
 
     public function test_claiming_takes_the_oldest_and_nothing_when_empty(): void
@@ -373,14 +378,15 @@ class TracksTest extends TestCase
     {
         $this->signIn(Role::Admin);
         $r = $this->request('Bare');
-        $this->postJson(route('splitter.claim'))->assertJsonPath('lyrics', route('practice.save', $r->song));
+        $this->postJson(route('splitter.claim'))->assertJsonPath('lyrics', route('practice.save', $r));
 
         $this->postJson(route('splitter.release', $r));
-        $r->song->update(['practice' => ['marks' => [], 'lines' => [['text' => 'Hi', 't' => 1.0]]]]);
+        $r->update(['practice' => ['marks' => [], 'lines' => [['text' => 'Hi', 't' => 1.0]]]]);
         $this->postJson(route('splitter.claim'))->assertJsonPath('lyrics', null);
 
         $this->postJson(route('splitter.release', $r));
-        $r->song->update(['practice' => null, 'lyrics' => 'Praise God from whom all blessings flow']);
+        $r->update(['practice' => null]);
+        app(SongBook::class)->create(['title' => 'Bare'], [['type' => 'verse', 'lines' => ['Praise God from whom all blessings flow']]]);
         $this->postJson(route('splitter.claim'))->assertJsonPath('lyrics', null);
     }
 

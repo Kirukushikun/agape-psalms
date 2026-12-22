@@ -107,7 +107,7 @@ class Index extends Component
     {
         Gate::authorize('edit-setlists');
 
-        $song = Song::listed()->findOrFail($songId);
+        $song = Song::query()->findOrFail($songId);
         $added = $setlists->addSong(Setlist::findOrFail($setlistId), $song);
         $this->dispatch('toast', message: $added ? "Added {$song->title}" : "{$song->title} is already in this setlist");
     }
@@ -134,7 +134,7 @@ class Index extends Component
             'items' => $items,
             'others' => $pool->where('id', '!=', $current?->id),
             'candidates' => $current
-                ? Song::listed()->orderByRaw('lower(title)')->when($q !== '', fn ($w) => $w->where(fn ($m) => $m->whereRaw('lower(title) like ?', ['%'.$q.'%'])->orWhereRaw('lower(artist) like ?', ['%'.$q.'%'])))
+                ? Song::query()->orderByRaw('lower(title)')->when($q !== '', fn ($w) => $w->where(fn ($m) => $m->whereRaw('lower(title) like ?', ['%'.$q.'%'])->orWhereRaw('lower(artist) like ?', ['%'.$q.'%'])))
                     ->limit(40)->get(['id', 'title', 'artist'])->reject(fn ($s) => in_array($s->id, $inList, true))
                 : collect(),
         ]);

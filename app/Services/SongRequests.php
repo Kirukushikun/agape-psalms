@@ -22,7 +22,8 @@ use Illuminate\Support\Facades\Storage;
  *   Splitting -> Failed (reason) -> Pending (retry)
  *   Splitting -> Pending (the PC releases it, or goes quiet for CLAIM_MINUTES)
  *
- * A song is requested once: asking again shows the existing request instead of adding another.
+ * A track (a request and the stems it makes) is its own thing: it has a title and artist, and may point at a Library
+ * song with the same title. Deleting either leaves the other. A title is asked for once.
  */
 class SongRequests
 {
@@ -31,32 +32,28 @@ class SongRequests
 
     public const DISK = 'local';
 
-    public function __construct(private SongBook $book) {}
-
     /**
-     * Ask for a song's tracks. A song the Library does not have is made unlisted: it only holds the tracks
-     * (no chart, no lyrics, not in the Library, setlists or live). Writing it in the Library later adopts it.
+     * Ask for a song's tracks. Makes no song: if the Library has one with this title the track points at it.
      *
      * @return array{0: SongRequest, 1: bool} the request, and whether it is new
      */
     public function request(User $by, string $title, string $artist, string $source, ?string $link = null, ?UploadedFile $audio = null): array
     {
         return DB::transaction(function () use ($by, $title, $artist, $source, $link, $audio) {
-            $song = Song::whereRaw('lower(title) = ?', [mb_strtolower(trim($title))])->first()
-                ?? $this->book->createUnlisted(trim($title), trim($artist), $by);
-
-            if ($existing = $song->request) {
+            $title = trim($title);
+            if ($existing = SongRequest::whereRaw('lower(title) = ?', [mb_strtolower($title)])->first()) {
                 return [$existing, false];
             }
 
+            $song = Song::whereRaw('lower(title) = ?', [mb_strtolower($title)])->first();
             $req = SongRequest::create([
-                'song_id' => $song->id, 'requested_by' => $by->id, 'source' => $source,
-                'link' => $source === 'link' ? $link : null,
+                'song_id' => $song?->id, 'title' => $title, 'artist' => trim($artist) !== '' ? trim($artist) : ($song?->artist ?? ''),
+                'requested_by' => $by->id, 'source' => $source, 'link' => $source === 'link' ? $link : null,
             ]);
             if ($audio) {
                 $req->update(['source_path' => $audio->storeAs('sources', $req->id.'.'.$this->ext($audio), self::DISK)]);
             }
-            Activity::record('request.created', $req, ['song' => $song->title], $by->id);
+            Activity::record('request.created', $req, ['song' => $req->title], $by->id);
 
             return [$req, true];
         });
@@ -85,10 +82,7 @@ class SongRequests
         $req->update(['status' => RequestStatus::Pending, 'failed_reason' => null, 'claimed_by' => null, 'claimed_at' => null, 'progress' => 0]);
     }
 
-    /**
-     * Delete a request and the tracks it made. Not while a PC is splitting it (Stop it first). A song that only
-     * held the tracks goes with them; a Library song stays, without its tracks.
-     */
+    /** Delete a track: the request, its stems and their files. Not while a PC is splitting it (Stop it first). The song is untouched. */
     public function delete(SongRequest $req, User $by): void
     {
         $this->canManage($req, $by);
@@ -98,24 +92,22 @@ class SongRequests
         }
 
         DB::transaction(function () use ($req, $by) {
-            $song = $req->song;
-            Activity::record('request.deleted', $req, ['song' => $song->title], $by->id);
-            $this->purgeFiles($song);
-            $song->tracks()->delete();
-            $req->delete();
-            if (! $song->listed) {
-                $song->delete();
-            }
+            Activity::record('request.deleted', $req, ['song' => $req->title], $by->id);
+            $this->purgeFiles($req);
+            $req->delete();   // its tracks go with it
         });
     }
 
-    /** Remove a song's stem files and the source audio from the disk. */
-    public function purgeFiles(Song $song): void
+    /** Remove a track's stem files and the source audio from the disk. */
+    public function purgeFiles(SongRequest $req): void
     {
         $disk = Storage::disk(self::DISK);
-        $disk->deleteDirectory("tracks/{$song->id}");
-        if ($song->request?->source_path) {
-            $disk->delete($song->request->source_path);
+        foreach ($req->tracks as $t) {
+            $disk->delete($t->path);
+        }
+        $disk->deleteDirectory("tracks/r{$req->id}");
+        if ($req->source_path) {
+            $disk->delete($req->source_path);
         }
     }
 
@@ -133,7 +125,7 @@ class SongRequests
             }
             $req->update(['status' => RequestStatus::Splitting, 'claimed_by' => $by->id, 'claimed_at' => now(), 'progress' => 0]);
 
-            return $req->load('song');
+            return $req;
         });
     }
 
@@ -150,7 +142,7 @@ class SongRequests
         $this->claimedBy($req, $by);
         $req->update(['claimed_at' => now()]);
 
-        return $this->putStem($req->song, $stem, $stream, $mime);
+        return $this->putStem($req, $stem, $stream, $mime);
     }
 
     /**
@@ -168,7 +160,7 @@ class SongRequests
         }
 
         $disk = Storage::disk(self::DISK);
-        $part = "tracks/{$req->song_id}/{$stem->value}.part";
+        $part = "tracks/r{$req->id}/{$stem->value}.part";
         $have = $at === 0 ? 0 : ($disk->exists($part) ? $disk->size($part) : -1);
         if ($have !== $at) {
             throw new \DomainException('That piece is out of order. Send the track again from the start.');
@@ -179,11 +171,11 @@ class SongRequests
             return null;
         }
 
-        $final = "tracks/{$req->song_id}/{$stem->value}";
+        $final = "tracks/r{$req->id}/{$stem->value}";
         $disk->delete($final);
         $disk->move($part, $final);
 
-        return Track::updateOrCreate(['song_id' => $req->song_id, 'stem' => $stem], [
+        return Track::updateOrCreate(['song_request_id' => $req->id, 'stem' => $stem], [
             'path' => $final, 'size' => $disk->size($final), 'mime' => $mime ?: 'audio/mpeg',
         ]);
     }
@@ -191,7 +183,7 @@ class SongRequests
     public function complete(SongRequest $req, User $by): void
     {
         $this->claimedBy($req, $by);
-        $have = $req->song->tracks()->count();
+        $have = $req->tracks()->count();
         if ($have < count(Stem::cases())) {
             throw new \DomainException('Only '.$have.' of '.count(Stem::cases()).' stems have arrived.');
         }
@@ -227,47 +219,45 @@ class SongRequests
     // ---- stems the team already has (from Moises, say) -----------------------------------------
 
     /**
-     * Attach stems that were made elsewhere. The request, if the song has one, becomes Ready only when
-     * all six are there; one song, one request.
+     * Attach stems that were made elsewhere. The track becomes Ready only when all six are there.
      *
      * @param  array<string, UploadedFile>  $files  keyed by stem name
      */
-    public function attachStems(User $by, Song $song, array $files): int
+    public function attachStems(User $by, SongRequest $req, array $files): int
     {
         $n = 0;
         foreach (Stem::cases() as $stem) {
             if (isset($files[$stem->value])) {
                 $f = $files[$stem->value];
-                $this->putStem($song, $stem, fopen($f->getRealPath(), 'r'), $f->getMimeType());
+                $this->putStem($req, $stem, fopen($f->getRealPath(), 'r'), $f->getMimeType());
                 $n++;
             }
         }
 
-        if ($song->tracks()->count() === count(Stem::cases())) {
-            $req = $song->request ?? SongRequest::create(['song_id' => $song->id, 'requested_by' => $by->id, 'source' => 'stems']);
+        if ($req->tracks()->count() === count(Stem::cases())) {
             $req->update(['status' => RequestStatus::Ready, 'progress' => 100, 'claimed_by' => null, 'claimed_at' => null, 'failed_reason' => null]);
         }
-        Activity::record('tracks.attached', $song, ['count' => $n], $by->id);
+        Activity::record('tracks.attached', $req, ['count' => $n], $by->id);
 
         return $n;
     }
 
     // ---- reading ------------------------------------------------------------------------------
 
-    public function total(Song $song): int
+    public function total(SongRequest $req): int
     {
-        return (int) $song->tracks()->sum('size');
+        return (int) $req->tracks()->sum('size');
     }
 
-    private function putStem(Song $song, Stem $stem, $stream, ?string $mime): Track
+    private function putStem(SongRequest $req, Stem $stem, $stream, ?string $mime): Track
     {
-        $path = "tracks/{$song->id}/{$stem->value}";
+        $path = "tracks/r{$req->id}/{$stem->value}";
         Storage::disk(self::DISK)->put($path, $stream);
         if (is_resource($stream)) {
             fclose($stream);
         }
 
-        return Track::updateOrCreate(['song_id' => $song->id, 'stem' => $stem], [
+        return Track::updateOrCreate(['song_request_id' => $req->id, 'stem' => $stem], [
             'path' => $path, 'size' => Storage::disk(self::DISK)->size($path), 'mime' => $mime ?: 'audio/mpeg',
         ]);
     }

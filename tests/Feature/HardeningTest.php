@@ -67,12 +67,14 @@ class HardeningTest extends TestCase
         $this->seed(\Database\Seeders\DemoSeeder::class);
         $this->signIn(Role::Admin);
         $song = Song::firstWhere('slug', 'amazing-grace');
+        $track = \App\Models\SongRequest::create(['song_id' => $song->id, 'title' => 'Amazing Grace', 'status' => 'ready', 'source' => 'upload']);
         $song->delete();
+        $this->assertNotNull($track->fresh());   // a track outlives its song
+        $this->assertNull($track->fresh()->song_id);
 
-        foreach (['', '/export', '/edit', '/practice'] as $tail) {
+        foreach (['', '/export', '/edit'] as $tail) {
             $this->get("/songs/amazing-grace$tail")->assertNotFound();
         }
-        $this->get('/songs/amazing-grace/tracks/vocals')->assertNotFound();
     }
 
     public function test_the_live_operator_is_the_only_one_who_can_move_the_band_even_with_a_followers_session(): void
