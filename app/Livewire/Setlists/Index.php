@@ -108,7 +108,7 @@ class Index extends Component
         Gate::authorize('edit-setlists');
 
         $song = Song::query()->findOrFail($songId);
-        $added = $setlists->addSong(Setlist::findOrFail($setlistId), $song);
+        $added = $setlists->addSong(Setlist::findOrFail($setlistId), $song, true);
         $this->dispatch('toast', message: $added ? "Added {$song->title}" : "{$song->title} is already in this setlist");
     }
 
@@ -124,7 +124,7 @@ class Index extends Component
             $current = $pool->first();
         }
 
-        $items = $current ? $current->items()->with('song')->get() : collect();
+        $items = $current ? $current->items()->with(['song', 'leader'])->get() : collect();
         $inList = $items->pluck('song_id')->all();
         $q = mb_strtolower(trim($this->addQ));
 

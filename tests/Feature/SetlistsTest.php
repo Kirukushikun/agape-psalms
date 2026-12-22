@@ -36,6 +36,20 @@ class SetlistsTest extends TestCase
         return $this->sunday->items()->whereHas('song', fn ($q) => $q->where('title', $title))->first();
     }
 
+    public function test_a_song_added_by_hand_arrives_with_its_usual_leader_and_the_list_shows_them(): void
+    {
+        $song = Song::whereHas('leaderKeys')->whereDoesntHave('leaderKeys', fn ($q) => $q->whereNull('id'))->get()
+            ->first(fn ($s) => ! $this->sunday->items()->where('song_id', $s->id)->exists());
+        $this->assertNotNull($song);
+        $last = $song->leaderKeys()->orderByRaw('last_used_at is null')->orderByDesc('last_used_at')->orderBy('id')->first();
+
+        Livewire::test(Index::class)->call('addSong', $this->sunday->id, $song->id);
+        $item = $this->sunday->items()->where('song_id', $song->id)->first();
+        $this->assertSame($last->user_id, $item->leader_user_id);
+
+        $this->get('/setlists')->assertSee($last->user->name)->assertDontSee('about')->assertDontSee(' min<');
+    }
+
     public function test_it_lists_the_next_service_open_with_its_songs_in_order(): void
     {
         $this->get('/setlists')->assertOk()->assertSee('Sunday service')->assertSeeInOrder(

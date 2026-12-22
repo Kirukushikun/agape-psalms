@@ -1,5 +1,4 @@
 @php
-    $mins = fn ($n) => max(1, (int) round($n * 5.5));
     $dateBox = fn ($d) => ['dow' => strtoupper($d->format('D')), 'day' => $d->format('j'), 'mon' => strtoupper($d->format('M'))];
 @endphp
 <div>
@@ -28,7 +27,7 @@
         <div class="card" wire:key="open-{{ $current->id }}">
             <div class="top">
                 <div class="date"><small>{{ $d['dow'] }}</small><b>{{ $d['day'] }}</b><span>{{ $d['mon'] }}</span></div>
-                <div style="flex:1"><h2>{{ $current->name }}</h2><p>{{ $items->count() }} {{ $items->count() === 1 ? 'song' : 'songs' }} · about {{ $mins($items->count()) }} min</p></div>
+                <div style="flex:1"><h2>{{ $current->name }}</h2><p>{{ $items->count() }} {{ $items->count() === 1 ? 'song' : 'songs' }}</p></div>
                 @can('edit-setlists')
                     <button type="button" class="ib sm" style="background:none;color:var(--t3)" aria-label="Edit setlist" wire:click="startEdit({{ $current->id }})"><x-ui.icon name="more" /></button>
                 @endcan
@@ -65,7 +64,7 @@
                     <div class="ss" wire:key="ss-{{ $it->id }}" wire:sort:item="{{ $it->id }}">
                         <span class="n">{{ $i + 1 }}</span>
                         <x-ui.art :title="$it->song->title" />
-                        <a class="tx" href="{{ route('setlists.show', [$current->id, $i + 1]) }}"><b>{{ $it->song->title }}</b><span>{{ $it->song->artist }}</span></a>
+                        <a class="tx" href="{{ route('setlists.show', [$current->id, $i + 1]) }}"><b>{{ $it->song->title }}</b><span>{{ $it->song->artist }}@if ($it->leader) · <em style="font-style:normal;color:var(--acc)">{{ $it->leader->name }}</em>@endif</span></a>
                         <span class="key">{{ $it->key() }}</span>
                         @can('edit-setlists')
                             <span class="grip" wire:sort:handle aria-label="Drag to reorder"><x-ui.icon name="grip" :size="18" /></span>
@@ -84,7 +83,7 @@
                 @php($od = $dateBox($o->service_date))
                 <div class="card" @style(['margin-top:12px' => ! $loop->first]) wire:key="later-{{ $o->id }}"><button type="button" class="mini-card" style="width:100%;text-align:left;background:none;border:0;color:inherit;font:inherit;cursor:pointer" wire:click="expand({{ $o->id }})">
                     <div class="date"><small>{{ $od['dow'] }}</small><b>{{ $od['day'] }}</b><span>{{ $od['mon'] }}</span></div>
-                    <div style="flex:1"><b style="font-size:17px;font-weight:600">{{ $o->name }}</b><div style="font-size:14px;color:var(--t2);margin-top:2px">{{ $o->items_count }} {{ $o->items_count === 1 ? 'song' : 'songs' }} · about {{ $mins($o->items_count) }} min</div></div>
+                    <div style="flex:1"><b style="font-size:17px;font-weight:600">{{ $o->name }}</b><div style="font-size:14px;color:var(--t2);margin-top:2px">{{ $o->items_count }} {{ $o->items_count === 1 ? 'song' : 'songs' }}</div></div>
                     <x-ui.icon name="chr" style="color:var(--t3)" />
                 </button></div>
             @endforeach
