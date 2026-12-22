@@ -83,7 +83,7 @@
                 @php($od = $dateBox($o->service_date))
                 <div class="card" @style(['margin-top:12px' => ! $loop->first]) wire:key="later-{{ $o->id }}"><button type="button" class="mini-card" style="width:100%;text-align:left;background:none;border:0;color:inherit;font:inherit;cursor:pointer" wire:click="expand({{ $o->id }})">
                     <div class="date"><small>{{ $od['dow'] }}</small><b>{{ $od['day'] }}</b><span>{{ $od['mon'] }}</span></div>
-                    <div style="flex:1"><b style="font-size:17px;font-weight:600">{{ $o->name }}</b><div style="font-size:14px;color:var(--t2);margin-top:2px">{{ $o->items_count }} {{ $o->items_count === 1 ? 'song' : 'songs' }}@if ($o->leader) · led by {{ $o->leader->name }}@endif</div></div>
+                    <div style="flex:1"><b style="font-size:17px;font-weight:600">{{ $o->name }}</b><div style="font-size:14px;color:var(--t2);margin-top:2px">{{ $o->items_count }} {{ $o->items_count === 1 ? 'song' : 'songs' }}@if ($o->leader) · led by <b style="color:var(--acc);font-weight:600">{{ $o->leader->name }}</b>@endif</div></div>
                     <x-ui.icon name="chr" style="color:var(--t3)" />
                 </button></div>
             @endforeach
