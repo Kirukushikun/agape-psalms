@@ -30,6 +30,21 @@ A song can be added in seconds as a chart only. Tracks can be attached later.
 - Search, and grouping by title or artist
 - Auto-scroll
 - ChordPro import and export (`[C]First line [G]here`), so songs can move to and from other apps
+- Search on Ultimate Guitar: a button that opens their search for the song title in a new tab, where versions and star ratings can be compared
+- Paste to import: paste a copied chart (chords written above the lyrics) and it becomes an editable chart
+
+### Live mode
+
+For services: one person, the operator, moves the whole team through the song from their phone. The operator usually plays an instrument too, so moving takes a single tap.
+
+- **Starting:** the operator taps Go live on a song or setlist. The team's phones join and show a LIVE badge.
+- **Operator:** the bottom bar (normally Key, Capo and Practice) becomes the song's sections in the order they are sung, for example V1 · PC · C · V2 · PC · C · B · C. A repeated section gets its own button each time. Tapping one sends everyone there. The current section is filled, the next one outlined and past ones dimmed.
+- **Everyone:** when the operator taps, every screen jumps so that section's header is at the top, and the header glows. Nothing else is dimmed or boxed. Between taps anyone can scroll freely.
+- **Sync by section, not by scroll position:** screens differ in size, text size, key and capo, so the app sends which section is current and each phone scrolls its own layout to it.
+- **Setlists:** when the operator moves to the next song, everyone moves with them.
+- **Followers:** the bottom bar shows who they are following and where the band is, with a Leave button. While following they don't see Key and Capo. After leaving, their screen stops jumping, the LIVE badge turns grey, and their own Key and Capo come back with a Rejoin button that returns them to the current section.
+- **Handing over:** the operator role can be passed to someone else, for example the sound desk.
+- **How:** Laravel Reverb (WebSockets) with Echo on the phones. Reverb could run on the church PC so it works over the local network without internet; to decide (see below).
 
 ### Practice
 
@@ -44,6 +59,7 @@ A song can be added in seconds as a chart only. Tracks can be attached later.
 
 - Own login
 - Own key, capo and notes on shared songs
+- Leader keys: each song remembers the key every song leader uses, and when they last used it, so nobody has to recall it. Choosing a leader moves the whole chart to their key, and a setlist uses the key of whoever is leading that song. Saved from the song's ⋯ menu
 
 ## Form of the app
 
@@ -52,8 +68,8 @@ A PWA: a web app that can be installed on phones, tablets and computers.
 - One codebase, no app store, one update reaches everyone
 - Needs HTTPS, a manifest and a service worker
 - Tonight's setlist can be saved on the device for use without signal
-- Phones and tablets: read charts and play tracks
-- Computer: also splits songs and runs live mode
+- Phones and tablets: read charts, play tracks, and lead or follow live mode
+- Computer: also splits songs
 
 ## Splitting
 
@@ -95,6 +111,10 @@ The same VM as ICVault (Google Cloud e2-micro, 1 GB RAM). It only serves pages a
 - Check whether the account is on the free trial (ends) or Always Free (continues, certain US regions only).
 - Playing six tracks of a 4-minute song takes about 500 MB of memory on the phone. Test on the team's real devices.
 
+## Charts from other sites
+
+SongbookPro can import directly from Ultimate Guitar. We found no public API for it, so Agape Psalms does not fetch or scrape its results or charts: the person opens the site, copies the chart they want and pastes it in. This works with any chord site. Searching inside the app would need Ultimate Guitar's permission.
+
 ## Permissions for songs
 
 Many worship songs are copyrighted. Storing charts and lyrics or showing them in services usually needs a licence such as CCLI. Check whether the church already has one. Keep the app behind logins.
@@ -109,11 +129,12 @@ Many worship songs are copyrighted. Storing charts and lyrics or showing them in
 ## Build order
 
 1. **Prove the risky parts on phones:** install as a PWA, play six tracks in sync, keep playing with the screen locked (iPhones especially).
-2. **Songbook:** logins, songs, chart editor, transpose, setlists, ChordPro import.
+2. **Songbook:** logins, songs, chart editor, transpose, setlists, ChordPro import, paste to import, Ultimate Guitar search button.
 3. **Offline:** save a setlist on the device.
-4. **Practice:** upload, split on the PC, play on any device.
-5. **Song requests:** the pending queue, then the YouTube helper only if wanted.
-6. **Extras:** tempo, looping, personal keys and notes.
+4. **Live mode:** operator section buttons, followers jumping, leave and rejoin.
+5. **Practice:** upload, split on the PC, play on any device.
+6. **Song requests:** the pending queue, then the YouTube helper only if wanted.
+7. **Extras:** tempo, looping, personal keys and notes, leader keys.
 
 The songbook comes first because it is useful on its own and needs no AI.
 
@@ -122,4 +143,6 @@ The songbook comes first because it is useful on its own and needs no AI.
 - Framework (Laravel would let us reuse what we know from ICVault)
 - Domain or subdomain
 - Who may add, edit and delete songs
-- Whether live mode and the split-screen lyrics are needed for services, or only for practice
+- Whether the split-screen lyrics are needed for services, or only for practice
+- Where live mode's Reverb server runs: on the VM (needs internet in church, and a long-running process on a 1 GB machine) or on the church PC (local network only, but that PC must be on during services)
+- Who may start live mode and become the operator

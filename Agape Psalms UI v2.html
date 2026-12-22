@@ -1,0 +1,883 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agape Psalms · UI v2</title>
+<style>
+:root{
+  --bg:#0A0A0C; --s1:#121215; --s2:#1B1B20; --s3:#26262D;
+  --line:rgba(255,255,255,.07); --line2:rgba(255,255,255,.12);
+  --t1:#F4F4F6; --t2:#A0A0AB; --t3:#686873;
+  --acc:#C9F36A; --accInk:#121805; --red:#FF7A7A; --amber:#FFC46B;
+  --font:"SF Pro Display","SF Pro Text",-apple-system,BlinkMacSystemFont,"Segoe UI Variable Display","Segoe UI Variable Text","Segoe UI",Inter,system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:radial-gradient(1200px 600px at 10% -10%,rgba(201,243,106,.06),transparent 60%),#050506;color:var(--t1);font-family:var(--font);-webkit-font-smoothing:antialiased;letter-spacing:-.01em}
+button,input{font:inherit;color:inherit;letter-spacing:inherit}
+button{cursor:pointer;border:0;background:none;padding:0}
+input{border:0;outline:0;background:transparent}
+svg.i{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.f{fill:currentColor;stroke:none}
+
+/* board */
+.head{padding:56px 72px 0;display:flex;align-items:flex-end;justify-content:space-between;gap:24px}
+.head h1{margin:0;font-size:28px;font-weight:700;letter-spacing:-.03em}
+.head p{margin:6px 0 0;color:var(--t3);font-size:14px}
+.legend{display:flex;gap:18px;color:var(--t3);font-size:13px}
+.legend span{display:flex;align-items:center;gap:8px}
+.legend i{width:12px;height:12px;border-radius:4px;display:block}
+.board{display:flex;flex-wrap:wrap;gap:64px 56px;padding:48px 72px 96px}
+.cap{margin:0 0 20px 10px;font-size:13px;color:var(--t3)}
+.cap b{color:var(--t1);font-weight:600;margin-right:8px}
+.cell{padding:10px}
+
+/* device */
+.phone{position:relative;width:390px;height:844px;border-radius:56px;background:var(--bg);overflow:hidden;isolation:isolate;
+  box-shadow:0 0 0 1px rgba(255,255,255,.06),0 0 0 9px #131316,0 0 0 10px rgba(255,255,255,.09),0 60px 120px -30px rgba(0,0,0,.9)}
+.island{position:absolute;top:11px;left:50%;width:124px;height:36px;margin-left:-62px;background:#000;border-radius:20px;z-index:90}
+.sb{position:absolute;top:0;left:0;right:0;height:54px;background:linear-gradient(rgba(10,10,12,.96) 60%,rgba(10,10,12,0));display:flex;align-items:center;justify-content:space-between;padding:6px 30px 0 48px;font-size:16px;font-weight:600;z-index:80;pointer-events:none}
+.sb .r{display:flex;gap:6px;align-items:center}
+.home{position:absolute;bottom:8px;left:50%;width:136px;margin-left:-68px;height:5px;border-radius:3px;background:rgba(255,255,255,.5);z-index:95}
+.scroll{position:absolute;inset:0;overflow-y:auto;padding-top:54px;scrollbar-width:none}
+.scroll::-webkit-scrollbar{display:none}
+.glass{background:rgba(22,22,26,.72);backdrop-filter:blur(26px) saturate(1.7);-webkit-backdrop-filter:blur(26px) saturate(1.7)}
+
+/* shared bits */
+.lt{display:flex;align-items:flex-end;justify-content:space-between;padding:10px 20px 14px}
+.eyebrow{font-size:13px;color:var(--t3);font-weight:600}
+.lt h1{margin:2px 0 0;font-size:34px;line-height:1.08;font-weight:700;letter-spacing:-.03em}
+.row{display:flex;align-items:center;gap:10px}
+.ib{width:40px;height:40px;border-radius:50%;background:var(--s2);display:grid;place-items:center;color:var(--t1)}
+.ib.acc{background:var(--acc);color:var(--accInk)}
+.ib.sm{width:36px;height:36px}
+.pill{height:36px;padding:0 14px;border-radius:999px;display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:600;background:var(--s2)}
+.pill.acc{background:var(--acc);color:var(--accInk)}
+.search{margin:0 20px;height:44px;border-radius:14px;background:var(--s2);display:flex;align-items:center;gap:10px;padding:0 14px;color:var(--t3)}
+.search input{flex:1;min-width:0;color:var(--t1);font-size:16px}
+.search input::placeholder{color:var(--t3)}
+.sh{display:flex;justify-content:space-between;align-items:baseline;padding:26px 20px 6px}
+.sh h3{margin:0;font-size:20px;font-weight:700;letter-spacing:-.02em}
+.sh span,.sh button{font-size:14px;color:var(--t3);font-weight:500}
+.sh button{color:var(--acc)}
+.art{flex:none;width:48px;height:48px;border-radius:12px;display:grid;place-items:center;position:relative;overflow:hidden;font-weight:700;font-size:15px;color:rgba(255,255,255,.92);letter-spacing:0}
+.art::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1px rgba(255,255,255,.12),inset 0 1px 0 rgba(255,255,255,.18)}
+.seg{height:40px;border-radius:12px;background:var(--s2);padding:3px;display:flex}
+.seg button{flex:1;border-radius:9px;color:var(--t2);font-size:14px;font-weight:600;transition:background .15s,color .15s}
+.seg button.on{background:#2E2E36;color:var(--t1);box-shadow:0 1px 3px rgba(0,0,0,.45)}
+.tag{height:26px;padding:0 10px;white-space:nowrap;border-radius:999px;font-size:12px;font-weight:700;display:inline-flex;align-items:center;gap:5px;background:var(--s2);color:var(--t2)}
+.tag.red{background:rgba(255,122,122,.14);color:var(--red)}
+.tag.acc{background:rgba(201,243,106,.14);color:var(--acc)}
+.dot{width:6px;height:6px;border-radius:50%;background:currentColor}
+
+/* tab bar + mini player */
+.tabs{position:absolute;left:0;right:0;bottom:0;height:86px;padding:8px 16px 30px;display:flex;border-top:1px solid var(--line);z-index:30}
+.tabs a{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;font-weight:600;color:var(--t3);text-decoration:none}
+.tabs a svg{width:25px;height:25px}
+.tabs a.on{color:var(--acc)}
+.mini{position:absolute;left:10px;right:10px;bottom:94px;height:60px;border-radius:18px;display:flex;align-items:center;gap:12px;padding:0 8px 0 9px;border:1px solid var(--line2);z-index:31;box-shadow:0 14px 34px rgba(0,0,0,.55);overflow:hidden}
+.mini .art{width:42px;height:42px;border-radius:10px;font-size:13px}
+.mini b{display:block;font-size:15px;font-weight:600}
+.mini span{display:block;font-size:12.5px;color:var(--t2)}
+.mini .bar{position:absolute;left:0;bottom:0;height:2px;width:34%;background:var(--acc)}
+
+/* library */
+.hero{margin:16px 20px 0;border-radius:24px;padding:18px;position:relative;overflow:hidden;border:1px solid var(--line2);
+  background:radial-gradient(120% 100% at 100% 0%,rgba(201,243,106,.22),transparent 55%),linear-gradient(160deg,#1C1F17,#141417)}
+.hero .k{font-size:12px;font-weight:700;letter-spacing:.08em;color:var(--acc);text-transform:uppercase}
+.hero h2{margin:6px 0 2px;font-size:24px;font-weight:700;letter-spacing:-.025em}
+.hero p{margin:0;color:var(--t2);font-size:14px}
+.hero .foot{display:flex;align-items:center;justify-content:space-between;margin-top:18px}
+.stack{display:flex}
+.stack .art{width:34px;height:34px;border-radius:10px;font-size:11px;margin-right:-8px;box-shadow:0 0 0 2px #17191a}
+.lh{position:sticky;top:46px;z-index:3;padding:12px 20px 6px;background:rgba(10,10,12,.86);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+.lh button{font-size:13px;font-weight:700;color:var(--acc);letter-spacing:.06em;padding:2px 10px 2px 0}
+.song{display:flex;align-items:center;gap:14px;padding:0 20px;height:68px;color:inherit;text-decoration:none}
+.song .m{flex:1;min-width:0;align-self:stretch;display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--line)}
+.song .tx{flex:1;min-width:0}
+.song b{display:block;font-size:16px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.song span{display:block;font-size:14px;color:var(--t2)}
+.song .more{color:var(--t3)}
+.song:last-child .m{border-bottom:0}
+.az{position:absolute;inset:0;z-index:60;display:none;flex-direction:column;justify-content:flex-end;background:rgba(0,0,0,.55);backdrop-filter:blur(4px)}
+.az.open{display:flex}
+.az .sheet{position:relative;padding-bottom:42px}
+.azg{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;margin-top:14px}
+.azg button{height:46px;border-radius:13px;background:var(--s2);font-weight:700;font-size:17px}
+.azg button.no{opacity:.25;pointer-events:none}
+.azg button:hover{background:var(--acc);color:var(--accInk)}
+
+/* sheets */
+.sheet{background:#17171B;border-radius:30px 30px 0 0;border-top:1px solid var(--line2);padding:8px 20px 44px;box-shadow:0 -24px 60px rgba(0,0,0,.6)}
+.grab{width:38px;height:5px;border-radius:3px;background:rgba(255,255,255,.2);margin:0 auto 14px}
+.sheet h4{margin:0;font-size:18px;font-weight:700;letter-spacing:-.02em}
+.sheet .sub{font-size:13px;color:var(--t3)}
+
+/* nav chrome on detail screens */
+.chrome{position:absolute;top:0;left:0;right:0;padding-top:54px;z-index:40;border-bottom:1px solid var(--line)}
+.nav{height:52px;display:flex;align-items:center;gap:8px;padding:0 14px}
+.nav .tt{flex:1;text-align:center;min-width:0}
+.nav .tt b{display:block;font-size:15px;font-weight:600}
+.nav .tt span{display:block;font-size:12px;color:var(--t2)}
+.txtbtn{font-size:16px;color:var(--t2);font-weight:500;padding:8px 4px}
+
+/* chart */
+.ctitle{padding:122px 20px 0}
+.ctitle h1{margin:0;font-size:32px;font-weight:700;letter-spacing:-.03em;line-height:1.1}
+.ctitle p{margin:4px 0 0;color:var(--t2);font-size:16px}
+.chips{display:flex;gap:8px;flex-wrap:wrap;padding:14px 20px 0}
+.chip{height:30px;padding:0 12px;border-radius:999px;background:var(--s2);font-size:13px;color:var(--t2);display:inline-flex;align-items:center;gap:6px}
+.chip b{color:var(--t1);font-weight:600}
+.sec{padding:24px 20px 0}
+.sec-h{display:flex;align-items:center;gap:10px;font-size:12px;font-weight:700;letter-spacing:.12em;color:var(--t3);text-transform:uppercase;margin-bottom:12px}
+.sec-h::after{content:"";flex:1;height:1px;background:var(--line)}
+.ln{margin-bottom:12px;font-size:19px;line-height:1.25}
+.ln.now{position:relative}
+.ln.now::before{content:"";position:absolute;left:-20px;top:22px;bottom:2px;width:3px;border-radius:0 3px 3px 0;background:var(--acc)}
+.sg{display:inline-flex;flex-direction:column;vertical-align:bottom;white-space:pre}
+.ch{height:21px;font-size:14px;font-weight:700;color:var(--acc);padding-right:6px}
+.dock{position:absolute;left:12px;right:12px;bottom:30px;height:66px;border-radius:24px;border:1px solid var(--line2);display:flex;align-items:center;gap:8px;padding:0 9px;box-shadow:0 18px 40px rgba(0,0,0,.6);z-index:35}
+.stp{display:flex;align-items:center;background:rgba(255,255,255,.07);border-radius:15px;height:48px}
+.stp button{width:32px;height:48px;color:var(--t2);display:grid;place-items:center}
+.stp button svg{width:16px;height:16px}
+.stp .v{min-width:40px;text-align:center;line-height:1.1}
+.stp .v small{display:block;font-size:9.5px;color:var(--t3);font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+.stp .v b{font-size:16px;font-weight:700}
+.pp{margin-left:auto;height:48px;padding:0 16px;border-radius:15px;background:var(--acc);color:var(--accInk);font-weight:700;font-size:15px;display:flex;align-items:center;gap:8px}
+
+/* editor */
+.edl{padding:0 20px}
+.tk{display:inline-flex;flex-direction:column;vertical-align:bottom;margin:0 5px 12px 0}
+.cp{height:22px;margin-bottom:4px;align-self:flex-start;padding:0 7px;border-radius:7px;font-size:12px;font-weight:700;display:flex;align-items:center;color:var(--acc);background:rgba(201,243,106,.1)}
+.cp.e{background:none}
+.w{font-size:18px;padding:1px 2px;border-radius:6px}
+.tk.sel .w{background:rgba(201,243,106,.14);box-shadow:0 0 0 1.5px var(--acc)}
+.tk.sel .cp{background:var(--acc);color:var(--accInk)}
+.cg{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:14px}
+.cb{height:58px;border-radius:15px;background:var(--s2);display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:700;font-size:16px;gap:1px}
+.cb small{font-size:11px;color:var(--t3);font-weight:600}
+.cb.on{background:var(--acc);color:var(--accInk)}
+.cb.on small{color:rgba(18,24,5,.6)}
+.field{height:48px;border-radius:14px;background:var(--s2);display:flex;align-items:center;padding:0 6px 0 14px;gap:10px}
+.field input{flex:1;min-width:0;font-size:16px}
+.field input::placeholder{color:var(--t3)}
+
+/* setlists */
+.card{margin:0 20px;border-radius:24px;background:var(--s1);border:1px solid var(--line)}
+.date{flex:none;width:54px;height:60px;border-radius:15px;background:var(--s2);display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1}
+.date small{font-size:10.5px;font-weight:700;letter-spacing:.08em;color:var(--red)}
+.date b{font-size:24px;font-weight:700;margin:3px 0 2px}
+.date span{font-size:10.5px;color:var(--t3);font-weight:600}
+.card .top{display:flex;gap:14px;align-items:center;padding:16px}
+.card .top h2{margin:0;font-size:20px;font-weight:700;letter-spacing:-.02em}
+.card .top p{margin:2px 0 0;font-size:14px;color:var(--t2)}
+.sw{width:50px;height:30px;border-radius:15px;background:var(--acc);position:relative;flex:none;transition:background .2s}
+.sw::after{content:"";position:absolute;top:2px;left:22px;width:26px;height:26px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.35);transition:left .2s}
+.sw.off{background:var(--s3)}
+.sw.off::after{left:2px}
+.opt{display:flex;align-items:center;gap:12px;padding:12px 16px;border-top:1px solid var(--line)}
+.opt .tx{flex:1}
+.opt b{display:block;font-size:15px;font-weight:600}
+.opt span{display:block;font-size:13px;color:var(--t2)}
+.ss{display:flex;align-items:center;gap:12px;padding:10px 16px;border-top:1px solid var(--line)}
+.ss .n{width:16px;font-size:13px;color:var(--t3);font-weight:600;text-align:center}
+.ss .art{width:40px;height:40px;border-radius:10px;font-size:12px}
+.ss .tx{flex:1;min-width:0}
+.ss b{display:block;font-size:15px;font-weight:600}
+.ss span{display:block;font-size:13px;color:var(--t2)}
+.ss .key{font-size:13px;font-weight:700;color:var(--t1);background:var(--s2);border-radius:8px;padding:4px 8px}
+.ss .grip{color:var(--t3)}
+.addrow{display:flex;align-items:center;justify-content:center;gap:8px;height:50px;border-top:1px solid var(--line);color:var(--acc);font-weight:600;font-size:15px;width:100%}
+.mini-card{display:flex;align-items:center;gap:14px;padding:14px 16px}
+
+/* tracks */
+.job{margin:4px 20px 0;border-radius:24px;padding:18px;border:1px solid var(--line2);background:radial-gradient(120% 120% at 0% 0%,rgba(201,243,106,.13),transparent 50%),var(--s1)}
+.job .top{display:flex;gap:16px;align-items:center}
+.ring{position:relative;width:68px;height:68px;flex:none}
+.ring svg{width:68px;height:68px;transform:rotate(-90deg)}
+.ring b{position:absolute;inset:0;display:grid;place-items:center;font-size:16px;font-weight:700}
+.job .k{font-size:12px;font-weight:700;letter-spacing:.08em;color:var(--acc);text-transform:uppercase}
+.job h2{margin:3px 0 1px;font-size:20px;font-weight:700;letter-spacing:-.02em}
+.job p{margin:0;font-size:13.5px;color:var(--t2)}
+.stems{display:flex;gap:8px;margin-top:16px}
+.stems span{flex:1;height:52px;border-radius:14px;background:var(--s2);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:10.5px;font-weight:600;color:var(--t3)}
+.stems span svg{width:18px;height:18px}
+.stems span.d{color:var(--t1);background:rgba(255,255,255,.08)}
+.stems span.d svg{color:var(--c)}
+.stems span.w{color:var(--t2);box-shadow:inset 0 0 0 1.5px rgba(201,243,106,.5)}
+.q{display:flex;align-items:center;gap:14px;padding:0 20px;min-height:70px}
+.q .m{flex:1;min-width:0;align-self:stretch;display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--line)}
+.q .tx{flex:1;min-width:0}
+.q b{display:block;font-size:16px;font-weight:600}
+.q span{display:block;font-size:13.5px;color:var(--t2)}
+.alert{margin:0 20px;border-radius:20px;background:rgba(255,122,122,.06);border:1px solid rgba(255,122,122,.18);padding:16px}
+.alert .hd{display:flex;align-items:center;gap:12px}
+.alert .hd .tx{flex:1}
+.alert b{font-size:16px;font-weight:600;display:block}
+.alert span{font-size:13px;color:var(--t2)}
+.alert p{margin:12px 0 14px;font-size:14px;color:var(--t2);line-height:1.45}
+.alert .acts{display:flex;gap:8px}
+.btn{height:44px;border-radius:13px;flex:1;display:flex;align-items:center;justify-content:center;gap:8px;font-weight:700;font-size:15px;background:var(--s2)}
+.btn.acc{background:var(--acc);color:var(--accInk)}
+
+/* request */
+.dim{position:absolute;inset:0;background:#000}
+.behind{position:absolute;left:10px;right:10px;top:46px;height:60px;border-radius:24px 24px 0 0;background:#1A1A1E;opacity:.6}
+.req{position:absolute;left:0;right:0;top:58px;bottom:0;border-radius:30px 30px 0 0;padding:8px 20px 0;display:flex;flex-direction:column}
+.req .nav{padding:0;height:44px}
+.lbl{font-size:13px;font-weight:600;color:var(--t2);margin:18px 0 8px}
+.lbl em{font-style:normal;color:var(--t3);font-weight:500}
+.drop{margin-top:12px;border-radius:20px;border:1.5px dashed rgba(201,243,106,.35);background:rgba(201,243,106,.04);height:150px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center}
+.drop .ic{width:48px;height:48px;border-radius:50%;background:rgba(201,243,106,.14);color:var(--acc);display:grid;place-items:center;margin-bottom:6px}
+.drop b{font-size:16px;font-weight:600}
+.drop span{font-size:13px;color:var(--t3)}
+.get{margin-top:18px;border-radius:18px;background:var(--s1);border:1px solid var(--line);padding:14px 16px}
+.get b{font-size:14px;font-weight:600}
+.get .chs{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.get .chs span{height:28px;padding:0 10px 0 8px;border-radius:999px;background:var(--s2);display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;color:var(--t2)}
+.get .chs svg{width:15px;height:15px;color:var(--c)}
+.req .foot{margin-top:auto;padding:12px 0 42px}
+.req .foot p{text-align:center;font-size:12.5px;color:var(--t3);margin:0 0 12px}
+.big{height:54px;width:100%;border-radius:16px;background:var(--acc);color:var(--accInk);font-weight:700;font-size:16px}
+
+/* practice */
+.phone:has(.chrome) .sb,.phone:has(.req) .sb{background:none}
+.pbg{position:absolute;inset:0;background:radial-gradient(130% 55% at 50% -5%,rgba(201,243,106,.20),transparent 60%),radial-gradient(80% 40% at 100% 0%,rgba(124,196,255,.10),transparent 60%),var(--bg)}
+.pr{position:absolute;inset:0;overflow-y:auto;padding-top:54px;scrollbar-width:none}
+.pr::-webkit-scrollbar{display:none}
+.lyr{margin:6px 20px 0;padding:16px 18px;border-radius:22px;background:rgba(255,255,255,.04);border:1px solid var(--line)}
+.lyr .ln{font-size:21px;font-weight:600;margin:0}
+.lyr .ch{font-size:15px}
+.lyr .nx{margin-top:8px;font-size:14px;color:var(--t3)}
+.wv{position:relative;margin:18px 20px 0;height:58px;display:flex;align-items:center;gap:2px}
+.wv i{flex:1;border-radius:2px;background:rgba(255,255,255,.16);display:block}
+.wv i.p{background:var(--acc)}
+.wv .loop{position:absolute;top:-6px;bottom:-6px;border-radius:10px;background:rgba(201,243,106,.08);border:1px solid rgba(201,243,106,.35)}
+.wv .ph{position:absolute;top:-8px;bottom:-8px;width:2px;border-radius:2px;background:#fff;box-shadow:0 0 0 3px rgba(255,255,255,.12)}
+.parts{display:flex;gap:2px;margin:10px 20px 0}
+.parts button{height:30px;border-radius:9px;font-size:12px;font-weight:700;color:var(--t3);background:rgba(255,255,255,.04)}
+.parts button.on{color:var(--accInk);background:var(--acc)}
+.times{display:flex;justify-content:space-between;margin:8px 20px 0;font-size:12px;color:var(--t3);font-variant-numeric:tabular-nums}
+.tp{display:flex;align-items:center;justify-content:space-between;padding:14px 26px 0}
+.tp .t{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:var(--t2)}
+.tp .t.on{color:var(--acc);background:rgba(201,243,106,.12)}
+.tp .t svg{width:22px;height:22px}
+.play{width:74px;height:74px;border-radius:50%;background:var(--acc);color:var(--accInk);display:grid;place-items:center;box-shadow:0 12px 30px -8px rgba(201,243,106,.45),inset 0 1px 0 rgba(255,255,255,.5)}
+.play svg{width:30px;height:30px}
+.ks{display:flex;gap:10px;padding:18px 20px 0}
+.ks .stp{flex:1;justify-content:space-between;background:rgba(255,255,255,.05);height:46px}
+.ks .stp button{width:44px;height:46px}
+.ks .stp .v{display:flex;align-items:baseline;gap:6px}
+.ks .stp .v small{font-size:11px}
+.mix{margin:20px 12px 40px;border-radius:24px;background:rgba(255,255,255,.03);border:1px solid var(--line);padding:6px 0 8px}
+.mix .hd{display:flex;align-items:center;justify-content:space-between;padding:10px 16px 6px}
+.mix .hd b{font-size:16px;font-weight:700}
+.mix .pre{display:flex;gap:6px;padding:4px 16px 8px}
+.mix .pre button{height:30px;padding:0 12px;border-radius:999px;background:var(--s2);font-size:12.5px;font-weight:600;color:var(--t2)}
+.mix .pre button.on{background:rgba(201,243,106,.14);color:var(--acc)}
+.stem{display:flex;align-items:center;gap:12px;height:50px;padding:0 12px 0 16px}
+.stem .ic{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;background:color-mix(in srgb,var(--c) 16%,transparent);color:var(--c);flex:none}
+.stem .ic svg{width:17px;height:17px}
+.stem .nm{width:56px;font-size:14.5px;font-weight:600}
+.ms{width:30px;height:30px;border-radius:9px;background:var(--s2);color:var(--t3);font-size:12px;font-weight:800;flex:none}
+.ms.m.on{background:rgba(255,122,122,.18);color:var(--red)}
+.ms.s.on{background:rgba(255,196,107,.18);color:var(--amber)}
+.stem.off .nm{color:var(--t3)}
+.stem.off .ic{filter:grayscale(1);opacity:.5}
+.stem.off .rng{--c:#4A4A53 !important}
+
+/* sliders */
+.rng{-webkit-appearance:none;appearance:none;flex:1;min-width:0;height:28px;margin:0;background:transparent;--c:var(--acc);--p:50%;cursor:pointer}
+.rng::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:linear-gradient(90deg,var(--c) var(--p),rgba(255,255,255,.1) var(--p))}
+.rng::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;margin-top:-7px;border-radius:50%;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.5)}
+.rng::-moz-range-track{height:6px;border-radius:3px;background:rgba(255,255,255,.1)}
+.rng::-moz-range-progress{height:6px;border-radius:3px;background:var(--c)}
+.rng::-moz-range-thumb{width:20px;height:20px;border:0;border-radius:50%;background:#fff}
+
+/* more menu + leader keys */
+.ov{position:absolute;inset:0;z-index:70;display:none;flex-direction:column;background:rgba(0,0,0,.55);backdrop-filter:blur(3px)}
+.ov.open{display:flex}
+.menu{border-radius:20px;background:var(--s1);border:1px solid var(--line);overflow:hidden}
+.menu button{width:100%;display:flex;align-items:center;gap:14px;padding:12px 14px;text-align:left;border-bottom:1px solid var(--line)}
+.menu button:last-child{border-bottom:0}
+.menu .mi{width:34px;height:34px;border-radius:10px;flex:none;display:grid;place-items:center;color:var(--c);background:color-mix(in srgb,var(--c) 15%,transparent)}
+.menu .mi svg{width:18px;height:18px}
+.menu .tx{flex:1;min-width:0}
+.menu b{display:block;font-size:15.5px;font-weight:600}
+.menu .tx span{display:block;font-size:12.5px;color:var(--t2);margin-top:1px}
+.menu .ch{color:var(--t3);width:18px;height:18px}
+.menu .del b{color:var(--red)}
+.lead{margin-top:14px;border-radius:20px;background:var(--s1);border:1px solid var(--line);overflow:hidden}
+.lead button{width:100%;display:flex;align-items:center;gap:12px;padding:11px 14px;text-align:left;border-bottom:1px solid var(--line)}
+.lead button:last-child{border-bottom:0}
+.lead .av{width:38px;height:38px;border-radius:50%;flex:none;display:grid;place-items:center;font-size:12.5px;font-weight:800;color:#fff}
+.lead .tx{flex:1;min-width:0}
+.lead b{display:block;font-size:15.5px;font-weight:600}
+.lead .tx span{display:block;font-size:12.5px;color:var(--t2)}
+.lead .kp{min-width:44px;height:34px;padding:0 10px;border-radius:11px;background:var(--s2);display:grid;place-items:center;font-weight:800;font-size:15px}
+.lead button.on{background:rgba(201,243,106,.06)}
+.lead button.on .kp{background:var(--acc);color:var(--accInk)}
+.note{margin:10px 0 0;text-align:center;font-size:12.5px;color:var(--t3)}
+.lk{color:var(--acc);font-weight:600}
+
+/* live mode */
+.live{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 10px;border-radius:999px;background:rgba(255,92,92,.15);color:#FF7A7A;font-size:11.5px;font-weight:800;letter-spacing:.07em}
+.live .dot{animation:pulse 1.4s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.25}}
+.golive{height:36px;padding:0 12px;border-radius:999px;display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700;background:rgba(255,92,92,.14);color:#FF7A7A}
+.lsec{padding:22px 20px 0}
+.lsec .sec-h{margin-bottom:12px;transition:color .3s,text-shadow .3s}
+.lsec .sec-h::before{content:"";width:0;height:7px;border-radius:50%;background:var(--acc);transition:width .3s;margin-right:-10px}
+.lsec.on .sec-h{color:var(--acc);text-shadow:0 0 14px rgba(201,243,106,.65)}
+.lsec.on .sec-h::before{width:7px;margin-right:0;box-shadow:0 0 10px 2px rgba(201,243,106,.6)}
+.lsec.on .sec-h::after{background:linear-gradient(90deg,rgba(201,243,106,.55),rgba(201,243,106,0))}
+.lsec .ln{font-size:19px}
+.sdock{gap:5px;padding:0 8px}
+.sc{flex:1;height:48px;border-radius:14px;font-weight:800;font-size:14px;background:rgba(255,255,255,.07);color:var(--t2);transition:background .2s,color .2s}
+.sc.done{color:var(--t3);background:rgba(255,255,255,.035)}
+.sc.nx{color:var(--t1);box-shadow:inset 0 0 0 1.5px rgba(201,243,106,.55)}
+.sc.on{background:var(--acc);color:var(--accInk)}
+.hint{position:absolute;left:0;right:0;bottom:104px;display:flex;justify-content:center;z-index:34;pointer-events:none}
+.hint span{display:inline-flex;align-items:center;gap:7px;height:30px;padding:0 12px;border-radius:999px;font-size:12px;font-weight:600;color:var(--t2);border:1px solid var(--line2)}
+.hint svg{width:15px;height:15px;color:var(--acc)}
+.fb{position:absolute;left:0;right:0;top:106px;z-index:39;display:flex;justify-content:center;padding-top:8px;pointer-events:none}
+.fb span{display:inline-flex;align-items:center;gap:8px;height:32px;padding:0 6px 0 12px;border-radius:999px;font-size:12.5px;font-weight:600;color:var(--t2);border:1px solid var(--line2)}
+.fb .av{width:22px;height:22px;border-radius:50%;background:linear-gradient(140deg,#FFB86B,#C2410C);display:grid;place-items:center;font-size:10px;font-weight:800;color:#fff}
+.fdock{padding:0 9px 0 12px;gap:12px}
+.fdock .av{width:38px;height:38px;border-radius:50%;flex:none;background:linear-gradient(140deg,#FFB86B,#C2410C);display:grid;place-items:center;font-size:13px;font-weight:800;color:#fff;box-shadow:0 0 0 2px var(--bg),0 0 0 3.5px var(--acc)}
+.fdock .fx{flex:1;min-width:0;line-height:1.25}
+.fdock .fx b{display:block;font-size:15px;font-weight:700}
+.fdock .fx span{display:block;font-size:13px;color:var(--acc);font-weight:600}
+.leave{height:46px;padding:0 18px;border-radius:15px;font-weight:700;font-size:15px;background:rgba(255,122,122,.14);color:var(--red)}
+.fdock.off .av{filter:grayscale(1);opacity:.6;box-shadow:0 0 0 2px var(--bg),0 0 0 3.5px var(--t3)}
+.fdock.off .fx span{color:var(--t3)}
+.fdock.off .leave{background:var(--acc);color:var(--accInk);margin-left:auto}
+.fdock .foff{display:none}
+.fdock.off .foff{display:flex}
+.fdock.off .fon{display:none}
+.fdock.off{padding:0 9px;gap:8px}
+.live.idle{background:rgba(255,255,255,.06);color:var(--t3)}
+.live.idle .dot{animation:none}
+.follow{margin-left:auto;height:48px;padding:0 14px;border-radius:15px;display:flex;align-items:center;gap:7px;font-weight:700;font-size:14px;color:var(--acc);box-shadow:inset 0 0 0 1.5px rgba(201,243,106,.45)}
+#bub{position:fixed;z-index:999;pointer-events:none;background:#F4F4F6;color:#111;font:700 13px var(--font);padding:5px 10px;border-radius:10px;transform:translate(-50%,-100%);opacity:0;transition:opacity .15s}
+#bub::after{content:"";position:absolute;left:50%;bottom:-5px;margin-left:-5px;border:5px solid transparent;border-top-color:#F4F4F6;border-bottom:0}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <symbol id="search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></symbol>
+    <symbol id="plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+    <symbol id="chl" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></symbol>
+    <symbol id="chr" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
+    <symbol id="chd" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+    <symbol id="more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.4" class="f"/><circle cx="12" cy="12" r="1.4" class="f"/><circle cx="19" cy="12" r="1.4" class="f"/></symbol>
+    <symbol id="play" viewBox="0 0 24 24"><path class="f" d="M7.5 4.6v14.8a1 1 0 0 0 1.53.85l11.8-7.4a1 1 0 0 0 0-1.7L9.03 3.75A1 1 0 0 0 7.5 4.6z"/></symbol>
+    <symbol id="pause" viewBox="0 0 24 24"><rect class="f" x="6" y="4.5" width="4.2" height="15" rx="1.3"/><rect class="f" x="13.8" y="4.5" width="4.2" height="15" rx="1.3"/></symbol>
+    <symbol id="lib" viewBox="0 0 24 24"><rect x="3" y="4" width="4.2" height="16" rx="1.2"/><rect x="9.4" y="4" width="4.2" height="16" rx="1.2"/><path d="M16 5.3l3.9-1 3 14.6-3.9 1z"/></symbol>
+    <symbol id="list" viewBox="0 0 24 24"><path d="M9 6h12M9 12h12M9 18h8"/><circle cx="4" cy="6" r="1.2" class="f"/><circle cx="4" cy="12" r="1.2" class="f"/><circle cx="4" cy="18" r="1.2" class="f"/></symbol>
+    <symbol id="wave" viewBox="0 0 24 24"><path d="M3 10v4M7 6v12M11 9v6M15 4v16M19 8v8"/></symbol>
+    <symbol id="edit" viewBox="0 0 24 24"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></symbol>
+    <symbol id="trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13"/></symbol>
+    <symbol id="loop" viewBox="0 0 24 24"><path d="M17 2.5l3 3-3 3"/><path d="M4 11.5v-2a4 4 0 0 1 4-4h12"/><path d="M7 21.5l-3-3 3-3"/><path d="M20 12.5v2a4 4 0 0 1-4 4H4"/></symbol>
+    <symbol id="prev" viewBox="0 0 24 24"><path class="f" d="M19 5.5v13a.8.8 0 0 1-1.25.66L8.5 12.66a.8.8 0 0 1 0-1.32l9.25-6.5A.8.8 0 0 1 19 5.5z"/><path d="M5.5 5v14"/></symbol>
+    <symbol id="next" viewBox="0 0 24 24"><path class="f" d="M5 5.5v13a.8.8 0 0 0 1.25.66l9.25-6.5a.8.8 0 0 0 0-1.32L6.25 4.84A.8.8 0 0 0 5 5.5z"/><path d="M18.5 5v14"/></symbol>
+    <symbol id="metro" viewBox="0 0 24 24"><path d="M9.2 3h5.6l4.2 18H5z"/><path d="M12 15.5l5.5-8.5"/><path d="M7.5 16h9"/></symbol>
+    <symbol id="check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7"/></symbol>
+    <symbol id="upload" viewBox="0 0 24 24"><path d="M12 15V4M7 8.5l5-5 5 5"/><path d="M4 15v3.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V15"/></symbol>
+    <symbol id="link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></symbol>
+    <symbol id="close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+    <symbol id="mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></symbol>
+    <symbol id="drum" viewBox="0 0 24 24"><ellipse cx="12" cy="8" rx="8" ry="3"/><path d="M4 8v8c0 1.7 3.6 3 8 3s8-1.3 8-3V8"/></symbol>
+    <symbol id="bass" viewBox="0 0 24 24"><path d="M14 4l6 6M17 7l-8.5 8.5"/><circle cx="6.5" cy="17.5" r="3.2"/></symbol>
+    <symbol id="guitar" viewBox="0 0 24 24"><path d="M12 3c-4 0-6 3-6 6 0 4 3 5 3 8 0 2.2 1.3 4 3 4s3-1.8 3-4c0-3 3-4 3-8 0-3-2-6-6-6z"/></symbol>
+    <symbol id="piano" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M8 5v8M12 5v8M16 5v8"/></symbol>
+    <symbol id="spark" viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z"/></symbol>
+    <symbol id="cloud" viewBox="0 0 24 24"><path d="M12 10v8M8.5 14.5L12 18l3.5-3.5"/><path d="M7 18H6.5a4.5 4.5 0 0 1-.5-8.97A6 6 0 0 1 17.7 8.5 4.75 4.75 0 0 1 17.5 18H17"/></symbol>
+    <symbol id="grip" viewBox="0 0 24 24"><circle cx="9" cy="6" r="1.3" class="f"/><circle cx="15" cy="6" r="1.3" class="f"/><circle cx="9" cy="12" r="1.3" class="f"/><circle cx="15" cy="12" r="1.3" class="f"/><circle cx="9" cy="18" r="1.3" class="f"/><circle cx="15" cy="18" r="1.3" class="f"/></symbol>
+    <symbol id="text" viewBox="0 0 24 24"><path d="M3 18l5-12 5 12M4.6 14h6.8"/><path d="M14.5 18l3.2-7.5L21 18M15.6 15.6h4.3"/></symbol>
+    <symbol id="scroll" viewBox="0 0 24 24"><path d="M12 4v16M7 15l5 5 5-5"/><path d="M7 4h10"/></symbol>
+    <symbol id="retry" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v5h-5"/></symbol>
+    <symbol id="doc" viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 12h6M9 16h6"/></symbol>
+    <symbol id="clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+    <symbol id="music" viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></symbol>
+    <symbol id="user" viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/></symbol>
+  </defs>
+</svg>
+
+<div class="head">
+  <div>
+    <h1>Agape Psalms</h1>
+    <p>UI v2 · dark · 9 screens · try A–Z, sliders, M/S, and Live: tap the section buttons on 08 and watch 09</p>
+  </div>
+  <div class="legend">
+    <span><i style="background:#0A0A0C;box-shadow:inset 0 0 0 1px #333"></i>Ink #0A0A0C</span>
+    <span><i style="background:#1B1B20"></i>Surface #1B1B20</span>
+    <span><i style="background:#C9F36A"></i>Accent #C9F36A</span>
+  </div>
+</div>
+
+<div class="board">
+
+<!-- 01 LIBRARY -->
+<div class="cell">
+  <p class="cap"><b>01 Library</b>Large title, next service up front, A–Z jump</p>
+  <div class="phone" data-tab="0" id="libPhone">
+    <div class="scroll" id="libScroll" style="padding-bottom:170px">
+      <div class="lt">
+        <div><div class="eyebrow">Agape Psalms</div><h1>Library</h1></div>
+        <div class="row">
+          <button class="ib" aria-label="Profile"><svg class="i"><use href="#user"/></svg></button>
+          <button class="ib acc" aria-label="Add a song"><svg class="i"><use href="#plus"/></svg></button>
+        </div>
+      </div>
+      <label class="search"><svg class="i"><use href="#search"/></svg><input id="q" placeholder="Songs, artists or lyrics"></label>
+      <div class="hero">
+        <div class="k">Next up · Sun 27 Dec</div>
+        <h2>Sunday service</h2>
+        <p>4 songs · about 22 min · saved offline</p>
+        <div class="foot">
+          <div class="stack" id="heroStack"></div>
+          <button class="pill acc">Open setlist<svg class="i" style="width:16px;height:16px"><use href="#chr"/></svg></button>
+        </div>
+      </div>
+      <div class="sh"><h3>All songs</h3><span id="count"></span></div>
+      <div id="songList"></div>
+    </div>
+    <div class="mini glass">
+      <div class="art" data-art="Amazing Grace"></div>
+      <div style="flex:1;min-width:0"><b>Amazing Grace</b><span>Practicing · Verse 1</span></div>
+      <button class="ib sm" style="background:none" data-play aria-label="Play"><svg class="i"><use href="#play"/></svg></button>
+      <div class="bar"></div>
+    </div>
+    <div class="az" id="az">
+      <div style="flex:1" data-close></div>
+      <div class="sheet">
+        <div class="grab"></div>
+        <div style="display:flex;justify-content:space-between;align-items:baseline"><h4>Jump to</h4><span class="sub">Dimmed letters have no songs</span></div>
+        <div class="azg" id="azg"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 02 SONG CHART -->
+<div class="cell">
+  <p class="cap"><b>02 Song chart</b>Chart first, controls in a floating dock; ⋯ for more</p>
+  <div class="phone" data-chart="G">
+    <div class="scroll" style="padding-top:0;padding-bottom:130px">
+      <div class="ctitle"><h1>Amazing Grace</h1><p>John Newton<span class="lk"></span></p></div>
+      <div class="chartBody"></div>
+    </div>
+    <div class="chrome glass">
+      <div class="nav">
+        <button class="ib sm" aria-label="Back"><svg class="i"><use href="#chl"/></svg></button>
+        <div class="tt"></div>
+        <button class="golive"><span class="dot"></span>Go live</button>
+        <button class="ib sm" aria-label="Text size"><svg class="i"><use href="#text"/></svg></button>
+        <button class="ib sm" aria-label="Auto-scroll"><svg class="i"><use href="#scroll"/></svg></button>
+        <button class="ib sm" aria-label="Edit"><svg class="i"><use href="#edit"/></svg></button>
+        <button class="ib sm" aria-label="More" data-more><svg class="i"><use href="#more"/></svg></button>
+      </div>
+    </div>
+    <div class="dock glass">
+      <div class="stp"><button aria-label="Key down"><svg class="i"><use href="#minus"/></svg></button><div class="v"><small>Key</small><b class="kv">G</b></div><button aria-label="Key up"><svg class="i"><use href="#plus"/></svg></button></div>
+      <div class="stp"><button aria-label="Capo down"><svg class="i"><use href="#minus"/></svg></button><div class="v"><small>Capo</small><b>0</b></div><button aria-label="Capo up"><svg class="i"><use href="#plus"/></svg></button></div>
+      <button class="pp"><svg class="i"><use href="#wave"/></svg>Practice</button>
+    </div>
+    <div class="ov" data-ov="menu">
+      <div style="flex:1" data-dismiss></div>
+      <div class="sheet">
+        <div class="grab"></div>
+        <div class="row" style="gap:12px;margin-bottom:10px"><div class="art" data-art="Amazing Grace" style="width:44px;height:44px"></div><div><h4>Amazing Grace</h4><div class="sub">John Newton · original key G</div></div></div>
+        <div class="menu">
+          <button data-leaders><span class="mi" style="--c:#C9F36A"><svg class="i"><use href="#user"/></svg></span><span class="tx"><b>Leader keys</b><span>Ana A · Ben G · Joy Bb · Mark F</span></span><svg class="i ch"><use href="#chr"/></svg></button>
+          <button><span class="mi" style="--c:#7CC4FF"><svg class="i"><use href="#list"/></svg></span><span class="tx"><b>Add to setlist</b></span><svg class="i ch"><use href="#chr"/></svg></button>
+          <button><span class="mi" style="--c:#B49CFF"><svg class="i"><use href="#wave"/></svg></span><span class="tx"><b>Request practice tracks</b></span><svg class="i ch"><use href="#chr"/></svg></button>
+          <button><span class="mi" style="--c:#FFC46B"><svg class="i"><use href="#search"/></svg></span><span class="tx"><b>Search on Ultimate Guitar</b><span>Opens in a new tab</span></span><svg class="i ch"><use href="#link"/></svg></button>
+          <button><span class="mi" style="--c:#6BF0C8"><svg class="i"><use href="#doc"/></svg></span><span class="tx"><b>Export ChordPro</b></span><svg class="i ch"><use href="#chr"/></svg></button>
+          <button class="del"><span class="mi" style="--c:#FF7A7A"><svg class="i"><use href="#trash"/></svg></span><span class="tx"><b>Delete song</b></span></button>
+        </div>
+      </div>
+    </div>
+    <div class="ov" data-ov="keys">
+      <div style="flex:1" data-dismiss></div>
+      <div class="sheet">
+        <div class="grab"></div>
+        <div class="row" style="justify-content:space-between;align-items:flex-start">
+          <div><h4>Leader keys</h4><div class="sub">Each song leader's key for Amazing Grace</div></div>
+          <button class="ib sm" data-dismiss aria-label="Close"><svg class="i"><use href="#close"/></svg></button>
+        </div>
+        <div class="lead">
+          <button data-key="G" data-who=""><span class="av" style="background:#33333B"><svg class="i" style="width:18px;height:18px"><use href="#music"/></svg></span><span class="tx"><b>Original</b><span>As written</span></span><span class="kp">G</span></button>
+          <button data-key="A" data-who="Ana"><span class="av" style="background:linear-gradient(140deg,#FFB86B,#C2410C)">AN</span><span class="tx"><b>Ana</b><span>Used 14 Dec · Sunday service</span></span><span class="kp">A</span></button>
+          <button data-key="G" data-who="Ben"><span class="av" style="background:linear-gradient(140deg,#7CC4FF,#1D4ED8)">BE</span><span class="tx"><b>Ben</b><span>Used 7 Dec</span></span><span class="kp">G</span></button>
+          <button data-key="Bb" data-who="Joy"><span class="av" style="background:linear-gradient(140deg,#F9A8D4,#BE185D)">JO</span><span class="tx"><b>Joy</b><span>Used 30 Nov</span></span><span class="kp">Bb</span></button>
+          <button data-key="F" data-who="Mark"><span class="av" style="background:linear-gradient(140deg,#86EFAC,#15803D)">MA</span><span class="tx"><b>Mark</b><span>Used 2 Nov</span></span><span class="kp">F</span></button>
+        </div>
+        <button class="btn" style="width:100%;margin-top:12px;flex:none"><svg class="i"><use href="#plus"/></svg>Save current key for a leader</button>
+        <p class="note">Setlists use the leader's key when you pick who's leading.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="cell" id="leadCell">
+  <p class="cap"><b>02b Leader keys</b>From ⋯ : tap a leader and the whole chart moves to their key</p>
+</div>
+
+<!-- 03 CHART EDITOR -->
+<div class="cell">
+  <p class="cap"><b>03 Chart editor</b>Tap a word, pick a chord from the key</p>
+  <div class="phone">
+    <div class="scroll" style="padding-top:106px">
+      <div style="padding:14px 20px 4px"><div class="seg" data-seg><button class="on">Visual</button><button>ChordPro</button></div></div>
+      <div class="sec" style="padding-top:18px"><div class="sec-h">Verse 1</div></div>
+      <div class="edl" id="ed1"></div>
+      <div class="sec" style="padding-top:10px"><div class="sec-h">Verse 2</div></div>
+      <div class="edl" id="ed2"></div>
+    </div>
+    <div class="chrome glass">
+      <div class="nav">
+        <button class="txtbtn">Cancel</button>
+        <div class="tt"><b>Edit chart</b><span>Amazing Grace · G</span></div>
+        <button class="pill acc" style="height:34px">Done</button>
+      </div>
+    </div>
+    <div class="sheet" style="position:absolute;left:0;right:0;bottom:0;z-index:50">
+      <div class="grab"></div>
+      <div class="row" style="justify-content:space-between">
+        <div><div class="sub">Chord over</div><h4>“grace!”</h4></div>
+        <div class="row" style="gap:8px">
+          <button class="ib sm" aria-label="Move left"><svg class="i"><use href="#chl"/></svg></button>
+          <button class="ib sm" aria-label="Move right"><svg class="i"><use href="#chr"/></svg></button>
+          <button class="ib sm" aria-label="Remove chord" style="color:var(--red)"><svg class="i"><use href="#trash"/></svg></button>
+        </div>
+      </div>
+      <div class="cg" id="cg"></div>
+      <div class="field" style="margin-top:12px"><input placeholder="Other chord, like Gsus4"><button class="pill">Use</button></div>
+    </div>
+  </div>
+</div>
+
+<!-- 04 SETLISTS -->
+<div class="cell">
+  <p class="cap"><b>04 Setlists</b>One card per service, offline in one tap</p>
+  <div class="phone" data-tab="1">
+    <div class="scroll" style="padding-bottom:110px">
+      <div class="lt">
+        <div><div class="eyebrow">Shared with the team</div><h1>Setlists</h1></div>
+        <button class="ib acc" aria-label="New setlist"><svg class="i"><use href="#plus"/></svg></button>
+      </div>
+      <div style="padding:0 20px 16px"><div class="seg" data-seg><button class="on">Upcoming</button><button>Past</button></div></div>
+      <div class="card">
+        <div class="top">
+          <div class="date"><small>SUN</small><b>27</b><span>DEC</span></div>
+          <div style="flex:1"><h2>Sunday service</h2><p>4 songs · about 22 min</p></div>
+          <button class="ib sm" style="background:none;color:var(--t3)"><svg class="i"><use href="#more"/></svg></button>
+        </div>
+        <div class="opt">
+          <svg class="i" style="color:var(--acc)"><use href="#cloud"/></svg>
+          <div class="tx"><b>Keep on this phone</b><span>Charts open without signal</span></div>
+          <button class="sw" data-sw aria-label="Keep on this phone"></button>
+        </div>
+        <div id="setSongs"></div>
+        <button class="addrow"><svg class="i"><use href="#plus"/></svg>Add a song</button>
+      </div>
+      <div class="sh"><h3>Later</h3></div>
+      <div class="card"><div class="mini-card">
+        <div class="date"><small>WED</small><b>31</b><span>DEC</span></div>
+        <div style="flex:1"><b style="font-size:17px;font-weight:600">New Year prayer night</b><div style="font-size:14px;color:var(--t2);margin-top:2px">4 songs · about 18 min</div></div>
+        <svg class="i" style="color:var(--t3)"><use href="#chr"/></svg>
+      </div></div>
+      <div class="card" style="margin-top:12px"><div class="mini-card">
+        <div class="date"><small>SUN</small><b>3</b><span>JAN</span></div>
+        <div style="flex:1"><b style="font-size:17px;font-weight:600">First Sunday</b><div style="font-size:14px;color:var(--t2);margin-top:2px">Draft · 2 songs</div></div>
+        <svg class="i" style="color:var(--t3)"><use href="#chr"/></svg>
+      </div></div>
+    </div>
+  </div>
+</div>
+
+<!-- 05 TRACKS -->
+<div class="cell">
+  <p class="cap"><b>05 Tracks</b>The church PC's split queue, live</p>
+  <div class="phone" data-tab="2">
+    <div class="scroll" style="padding-bottom:110px">
+      <div class="lt">
+        <div><div class="eyebrow">Split on the church PC</div><h1>Tracks</h1></div>
+        <button class="pill acc"><svg class="i" style="width:18px;height:18px"><use href="#plus"/></svg>New split</button>
+      </div>
+      <div class="job">
+        <div class="top">
+          <div class="ring"><svg viewBox="0 0 68 68"><circle cx="34" cy="34" r="29" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="6"/><circle cx="34" cy="34" r="29" fill="none" stroke="#C9F36A" stroke-width="6" stroke-linecap="round" stroke-dasharray="182.2" stroke-dashoffset="69.2"/></svg><b>62%</b></div>
+          <div style="flex:1;min-width:0"><div class="k">Splitting now</div><h2>Be Thou My Vision</h2><p>About 2 min left · you can close the app</p></div>
+        </div>
+        <div class="stems" id="jobStems"></div>
+      </div>
+      <div class="sh"><h3>Needs attention</h3></div>
+      <div class="alert">
+        <div class="hd">
+          <div class="art" data-art="Blessed Assurance" style="width:44px;height:44px"></div>
+          <div class="tx"><b>Blessed Assurance</b><span>Requested yesterday</span></div>
+          <span class="tag red"><span class="dot"></span>Failed</span>
+        </div>
+        <p>YouTube blocked the download. Uploading the audio file works every time.</p>
+        <div class="acts"><button class="btn acc"><svg class="i"><use href="#upload"/></svg>Upload file</button><button class="btn"><svg class="i"><use href="#retry"/></svg>Try again</button></div>
+      </div>
+      <div class="sh"><h3>In line</h3><span>2</span></div>
+      <div class="q"><div class="art" data-art="It Is Well"></div><div class="m"><div class="tx"><b>It Is Well</b><span>Next</span></div><span class="tag"><svg class="i" style="width:13px;height:13px"><use href="#clock"/></svg>Waiting</span></div></div>
+      <div class="q"><div class="art" data-art="Holy, Holy, Holy"></div><div class="m" style="border:0"><div class="tx"><b>Holy, Holy, Holy</b><span>Second in line</span></div><span class="tag"><svg class="i" style="width:13px;height:13px"><use href="#clock"/></svg>Waiting</span></div></div>
+      <div class="sh"><h3>Ready</h3><span>2</span></div>
+      <div class="q"><div class="art" data-art="Amazing Grace"></div><div class="m"><div class="tx"><b>Amazing Grace</b><span>6 stems · 17 MB</span></div><button class="pill" style="height:32px;color:var(--acc)">Practice</button></div></div>
+      <div class="q"><div class="art" data-art="Way Maker"></div><div class="m" style="border:0"><div class="tx"><b>Way Maker</b><span>6 stems · 21 MB</span></div><button class="pill" style="height:32px;color:var(--acc)">Practice</button></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- 06 NEW SPLIT -->
+<div class="cell">
+  <p class="cap"><b>06 New split</b>A sheet, not a page: one field, one choice, one button</p>
+  <div class="phone">
+    <div class="dim"></div>
+    <div class="behind"></div>
+    <div class="req" style="background:#17171B;border-top:1px solid var(--line2)">
+      <div class="grab" style="margin-top:2px"></div>
+      <div class="nav">
+        <button class="txtbtn">Cancel</button>
+        <div class="tt"><b>New split</b></div>
+        <span style="width:52px"></span>
+      </div>
+      <div class="lbl">Song</div>
+      <div class="field"><input value="Doxology"><svg class="i" style="color:var(--acc);margin-right:8px"><use href="#check"/></svg></div>
+      <div class="lbl">Artist <em>· optional</em></div>
+      <div class="field"><input placeholder="Thomas Ken"></div>
+      <div class="lbl">Audio</div>
+      <div class="seg" data-seg><button class="on">Upload file</button><button>YouTube link</button></div>
+      <div class="drop">
+        <div class="ic"><svg class="i"><use href="#upload"/></svg></div>
+        <b>Choose an audio file</b>
+        <span>MP3, WAV or M4A from your phone</span>
+      </div>
+      <div class="get">
+        <b>You'll get 6 stems</b>
+        <div class="chs" id="getStems"></div>
+      </div>
+      <div class="foot">
+        <p>The church PC does the splitting. You can close the app.</p>
+        <button class="big">Add to queue</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 07 PRACTICE -->
+<div class="cell">
+  <p class="cap"><b>07 Practice</b>Waveform, sections, and a stem mixer</p>
+  <div class="phone">
+    <div class="pbg"></div>
+    <div class="pr">
+      <div class="nav">
+        <button class="ib sm" style="background:rgba(255,255,255,.08)" aria-label="Close"><svg class="i"><use href="#chd"/></svg></button>
+        <div class="tt"><b>Amazing Grace</b><span>Practice</span></div>
+        <button class="pill" style="height:36px;background:rgba(255,255,255,.08)"><svg class="i" style="width:17px;height:17px"><use href="#doc"/></svg>Chart</button>
+      </div>
+      <div class="lyr">
+        <div class="ln" id="nowLine"></div>
+        <div class="nx">Next · I once was lost, but now am found,</div>
+      </div>
+      <div class="wv" id="waveBars"><div class="loop" style="left:12%;width:22%"></div><div class="ph" style="left:17%"></div></div>
+      <div class="parts" id="parts"></div>
+      <div class="times"><span>0:30</span><span>Looping verse 1</span><span>3:52</span></div>
+      <div class="tp">
+        <button class="t on" aria-label="Loop"><svg class="i"><use href="#loop"/></svg></button>
+        <button class="t" aria-label="Previous section"><svg class="i"><use href="#prev"/></svg></button>
+        <button class="play" data-play aria-label="Play"><svg class="i"><use href="#play"/></svg></button>
+        <button class="t" aria-label="Next section"><svg class="i"><use href="#next"/></svg></button>
+        <button class="t" aria-label="Count-in"><svg class="i"><use href="#metro"/></svg></button>
+      </div>
+      <div class="ks">
+        <div class="stp"><button><svg class="i"><use href="#minus"/></svg></button><div class="v"><small>Key</small><b>G</b></div><button><svg class="i"><use href="#plus"/></svg></button></div>
+        <div class="stp"><button><svg class="i"><use href="#minus"/></svg></button><div class="v"><small>Speed</small><b>100%</b></div><button><svg class="i"><use href="#plus"/></svg></button></div>
+      </div>
+      <div class="mix">
+        <div class="hd"><b>Stems</b><button style="font-size:14px;color:var(--acc);font-weight:600">Reset</button></div>
+        <div class="pre" data-seg><button class="on">Full mix</button><button>Only piano</button><button>No piano</button></div>
+        <div id="mixer"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 08 LIVE OPERATOR -->
+<div class="cell">
+  <p class="cap"><b>08 Live · operator</b>Tap a section and everyone's screen jumps to it</p>
+  <div class="phone" id="opPhone">
+    <div class="scroll" id="opScroll" style="padding-top:96px;padding-bottom:520px"><div id="opChart"></div></div>
+    <div class="chrome glass">
+      <div class="nav">
+        <button class="ib sm" aria-label="Back"><svg class="i"><use href="#chl"/></svg></button>
+        <div class="tt"><b>Morning Light</b><span>5 following · Sunday service</span></div>
+        <span class="live"><span class="dot"></span>LIVE</span>
+        <button class="txtbtn" style="color:var(--red);font-size:15px;font-weight:600;margin-left:4px">End</button>
+      </div>
+    </div>
+    <div class="dock glass sdock" id="opDock"></div>
+  </div>
+</div>
+
+<!-- 09 LIVE FOLLOWER -->
+<div class="cell">
+  <p class="cap"><b>09 Live · band member</b>Jumps when the operator taps; leave or rejoin from the bottom</p>
+  <div class="phone" id="fwPhone">
+    <div class="scroll" id="fwScroll" style="padding-top:96px;padding-bottom:520px"><div id="fwChart"></div></div>
+    <div class="chrome glass">
+      <div class="nav">
+        <button class="ib sm" aria-label="Back"><svg class="i"><use href="#chl"/></svg></button>
+        <div class="tt"><b>Morning Light</b><span>Sunday service · song 2 of 4</span></div>
+        <span class="live" id="fwLive"><span class="dot"></span>LIVE</span>
+      </div>
+    </div>
+    <div class="dock glass fdock" id="fwDock">
+      <span class="av fon">AN</span>
+      <div class="fx fon"><b id="fwState">Following Ana</b><span id="fwWhere">Now on Chorus</span></div>
+      <div class="stp foff"><button aria-label="Key down"><svg class="i"><use href="#minus"/></svg></button><div class="v"><small>Key</small><b>G</b></div><button aria-label="Key up"><svg class="i"><use href="#plus"/></svg></button></div>
+      <div class="stp foff"><button aria-label="Capo down"><svg class="i"><use href="#minus"/></svg></button><div class="v"><small>Capo</small><b>0</b></div><button aria-label="Capo up"><svg class="i"><use href="#plus"/></svg></button></div>
+      <button class="leave" id="fwLeave">Leave</button>
+    </div>
+  </div>
+</div>
+
+</div>
+<div id="bub"></div>
+
+<script>
+const STEMS=[['Vocals','mic','#C9F36A',72],['Drums','drum','#7CC4FF',60],['Bass','bass','#B49CFF',64],['Guitar','guitar','#FFC46B',55],['Piano','piano','#6BF0C8',88],['Other','spark','#FF8F8F',50]];
+const SONGS=[['Amazing Grace','John Newton'],['Be Thou My Vision','Irish hymn'],['Blessed Assurance','Fanny Crosby'],['Come Thou Fount','Robert Robinson'],['Doxology','Thomas Ken'],['Great Is Thy Faithfulness','Thomas Chisholm'],['Holy, Holy, Holy','Reginald Heber'],['How Great Thou Art','Carl Boberg'],['It Is Well','Horatio Spafford'],['Jesus Paid It All','Elvina Hall'],['Joyful, Joyful','Henry van Dyke'],['Oceans','Hillsong United'],['Rock of Ages','Augustus Toplady'],['Take My Life','Frances Havergal'],['Victory in Jesus','Eugene Bartlett'],['Way Maker','Sinach'],['What a Beautiful Name','Hillsong Worship'],['What a Friend We Have in Jesus','Joseph Scriven'],['Worthy Is the Lamb','Hillsong Worship']];
+const V1=['[G]Amazing [G7]grace! How [C]sweet the [G]sound','That [G]saved a [Em]wretch like [D]me!','I [G]once was [G7]lost, but [C]now am [G]found,','Was [Em]blind, but [D]now I [G]see.'];
+const V2=["'Twas [G]grace that [G7]taught my [C]heart to [G]fear,",'And [G]grace my [Em]fears re[D]lieved;','How [G]precious [G7]did that [C]grace ap[G]pear','The [Em]hour I [D]first be[G]lieved.'];
+const V3=['Through [G]many [G7]dangers, [C]toils, and [G]snares,','I [G]have al[Em]ready [D]come;',"'Tis [G]grace hath [G7]brought me [C]safe thus [G]far,",'And [Em]grace will [D]lead me [G]home.'];
+const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
+const svg=(id,st='')=>`<svg class="i" ${st?`style="${st}"`:''}><use href="#${id}"/></svg>`;
+
+// generated artwork: a stable two-tone gradient per title
+function art(title){let h=0;for(const c of title)h=(h*31+c.charCodeAt(0))%360;
+  const ini=title.replace(/[^A-Za-z ]/g,'').split(' ').filter(w=>w&&!/^(a|an|the|in|is|of|we|to|it)$/i.test(w)).slice(0,2).map(w=>w[0].toUpperCase()).join('')||title[0];
+  return {bg:`linear-gradient(140deg,hsl(${h} 55% 52%),hsl(${(h+50)%360} 60% 26%))`,ini}}
+function paintArt(el){const a=art(el.dataset.art);el.style.background=a.bg;el.textContent=a.ini}
+
+// phone chrome: status bar, island, home bar, tab bar
+const SB=`<div class="island"></div><div class="sb"><span>9:41</span><span class="r"><svg width="18" height="12" viewBox="0 0 18 12"><rect x="0" y="8" width="3" height="4" rx="1" fill="#fff"/><rect x="5" y="5.5" width="3" height="6.5" rx="1" fill="#fff"/><rect x="10" y="3" width="3" height="9" rx="1" fill="#fff"/><rect x="15" y="0" width="3" height="12" rx="1" fill="#fff"/></svg><svg width="16" height="12" viewBox="0 0 16 12"><path d="M8 11.5l2.3-2.6a3.3 3.3 0 0 0-4.6 0z M3.6 6.9a6.4 6.4 0 0 1 8.8 0l1.4-1.6a8.6 8.6 0 0 0-11.6 0z M.5 3.6a11 11 0 0 1 15 0L16 3a12 12 0 0 0-16 0z" fill="#fff"/></svg><svg width="27" height="13" viewBox="0 0 27 13"><rect x=".5" y=".5" width="23" height="12" rx="3.5" fill="none" stroke="rgba(255,255,255,.45)"/><rect x="2.5" y="2.5" width="17" height="8" rx="2" fill="#fff"/><path d="M25 4.5v4a2 2 0 0 0 0-4z" fill="rgba(255,255,255,.45)"/></svg></span></div><div class="home"></div>`;
+const TABS=[['Library','lib'],['Setlists','list'],['Tracks','wave']];
+$$('.phone').forEach(p=>{p.insertAdjacentHTML('beforeend',SB);
+  if(p.dataset.tab!==undefined)p.insertAdjacentHTML('beforeend',`<nav class="tabs glass">${TABS.map(([n,ic],i)=>`<a href="#" class="${i==p.dataset.tab?'on':''}">${svg(ic)}${n}</a>`).join('')}</nav>`)});
+
+// 01 library list grouped by letter
+const groups={};SONGS.forEach(s=>(groups[s[0][0]]??=[]).push(s));
+$('#count').textContent=SONGS.length;
+$("#songList").innerHTML=Object.keys(groups).sort().map(l=>`<section data-l="${l}"><div class="lh"><button data-jump>${l}</button></div>${groups[l].map(([t,a])=>`<a class="song" href="#"><div class="art" data-art="${t}"></div><div class="m"><div class="tx"><b>${t}</b><span>${a}</span></div><span class="more">${svg('more')}</span></div></a>`).join('')}</section>`).join('');
+$('#heroStack').innerHTML=['Come Thou Fount','Holy, Holy, Holy','Amazing Grace','It Is Well'].map(t=>`<div class="art" data-art="${t}"></div>`).join('');
+$('#azg').innerHTML='ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').map(l=>`<button class="${groups[l]?'':'no'}" data-l="${l}">${l}</button>`).join('');
+const az=$('#az');
+$("#songList").addEventListener('click',e=>{if(e.target.closest('[data-jump]')){e.preventDefault();az.classList.add('open')}});
+$('[data-close]',az).onclick=()=>az.classList.remove('open');
+$('#azg').addEventListener('click',e=>{const b=e.target.closest('button[data-l]');if(!b)return;az.classList.remove('open');
+  const sc=$('#libScroll'),sec=$(`section[data-l="${b.dataset.l}"]`,sc);
+  sc.scrollTo({top:sec.offsetTop-46,behavior:'smooth'})});
+$('#q').addEventListener('input',e=>{const q=e.target.value.toLowerCase();
+  $$('#songList .song').forEach(s=>s.style.display=s.textContent.toLowerCase().includes(q)?'':'none');
+  $$('#songList section').forEach(s=>s.style.display=$$('.song',s).some(x=>x.style.display!=='none')?'':'none')});
+
+// 02 chart: chords over lyrics
+
+
+function parse(l){const out=[];const re=/\[([^\]]+)\]/g;let last=0,chord='',m;
+  while((m=re.exec(l))){out.push([chord,l.slice(last,m.index)]);chord=m[1];last=re.lastIndex}out.push([chord,l.slice(last)]);return out.filter(x=>x[0]||x[1])}
+const line=(l,cls='')=>`<div class="ln ${cls}">${parse(l).map(([c,t])=>`<span class="sg"><span class="ch">${c||'&nbsp;'}</span><span>${t||'&nbsp;'}</span></span>`).join('')}</div>`;
+const NS=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'],NF=['C','Db','D','Eb','E','F','Gb','G','Ab','A','Bb','B'];
+const ni=n=>NS.includes(n)?NS.indexOf(n):NF.indexOf(n);
+const trc=(c,n,fl)=>c.replace(/[A-G][#b]?/g,m=>(fl?NF:NS)[(ni(m)+n+12)%12]);
+function chartHTML(key){const n=ni(key)-ni('G'),fl=['F','Bb','Eb','Ab','Db','Gb','Dm','Gm'].includes(key);
+  const t=l=>l.replace(/\[([^\]]+)\]/g,(_,c)=>'['+trc(c,n,fl)+']');
+  return [['Verse 1',V1],['Verse 2',V2],['Verse 3',V3]].map(([nm,ls],vi)=>`<div class="sec"><div class="sec-h">${nm}</div>${ls.map((l,i)=>line(t(l),vi===0&&i===1?'now':'')).join('')}</div>`).join('')}
+function setKey(ph,key,who){$('.chartBody',ph).innerHTML=chartHTML(key);$('.kv',ph).textContent=key;
+  $('.lk',ph).textContent=who?` · ${who}'s key`:'';
+  $$('.lead button',ph).forEach(b=>b.classList.toggle('on',b.dataset.key===key&&b.dataset.who===(who||'')))}
+const chartPhone=$('[data-chart]');setKey(chartPhone,'G','');
+document.addEventListener('click',e=>{const ph=e.target.closest('.phone');if(!ph)return;
+  const ov=n=>$(`[data-ov="${n}"]`,ph);
+  if(e.target.closest('[data-more]'))ov('menu').classList.add('open');
+  if(e.target.closest('[data-leaders]')){ov('menu').classList.remove('open');ov('keys').classList.add('open')}
+  if(e.target.closest('[data-dismiss]'))$$('.ov',ph).forEach(o=>o.classList.remove('open'));
+  const lb=e.target.closest('.lead button');if(lb){setKey(ph,lb.dataset.key,lb.dataset.who);setTimeout(()=>$$('.ov',ph).forEach(o=>o.classList.remove('open')),260)}});
+$('#nowLine').innerHTML=parse(V1[1]).map(([c,t])=>`<span class="sg"><span class="ch">${c||'&nbsp;'}</span><span>${t||'&nbsp;'}</span></span>`).join('');
+
+// 03 editor: word tokens with chord pills
+function tokens(l){const words=[];parse(l).forEach(([c,t])=>{t.split(/(?<= )/).forEach((w,i)=>{if(w.trim()||i===0)words.push([i===0?c:'',w.trim()||w])})});return words}
+const ed=(ls,selLine,selWord)=>ls.map((l,li)=>`<div>${tokens(l).map(([c,w],wi)=>`<span class="tk ${li===selLine&&wi===selWord?'sel':''}"><span class="cp ${c?'':'e'}">${c}</span><span class="w">${w}</span></span>`).join('')}</div>`).join('');
+$('#ed1').innerHTML=ed(V1,0,1);$('#ed2').innerHTML=ed(V2.slice(0,2),-1,-1);
+$('#cg').innerHTML=[['G','I'],['Am','ii'],['Bm','iii'],['C','IV'],['D','V'],['Em','vi'],['G7',''],['D/F#',''],['Cadd9',''],['Dsus4','']].map(([c,r])=>`<button class="cb ${c==='G7'?'on':''}">${c}<small>${r||'&nbsp;'}</small></button>`).join('');
+$('#cg').addEventListener('click',e=>{const b=e.target.closest('.cb');if(!b)return;$$('.cb').forEach(x=>x.classList.toggle('on',x===b));$('#ed1 .tk.sel .cp').textContent=b.firstChild.textContent});
+
+// 04 setlist songs
+$('#setSongs').innerHTML=[['Come Thou Fount','D','Robert Robinson'],['Holy, Holy, Holy','D','Reginald Heber'],['Amazing Grace','G','John Newton'],['It Is Well','C','Horatio Spafford']].map(([t,k,a],i)=>`<div class="ss"><span class="n">${i+1}</span><div class="art" data-art="${t}"></div><div class="tx"><b>${t}</b><span>${a}</span></div><span class="key">${k}</span><span class="grip">${svg('grip','width:18px;height:18px')}</span></div>`).join('');
+
+// 05 + 06 stems
+$('#jobStems').innerHTML=STEMS.map(([n,ic,c],i)=>`<span class="${i<3?'d':i===3?'w':''}" style="--c:${c}">${svg(ic)}${n}</span>`).join('');
+$('#getStems').innerHTML=STEMS.map(([n,ic,c])=>`<span style="--c:${c}">${svg(ic)}${n}</span>`).join('');
+
+// 07 practice: waveform, sections, mixer
+let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+$("#waveBars").insertAdjacentHTML('afterbegin',Array.from({length:64},(_,i)=>{const env=.35+.65*Math.abs(Math.sin(i/9)),h=Math.round(8+50*env*(.45+.55*rnd()));return `<i class="${i<11?'p':''}" style="height:${h}px"></i>`}).join(''));
+$('#parts').innerHTML=[['Intro',12],['V1',22],['V2',22],['V3',22],['Outro',14]].map(([n,w],i)=>`<button class="${i===1?'on':''}" style="flex:${w}">${n}</button>`).join('');
+$('#parts').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;$$('#parts button').forEach(x=>x.classList.toggle('on',x===b));$('.times span:nth-child(2)').textContent='Looping '+b.textContent.replace('V','verse ')});
+$('#mixer').innerHTML=STEMS.map(([n,ic,c,v])=>`<div class="stem" style="--c:${c}"><span class="ic">${svg(ic)}</span><span class="nm">${n}</span><input class="rng" type="range" min="0" max="100" value="${v}" style="--c:${c}" aria-label="${n} volume"><button class="ms m" aria-label="Mute ${n}">M</button><button class="ms s" aria-label="Solo ${n}">S</button></div>`).join('');
+$('#mixer').addEventListener('click',e=>{const b=e.target.closest('.ms');if(!b)return;b.classList.toggle('on');
+  const solos=$$('#mixer .ms.s.on').map(x=>x.closest('.stem'));
+  $$('#mixer .stem').forEach(r=>r.classList.toggle('off',$('.ms.m',r).classList.contains('on')||(solos.length&&!solos.includes(r))))});
+
+// 08 + 09 live mode: arrangement order, operator controls, follower sync
+const LS={V1:['Verse 1',['[G]Morning light is [D]breaking through','[Em]Every shadow [C]bows to You','[G]All my waiting, [D]all my fears','[Em]Fade away now [C]You are here']],
+ PC:['Pre-chorus',['[Am]Lift my eyes and [C]lift my voice','[D]In Your presence I re[Dsus4]joice']],
+ C:['Chorus',['[G]Holy, [D]holy is Your name','[Em]Yesterday, to[C]day the same','[G]All the earth will [D]sing Your praise','[C]Holy, holy [D]is Your [G]name']],
+ V2:['Verse 2',['[G]When the night is [D]long and cold','[Em]You\'re the hand I [C]reach to hold','[G]Faithful still in [D]every storm','[Em]In Your arms I [C]find my home']],
+ B:['Bridge',['[C]Nothing can [D]separate','[Em]Nothing can [D]take away','[C]Your love will [D]always [G]stay']]};
+const ORDER=['V1','PC','C','V2','PC','C','B','C'];
+const liveHTML=()=>ORDER.map((k,i)=>`<div class="lsec" data-i="${i}"><div class="sec-h">${LS[k][0]}</div>${LS[k][1].map(l=>line(l)).join('')}</div>`).join('');
+$('#opChart').innerHTML=liveHTML();$('#fwChart').innerHTML=liveHTML();
+$('#opDock').innerHTML=ORDER.map((k,i)=>`<button class="sc" data-i="${i}" aria-label="${LS[k][0]}">${k}</button>`).join('');
+let cur=2,following=true;
+function center(scId,visTop){const sc=$(scId),sec=$(`.lsec[data-i="${cur}"]`,sc);if(!sec)return;
+  sc.scrollTo({top:sec.offsetTop-visTop,behavior:'smooth'})}
+function go(i){cur=Math.max(0,Math.min(ORDER.length-1,i));
+  $$('#opChart .lsec').forEach(x=>x.classList.toggle('on',+x.dataset.i===cur));$$('#fwChart .lsec').forEach(x=>x.classList.toggle('on',following&&+x.dataset.i===cur));
+  $$('#opDock .sc').forEach(b=>{const j=+b.dataset.i;b.className='sc'+(j===cur?' on':j<cur?' done':j===cur+1?' nx':'')});
+  center('#opScroll',96);$('#fwWhere').textContent=(following?'Now on ':'Ana is on ')+LS[ORDER[cur]][0];if(following)setTimeout(()=>center('#fwScroll',96),180)}
+$('#opDock').addEventListener('click',e=>{const b=e.target.closest('.sc');if(b)go(+b.dataset.i)});
+$('#fwLeave').addEventListener('click',()=>{following=!following;$('#fwDock').classList.toggle('off',!following);
+  $('#fwLive').classList.toggle('idle',!following);$('#fwState').textContent='Following Ana';$('#fwLeave').textContent=following?'Leave':'Rejoin';
+  $$('#fwChart .lsec').forEach(x=>x.classList.toggle('on',following&&+x.dataset.i===cur));go(cur)});
+requestAnimationFrame(()=>go(cur));
+
+{const c=chartPhone.cloneNode(true);c.removeAttribute('data-chart');$('#leadCell').appendChild(c);
+ setKey(c,'A','Ana');$('[data-ov="keys"]',c).classList.add('open')}
+// shared: artwork, sliders + value bubble, play, segmented, switch
+$$('[data-art]').forEach(paintArt);
+const bub=$('#bub');let bt;
+const fill=r=>r.style.setProperty('--p',((r.value-r.min)/(r.max-r.min)*100)+'%');
+$$('.rng').forEach(fill);
+document.addEventListener('input',e=>{const r=e.target;if(!r.classList.contains('rng'))return;fill(r);
+  const q=r.getBoundingClientRect(),p=(r.value-r.min)/(r.max-r.min);
+  bub.textContent=r.value;bub.style.left=(q.left+10+(q.width-20)*p)+'px';bub.style.top=(q.top-4)+'px';bub.style.opacity=1;
+  clearTimeout(bt);bt=setTimeout(()=>bub.style.opacity=0,900)});
+document.addEventListener('click',e=>{
+  const pl=e.target.closest('[data-play]');if(pl){const u=$('use',pl);u.setAttribute('href',u.getAttribute('href')==='#play'?'#pause':'#play')}
+  const sb=e.target.closest('[data-seg] button');if(sb)$$('button',sb.parentNode).forEach(x=>x.classList.toggle('on',x===sb));
+  const sw=e.target.closest('[data-sw]');if(sw)sw.classList.toggle('off');
+  if(e.target.closest('a[href="#"]'))e.preventDefault()});
+</script>
+</body>
+</html>
