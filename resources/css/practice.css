@@ -18,7 +18,7 @@
 .lyrs .ll.inst{font-style:italic;font-weight:500}
 .lyr .lyedit{position:absolute;top:10px;right:10px;z-index:3;width:34px;height:34px;border-radius:11px;display:grid;place-items:center;color:var(--t2);background:rgba(20,20,24,.7);border:1px solid var(--line)}
 .lyr .lyedit svg{width:16px;height:16px}
-.pbar{position:absolute;left:0;right:0;bottom:0;z-index:30;padding:14px 0 30px;border-top:1px solid var(--line2);border-radius:26px 26px 0 0;box-shadow:0 -18px 40px rgba(0,0,0,.55)}
+.pbar{position:absolute;left:0;right:0;bottom:0;z-index:30;padding:14px 0 30px;border-top:1px solid var(--line2);box-shadow:0 -18px 40px rgba(0,0,0,.55)}
 .seek{position:relative;display:flex;gap:3px;margin:0 20px}
 .seek .sgm{position:relative;min-width:0;padding:5px 0 0;display:flex;flex-direction:column;align-items:stretch;gap:5px}
 .seek .sgm i{display:block;height:6px;border-radius:3px;background:linear-gradient(90deg,var(--c) var(--p),color-mix(in srgb,var(--c) 28%,transparent) var(--p));transition:box-shadow .2s}
