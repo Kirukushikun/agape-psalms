@@ -27,3 +27,24 @@ import './setlist-swipe';
 
 // Server-side toasts: $this->dispatch('toast', message: '…') from a Livewire component.
 window.addEventListener('toast', (e) => window.toast(e.detail.message ?? e.detail[0]?.message ?? 'Done'));
+
+import { initPractice } from './practice';
+window.initPractice = initPractice;
+
+// Value bubble above any .rng slider while it is dragged.
+{
+    let bt;
+    document.addEventListener('input', (e) => {
+        const r = e.target;
+        if (!r.classList?.contains('rng')) return;
+        let bub = document.getElementById('bub');
+        if (!bub) { bub = Object.assign(document.createElement('div'), { id: 'bub' }); document.body.appendChild(bub); }
+        const q = r.getBoundingClientRect(), p = (r.value - r.min) / (r.max - r.min);
+        bub.textContent = r.value;
+        bub.style.left = q.left + 10 + (q.width - 20) * p + 'px';
+        bub.style.top = q.top - 4 + 'px';
+        bub.style.opacity = 1;
+        clearTimeout(bt);
+        bt = setTimeout(() => (bub.style.opacity = 0), 900);
+    });
+}

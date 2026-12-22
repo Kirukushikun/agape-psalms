@@ -96,20 +96,23 @@ Branch: `design/ui-v2-mockup` holds the mockup. Start the scaffold on its own br
 - *(actual: choosing a file and Upload file only toast; the queue resets on reload because there is no storage yet. "Computer only" is not enforced; the sheet says the church PC does the splitting.)*
 
 ## Step 9 — Practice player (07)
-- [ ] Layout: metronome beats (when on), Key and Speed, lyrics card, stem mixer, bottom bar.
-- [ ] Seek line split by section and coloured by type; drag the playhead keeping the loop; tap a section to jump and loop.
-- [ ] Transport: loop, previous and next section, play, metronome. Metronome 4 beats, follows speed, resets on play.
-- [ ] Mixer: mute, solo, volume (sample audio only, or silent).
+- [x] Layout: metronome beats (only while on), Key and Speed, lyrics card as tall as the stems panel, stem mixer, and the transport in a bar fixed to the bottom like a video player.
+- [x] Seek line split by section and coloured by type (verse lime, chorus blue, bridge purple, intro/outro grey); the playhead drags to any second and keeps the loop; tapping a section jumps to its start and loops it.
+- [x] Transport: loop, previous and next section, play, metronome. Metronome has 4 beat bars, BPM 72, follows speed (90% shows 65), turns on with play and locks to the song, stops on pause, can be turned on from the side button while paused and resets when play is pressed.
+- [x] Mixer: mute and solo (muting greys a stem; soloing greys the others) and volume sliders with the value bubble.
+- `resources/js/practice.js` is the mockup's practice code ported into `initPractice(cfg)`; `PracticeController`, `songs/practice.blade.php`, `resources/css/practice.css`. Data from `SampleData::practice()`.
+- *(actual: playback is **simulated** (a timer moves the playhead and clicks the metronome); there is no audio until Phase 6. The previous/next section buttons were inert in the mockup and now work. Key stepper toasts instead of changing key.)*
 
 ## Step 10 — Practice lyrics view (07)
-- [ ] Fixed lyrics card (no manual scroll), active line centred, tap a line to jump, light fade.
-- [ ] Empty sections with chord lines show their chords while that part plays.
+- [x] A separate copy that follows the recording's arrangement (Intro, V1, V2, Chorus, V3, Chorus, Bridge, Chorus, Outro), not the church's chart.
+- [x] Not scrollable by hand (wheel blocked); the active line stays centred (verified to 0 px); light fade; tapping a line jumps there; empty sections show "Instrumental" or their chord line while that part plays.
 
 ## Step 11 — Practice lyric editor (07)
-- [ ] Mode tabs: Chords & sections, Line timing.
-- [ ] Chords & sections reuses the Step 5 editor, without section buttons (sections come from the recording).
-- [ ] Line timing: player strip, per-line time as text, − + (0.5 s), Start now, tap a line to set it, chords hidden, editing locked, looping off.
-- [ ] Done saves both modes; edits survive mode switches.
+- [x] Mode tabs: **Chords & sections** and **Line timing**. Done saves both; edits survive switching.
+- [x] Chords & sections reuses the Step 5 editor (`ChordEditor.makeEditor`), without section buttons: sections come from the recording.
+- [x] Line timing: player strip (play, seek, time to a tenth), per-line time as plain text with − + (half a second) and Start now on the far right, tapping a line sets it to the current moment, the playing line is marked, chords hidden, editing locked, looping off.
+- [x] Sections have no times of their own: each starts at its first line (an empty section keeps its own time), and saving redraws the seek line from the lyric timing.
+- *(actual: edits are held in the page only; nothing is saved to a server yet. The three steps ship together because they share one script and one screen.)*
 
 ## Step 12 — Live (08, 09)
 - [ ] Operator: bottom bar of sections in sung order (repeats get their own button), current filled, next outlined, past dimmed; handing over.
@@ -144,4 +147,5 @@ Branch: `design/ui-v2-mockup` holds the mockup. Start the scaffold on its own br
 | 6 | Done, committed | 48 tests; Chrome run: the handle drag moved a song, the order survived a reload, the switch and Past tab work, no console errors. |
 | 7 | Done, committed | 70 tests (12 new feature tests, 10 unit); Chrome run: swipe left/right/edge, pill, sheet open and close, saved `D - Am - D - G`, reorder re-resolves to `D - Em - A - D`. No console errors. |
 | 8 | Done, committed | 78 tests; Chrome run: validation messages, link error, add closes the sheet and shows the toast, Try again, `/tracks/new` auto-opens. No console errors. |
-| 9–Final | Not started | |
+| 9–11 | Done, committed | 79 tests. One Chrome run covered: 9 sections, 30 lyric lines, centred to 0 px and wheel-proof, play brings the metronome in (72 BPM, 4 bars), 90% gives 65 BPM, section tap loops, playhead drag keeps the loop, line tap jumps, mute/solo, editor with 28 lines and 9 markers, timing with 30 rows, Start now set 0:40.0 and + gave 0:40.5, chords hidden in timing and back after. No console errors. |
+| 12–Final | Not started | |

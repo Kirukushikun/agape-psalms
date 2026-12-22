@@ -35,7 +35,7 @@ Route::get('/tracks', \App\Livewire\Tracks\Index::class)->name('tracks');
 Route::get('/tracks/new', \App\Livewire\Tracks\Index::class)->defaults('new', true)->name('tracks.new');
 
 // 07 Practice
-Route::view('/songs/{song}/practice', 'scaffold.stub', $stub('Practice', '07', 'Steps 9 · 10 · 11', 'Mixer, seek line, metronome, practice lyrics.', ['tabs' => false]))->name('practice');
+Route::get('/songs/{song}/practice', \App\Http\Controllers\PracticeController::class)->name('practice');
 
 // 08 / 09 Live (operator and follower are separate doors, so each gets its own lock later)
 Route::view('/live/operator', 'scaffold.stub', $stub('Live · operator', '08', 'Step 12', 'Section buttons move the whole team.', ['tabs' => false]))->name('live.operator');

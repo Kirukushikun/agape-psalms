@@ -156,4 +156,24 @@ class SampleData
             ['Guitar', 'guitar', '#FFC46B'], ['Piano', 'piano', '#6BF0C8'], ['Other', 'spark', '#FF8F8F'],
         ];
     }
+
+    /**
+     * Practice data for the recording: its sections in its own order (type, label, seconds) and the
+     * lines for each label. This is the recording's arrangement, not the church chart's.
+     */
+    public static function practice(): array
+    {
+        $g = self::chart();
+
+        return [
+            'sections' => [['i', 'In', 12], ['v', 'V1', 30], ['v', 'V2', 30], ['c', 'C', 32], ['v', 'V3', 30], ['c', 'C', 32], ['b', 'B', 24], ['c', 'C', 28], ['o', 'Out', 14]],
+            'lines' => [
+                'V1' => $g[0][1], 'V2' => $g[1][1], 'V3' => $g[2][1],
+                'C' => ["When [G]we've been [G7]there ten [C]thousand [G]years,", 'Bright [G]shining [Em]as the [D]sun,', "We've [G]no less [G7]days to [C]sing God's [G]praise", "Than [Em]when we'd [D]first be[G]gun."],
+                'B' => ['The [C]earth shall [G]soon dis[D]solve like [Em]snow,', 'The [C]sun for[G]bear to [D]shine;', 'But [C]God, who [G]called me [D]here be[Em]low,', 'Will [C]be for[D]ever [G]mine.'],
+            ],
+            // [name, icon, colour, starting volume]
+            'stems' => array_map(fn ($s, $v) => [...$s, $v], self::stems(), [72, 60, 64, 55, 88, 50]),
+        ];
+    }
 }
