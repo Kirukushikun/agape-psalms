@@ -50,3 +50,9 @@ window.initPractice = initPractice;
 }
 import { initLive } from './live';
 window.initLive = initLive;
+
+// Copy to clipboard: <button data-copy="text" data-toast="Copied">.
+document.addEventListener('click', (e) => {
+    const c = e.target.closest('[data-copy]');
+    if (c) navigator.clipboard?.writeText(c.dataset.copy).catch(() => {});
+});

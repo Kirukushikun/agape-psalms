@@ -1,0 +1,63 @@
+<div>
+    <div class="lt" style="padding-top:calc(14px + env(safe-area-inset-top))">
+        <div class="row" style="gap:10px">
+            <a href="{{ route('settings') }}" class="ib sm" aria-label="Back"><x-ui.icon name="chl" /></a>
+            <div><div class="eyebrow">Leaders only</div><h1>People</h1></div>
+        </div>
+        <button type="button" class="pill acc" data-sheet="invite"><x-ui.icon name="plus" :size="18" />Invite</button>
+    </div>
+
+    @if ($pending)
+        <x-ui.section-header title="Invited" :meta="count($pending)" />
+        <div class="card">
+            @foreach ($pending as $i => $p)
+                <div class="opt" wire:key="pending-{{ $p['name'] }}" @style(['border-top:0' => $loop->first])>
+                    <x-ui.avatar :name="$p['name']" color="#33333B" :size="40" />
+                    <div class="tx"><b>{{ $p['name'] }}</b><span>{{ $p['role'] }} · waiting to make a PIN</span></div>
+                    <button type="button" class="pill" style="height:32px" data-copy="{{ $p['link'] }}" data-toast="Invite link copied">Copy link</button>
+                    <button type="button" class="ib sm" style="background:none;color:var(--t3)" aria-label="Cancel invite for {{ $p['name'] }}" wire:click="cancelInvite({{ $i }})"><x-ui.icon name="close" /></button>
+                </div>
+            @endforeach
+        </div>
+    @endif
+
+    <x-ui.section-header title="Team" :meta="count($people)" />
+    <div class="card">
+        @foreach ($people as $i => $p)
+            <div class="opt" wire:key="person-{{ $p['name'] }}" @style(['border-top:0' => $loop->first])>
+                <x-ui.avatar :name="$p['name']" :color="\App\Support\SampleData::gradient($p)" :size="40" />
+                <div class="tx"><b>{{ $p['name'] }}</b><span>{{ $p['instrument'] }}</span></div>
+                <button type="button" class="role" style="margin-left:0" wire:click="cycleRole({{ $i }})" aria-label="Role: {{ $p['role'] }}. Tap to change">{{ $p['role'] }}</button>
+                <button type="button" class="ib sm" style="background:none;color:var(--t3)" aria-label="Reset {{ $p['name'] }}'s PIN" wire:click="resetPin({{ $i }})"><x-ui.icon name="retry" /></button>
+            </div>
+        @endforeach
+    </div>
+    <p style="padding:12px 20px 40px;font-size:12.5px;color:var(--t3);line-height:1.5">Admin manages people. Editor edits songs and setlists. Member views, practises and follows live. Tap a role to change it; the arrow resets a forgotten PIN.</p>
+
+    <x-ui.sheet name="invite" title="Invite someone" sub="They pick their own PIN">
+        @if ($link)
+            <div wire:key="invite-done">
+            <div class="done" style="margin:24px 0 8px">
+                <div class="ck"><x-ui.icon name="check" /></div>
+                <h3>Invite ready</h3>
+                <p>Send this link. It works once and only for them.</p>
+            </div>
+            <div class="field" style="margin-top:14px"><input value="{{ $link }}" readonly aria-label="Invite link" onfocus="this.select()"><button type="button" class="pill" data-copy="{{ $link }}" data-toast="Invite link copied">Copy</button></div>
+            <button type="button" class="btn acc" style="margin-top:14px" wire:click="done">Done</button>
+            </div>
+        @else
+            <div wire:key="invite-form">
+            <div class="lbl">Name</div>
+            <div @class(['field', 'bad' => $errors->has('name')])><input wire:model="name" placeholder="Their first name" aria-label="Name" autocomplete="off"></div>
+            @error('name')<div class="errmsg">{{ $message }}</div>@enderror
+            <div class="lbl">Role</div>
+            <div class="seg">
+                @foreach (\App\Livewire\People\Index::ROLES as $r)
+                    <button type="button" @class(['on' => $role === $r]) wire:click="$set('role', '{{ $r }}')">{{ $r }}</button>
+                @endforeach
+            </div>
+            <button type="button" class="btn acc" style="margin-top:18px" wire:click="invite">Make invite link</button>
+            </div>
+        @endif
+    </x-ui.sheet>
+</div>

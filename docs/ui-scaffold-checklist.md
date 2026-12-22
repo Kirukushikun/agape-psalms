@@ -122,9 +122,10 @@ Branch: `design/ui-v2-mockup` holds the mockup. Start the scaffold on its own br
 - *(actual: no server yet, so the two pages talk through a `BroadcastChannel`: open both in two tabs of one browser and the follower really jumps. The real version syncs the **section id** over Laravel Reverb (Phase 5), never the scroll position. Verified in a two-tab Chrome run. The follower's song position ("song 2 of 4") is static text; setlist advance is not simulated.)*
 
 ## Step 13 — Auxiliary pages
-- [ ] Settings (own key and capo defaults, sign out).
-- [ ] People and roles (invite by name, QR or link, reset PIN, role) — Admin only.
-- [ ] Notifications are not needed.
+- [x] **Settings** (`Settings\Index`): who you are (avatar, role), change PIN (toast), text size S/M/L and your own starting capo (real component state), a link to People, and **Sign out** (back to the sign-in screen).
+- [x] **People** (`People\Index`, leaders only): the team with role badges, **Invite** sheet (name, role) that makes a one-time link you can copy, the "Invited" list with Copy link and cancel, tap a role to change it, the arrow resets a forgotten PIN. A name can't repeat (case-insensitive) and is required.
+- Notifications are not needed (nothing in the plan uses them).
+- *(actual: these two screens were not in the mockup, so they are designed from the rules in PLAN.md "Signing in" with the existing components. QR codes for invites are not drawn; the link is shown and copyable. "Leaders only" is a label for now: no policy until Phase 1. The invite link is made but not stored, so it does not open a real invite yet.)*
 
 ## Final step — Polish and mockup cross-check
 - [ ] Every mockup screen exists as a routed component; all routes return 200.
@@ -151,4 +152,5 @@ Branch: `design/ui-v2-mockup` holds the mockup. Start the scaffold on its own br
 | 8 | Done, committed | 78 tests; Chrome run: validation messages, link error, add closes the sheet and shows the toast, Try again, `/tracks/new` auto-opens. No console errors. |
 | 9–11 | Done, committed | 79 tests. One Chrome run covered: 9 sections, 30 lyric lines, centred to 0 px and wheel-proof, play brings the metronome in (72 BPM, 4 bars), 90% gives 65 BPM, section tap loops, playhead drag keeps the loop, line tap jumps, mute/solo, editor with 28 lines and 9 markers, timing with 30 rows, Start now set 0:40.0 and + gave 0:40.5, chords hidden in timing and back after. No console errors. |
 | 12 | Done, committed | 82 tests; two-tab Chrome run: tap section 5 moved both pages, header at 96 px on each, leave kept the follower still while the operator went to Bridge, Rejoin returned to Bridge. No console errors. |
-| 13–Final | Not started | |
+| 13 | Done, committed | 89 tests; Chrome run: settings from the Library profile button, text size, People, validation, invite link made and copied to the clipboard, pending list, role cycle, sign out. Fixed a Livewire morph bug (the link field reused the Name input; each sheet branch now has a `wire:key`). |
+| Final | Not started | |

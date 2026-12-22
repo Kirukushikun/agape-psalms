@@ -42,8 +42,8 @@ Route::get('/live/operator', [\App\Http\Controllers\LiveController::class, 'oper
 Route::get('/live/follower', [\App\Http\Controllers\LiveController::class, 'follower'])->name('live.follower');
 
 // Auxiliary (Step 13)
-Route::view('/settings', 'scaffold.stub', $stub('Settings', '-', 'Step 13', 'Your key and capo defaults, sign out.', ['tabs' => false]))->name('settings');
-Route::view('/people', 'scaffold.stub', $stub('People', '-', 'Step 13', 'Invite, roles and PIN resets. Admin only.', ['tabs' => false]))->name('people');
+Route::get('/settings', \App\Livewire\Settings\Index::class)->name('settings');
+Route::get('/people', \App\Livewire\People\Index::class)->name('people');
 
 // Scaffold-only: the shared component gallery (Step 1). Never exposed in production.
 if (! app()->isProduction()) {
