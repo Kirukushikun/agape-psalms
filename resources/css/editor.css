@@ -100,7 +100,11 @@
 
 
 
-#edPhone{position:fixed;inset:0;max-width:var(--app-w);margin:0 auto;background:var(--bg);overflow:hidden;isolation:isolate}
+#edPhone{position:fixed;inset:0;background:var(--bg);overflow:hidden;isolation:isolate}
 #edPhone .scroll{position:absolute;inset:0;overflow-y:auto;scrollbar-width:none}
 #edPhone .scroll::-webkit-scrollbar{display:none}
 #edPhone .chrome{position:absolute;left:0;top:0;transform:none;max-width:none}
+
+/* Full-width bars; the chart and the chord sheet stay over the centred column */
+#edPhone .scroll{padding-left:var(--gut);padding-right:var(--gut)}
+#edPhone .sheet,#pEdit .sheet{max-width:var(--app-w);margin-left:auto;margin-right:auto}

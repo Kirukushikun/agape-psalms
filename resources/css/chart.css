@@ -1,5 +1,5 @@
 /* Song chart (Step 4), from the v2 mockup. */
-.chrome{position:fixed;top:0;left:50%;transform:translateX(-50%);width:100%;max-width:var(--app-w);padding-top:env(safe-area-inset-top);z-index:40;border-bottom:1px solid var(--line)}
+.chrome{position:fixed;top:0;left:50%;transform:translateX(-50%);width:100%;padding-left:var(--gut);padding-right:var(--gut);padding-top:env(safe-area-inset-top);z-index:40;border-bottom:1px solid var(--line)}
 .nav{height:52px;display:flex;align-items:center;gap:8px;padding:0 14px}
 .nav .tt{flex:1;text-align:center;min-width:0}
 .nav .tt b{display:block;font-size:15px;font-weight:600}

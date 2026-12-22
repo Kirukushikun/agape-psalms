@@ -86,7 +86,7 @@
 .pep .tm:last-child{text-align:right}
 .pedit.open{display:block}
 
-#pracRoot{position:fixed;inset:0;max-width:var(--app-w);margin:0 auto;background:var(--bg);overflow:hidden;isolation:isolate}
+#pracRoot{--col:var(--app-w);position:fixed;inset:0;background:var(--bg);overflow:hidden;isolation:isolate}
 #pracRoot .pr{padding-top:env(safe-area-inset-top)}
 #pracRoot .pbar{padding-bottom:calc(14px + env(safe-area-inset-bottom))}
 #pracRoot .pedit .chrome{position:absolute;left:0;top:0;transform:none;max-width:none}
@@ -106,9 +106,15 @@
 
 /* Laptop and wide tablet: lyrics and stems side by side, so both fit without scrolling */
 @media (min-width: 1040px) {
-  #pracRoot{max-width:1000px}
+  #pracRoot{--col:1000px}
   #pracRoot .pr{display:grid;grid-template-columns:minmax(0,1fr) 400px;align-content:start}
   #pracRoot .pr > *{grid-column:1 / -1}
   #pracRoot .pr > .lyr{grid-column:1;margin:14px 10px 0 20px}
   #pracRoot .pr > .mix{grid-column:2;margin:14px 20px 0 10px;align-self:start}
 }
+
+/* Full-width bars; the content stays over the centred column (--col) */
+#pracRoot .pr,#pracRoot .pbar{padding-left:max(0px,calc((100% - var(--col)) / 2));padding-right:max(0px,calc((100% - var(--col)) / 2))}
+#pracRoot .pedit .chrome,#pEdit .edScroll{padding-left:var(--gut);padding-right:var(--gut)}
+#pracRoot .pseg{padding-left:calc(var(--gut) + 20px);padding-right:calc(var(--gut) + 20px)}
+#pracRoot .pep{left:calc(var(--gut) + 20px);right:calc(var(--gut) + 20px)}
