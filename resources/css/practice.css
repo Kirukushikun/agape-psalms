@@ -119,3 +119,6 @@
 #pracRoot .pedit .chrome,#pEdit .edScroll{padding-left:var(--gut);padding-right:var(--gut)}
 #pracRoot .pseg{padding-left:calc(var(--gut) + 20px);padding-right:calc(var(--gut) + 20px)}
 #pracRoot .pep{left:calc(var(--gut) + 20px);right:calc(var(--gut) + 20px)}
+
+/* The practice editor's tabs and player sit on a solid strip, so lyrics scrolling under them don't show through */
+#pracRoot #pEdit .pseg{height:120px;background:linear-gradient(var(--bg) 88%,transparent)}

@@ -108,3 +108,24 @@
 /* Full-width bars; the chart and the chord sheet stay over the centred column */
 #edPhone .scroll{padding-left:var(--gut);padding-right:var(--gut)}
 #edPhone .sheet,#pEdit .sheet{max-width:var(--app-w);margin-left:auto;margin-right:auto}
+
+/* The chord sheet of both editors: docked at the bottom on a phone or tablet */
+.edSheet{position:absolute;left:0;right:0;bottom:0;z-index:50}
+
+/* Wide screens: lyrics on the left, the chord panel as a fixed column on the right of a 1000px column */
+@media (min-width: 1040px) {
+  #edPhone,#pEdit{--edg:max(0px,calc((100% - 1000px) / 2))}
+  #edPhone .chrome,#pracRoot #pEdit .chrome{padding-left:var(--edg);padding-right:var(--edg)}
+  #edPhone .edSheet,#pEdit .edSheet{left:auto;right:calc(var(--edg) + 20px);bottom:20px;width:360px;max-width:none;margin:0;
+    display:flex;flex-direction:column;padding:16px 18px 18px;border:1px solid var(--line2);border-radius:22px;box-shadow:0 18px 40px rgba(0,0,0,.45)}
+  #edPhone .edSheet{top:calc(53px + env(safe-area-inset-top) + 16px)}
+  #pEdit .edSheet{top:calc(172px + env(safe-area-inset-top))}
+  .edSheet .grab{display:none}
+  .edSheet .skr{flex-wrap:wrap;margin:14px 0 0;padding:0;overflow:visible}
+  .edSheet .cg{grid-template-columns:repeat(3,1fr);height:auto;flex:1 1 auto;min-height:0;align-content:start}
+  #edPhone .edScroll{padding-left:var(--edg);padding-right:calc(var(--edg) + 380px);padding-bottom:40px !important}
+  #pracRoot #pEdit .edScroll{padding-left:var(--edg);padding-right:calc(var(--edg) + 380px);padding-bottom:60px}
+  #pracRoot #pEdit.mode-timing .edScroll{padding-right:var(--edg)}
+  #pracRoot #pEdit .pseg{padding-left:calc(var(--edg) + 20px);padding-right:calc(var(--edg) + 20px)}
+  #pracRoot #pEdit .pep{left:calc(var(--edg) + 20px);right:calc(var(--edg) + 20px)}
+}

@@ -8,7 +8,7 @@ export const STYPES=[['intro','Intro','#8A8A95'],['verse','Verse','#C9F36A'],['p
 export const STYPE=Object.fromEntries(STYPES.map(([k,n,c])=>[k,{n,c}]));
 const PALETTE=[['G','I'],['Am','ii'],['Bm','iii'],['C','IV'],['D','V'],['Em','vi'],['G7',''],['D/F#',''],['Cadd9',''],['Dsus4','']];
 const edSheetHTML=secs=>`<div class="saved edToast"><svg class="i"><use href="#check"/></svg>Saved</div>
-  <div class="sheet" style="position:absolute;left:0;right:0;bottom:0;z-index:50">
+  <div class="sheet edSheet">
     <div class="grab"></div>
     <div class="row" style="justify-content:space-between">
       <div><div class="sub">Chords over</div><h4 class="edWord"></h4></div>
