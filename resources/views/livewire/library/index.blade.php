@@ -62,12 +62,23 @@
         @endforelse
     </div>
 
-    <a class="mini glass" href="{{ route('practice', 'amazing-grace') }}">
-        <x-ui.art title="Amazing Grace" />
-        <div style="flex:1;min-width:0"><b>Amazing Grace</b><span>Practicing · Verse 1</span></div>
-        <button type="button" class="ib sm" style="background:none" aria-label="Play" data-toast="Playback comes with the Practice screen" onclick="event.preventDefault()"><x-ui.icon name="play" /></button>
-        <div class="bar"></div>
+    {{-- Pick up where you left off: filled in from this phone's last practice (nothing is shown until there is one). --}}
+    <a class="mini glass" id="miniLast" href="#" hidden wire:ignore>
+        <span class="art" id="miniArt" style="width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:linear-gradient(140deg,#86EFAC,#15803D);font-weight:800"></span>
+        <div style="flex:1;min-width:0"><b id="miniTitle"></b><span>Practice · pick up where you left off</span></div>
+        <span class="ib sm" style="background:none" aria-hidden="true"><x-ui.icon name="play" /></span>
     </a>
+    <script>
+        (() => {
+            try {
+                const last = JSON.parse(localStorage.getItem('ap.lastPractice') || 'null'), el = document.getElementById('miniLast');
+                if (!last || !el) return;
+                el.href = last.url; el.hidden = false;
+                document.getElementById('miniTitle').textContent = last.title;
+                document.getElementById('miniArt').textContent = last.title.split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase();
+            } catch (e) { /* no storage: no shortcut */ }
+        })();
+    </script>
 
     <x-ui.sheet name="az" title="Jump to" sub="Dimmed letters have no songs">
         <div class="azg">

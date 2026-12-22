@@ -32,9 +32,20 @@ class Index extends Component
         $query = Song::query()->select('id', 'slug', 'title', 'artist');
         if ($q !== '') {
             $like = '%'.str_replace(['\\', '%', '_'], ['\\\\', '\%', '\_'], mb_strtolower($q)).'%';
-            $query->where(fn ($w) => $w->whereRaw('lower(title) like ?', [$like])
-                ->orWhereRaw('lower(artist) like ?', [$like])
-                ->orWhereRaw('lower(lyrics) like ?', [$like]));
+            // Lyrics are searched without punctuation or line breaks, so "grace how" finds "grace! How".
+            $words = preg_replace('/\s+/u', ' ', trim(preg_replace('/[^\p{L}\p{N}\s]/u', '', mb_strtolower($q))));
+            $plain = 'lower(lyrics)';
+            foreach (['char(10)', "'!'", "','", "'.'", "';'", "':'", "'?'", "'\"'", "''''", "'’'", "'('", "')'", "'-'"] as $c) {
+                $plain = "replace($plain, $c, ".($c === 'char(10)' ? "' '" : "''").')';
+            }
+            $query->where(function ($w) use ($like, $plain, $words) {
+                $w->whereRaw('lower(title) like ?', [$like])
+                    ->orWhereRaw('lower(artist) like ?', [$like])
+                    ->orWhereRaw('lower(lyrics) like ?', [$like]);
+                if ($words !== '') {   // a search of only symbols (like "%") is taken literally above, never as "everything"
+                    $w->orWhereRaw("$plain like ?", ['%'.str_replace(['\\', '%', '_'], ['\\\\', '\%', '\_'], $words).'%']);
+                }
+            });
         }
 
         $by = $this->by === 'artist' ? 'artist' : 'title';

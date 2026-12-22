@@ -371,6 +371,7 @@ export function initPractice(cfg) {
   $('#pPlay').disabled = true;
   load().then(() => {
     ready = true;
+    try { localStorage.setItem('ap.lastPractice', JSON.stringify({ title: cfg.title, url: cfg.url })); } catch (e) { /* private mode */ }
     buildFromCfg(); seekDraw(); lyrBuild();
     $('#pPlay').disabled = false;
     $('#pLoad').classList.add('done');

@@ -117,7 +117,7 @@ svg.i {
 
 .wm {
     display: inline-block; aspect-ratio: 1543 / 151;
-    background: url('/img/wordmark.png') no-repeat center / contain;
+    background: url('../img/wordmark.png') no-repeat center / contain;
 }
 
 /* Toast: write actions in the scaffold say that nothing is saved. */
