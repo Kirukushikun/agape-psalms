@@ -94,4 +94,13 @@ class SongChartTest extends TestCase
     {
         Livewire::test(Show::class, ['song' => 'amazing-grace'])->call('useLeader', 'Nobody')->assertNotFound();
     }
+
+    public function test_editor_page_loads_the_chart_and_the_shared_editor(): void
+    {
+        $this->get('/songs/amazing-grace/edit')->assertOk()
+            ->assertSee('Edit chart')->assertSee('id="edPhone"', false)->assertSee('edSheetSlot', false)
+            ->assertSee('Amazing [G7]grace', false)   // the chart goes to the editor as ChordPro lines
+            ->assertSee('"type":"verse"', false);     // and a marker at the start of each verse
+        $this->get('/songs/no-such-song/edit')->assertNotFound();
+    }
 }

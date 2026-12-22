@@ -19,3 +19,7 @@ document.addEventListener('click', (e) => {
     const s = e.target.closest('[data-sheet]');
     if (s) window.dispatchEvent(new CustomEvent('open-sheet', { detail: { name: s.dataset.sheet } }));
 });
+
+// The chord editor is shared by the chart editor and the practice lyric editor; pages call window.ChordEditor.
+import * as ChordEditor from './chord-editor';
+window.ChordEditor = ChordEditor;

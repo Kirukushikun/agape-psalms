@@ -64,11 +64,12 @@ Branch: `design/ui-v2-mockup` holds the mockup. Start the scaffold on its own br
 - *(actual: every sample song shows Amazing Grace's words, written in G, with its own title, artist and original key (D, D, G, C for the setlist songs, G otherwise). The mockup's "now" line marker belongs to live mode and is not here.)*
 
 ## Step 5 — Chart editor (03)
-- [ ] Visual mode: chord palette (two rows, scrolls on the third), tap to stack (`G - Am - Bm`), drag onto a letter with the slice, double-tap removes, check button saves.
-- [ ] Sections mode: section buttons (Intro, Verse, Pre-chorus, Chorus, Bridge, Tag, Outro), drag between lines with the horizontal slice, markers can't jump their neighbours, verses auto-number, double-tap removes.
-- [ ] Chord lines for empty sections: "+ Add chords", tap or drag chords, stack, reorder with arrows.
-- [ ] Built as a shared editor component that Step 11 reuses.
-- [ ] ChordPro tab is **not** in the mockup; leave a stub tab marked as such.
+- [x] Visual mode: chord palette (two rows, scrolls on the third), tap to stack (`G - Am - Bm`), drag onto a letter with the glowing slice, double-tap removes, arrows move a chord, trash clears, check button saves ("Saved" toast).
+- [x] Sections mode: the seven section buttons (Intro, Verse, Pre-chorus, Chorus, Bridge, Tag, Outro), drag between lines with the horizontal slice, markers can't jump their neighbours, verses auto-number, double-tap removes.
+- [x] Chord lines for empty sections: "+ Add chords", tap or drag chords, stack, reorder with arrows.
+- [x] Built as a shared module, `resources/js/chord-editor.js` (`makeEditor`), exposed as `window.ChordEditor`, which Step 11 reuses with `timing: true`. Styles in `resources/css/editor.css` (the timing styles are already in it). Page: `SongEditorController` and `songs/edit.blade.php`.
+- [x] Cancel goes back to the chart; Done toasts "not saved yet" and goes back.
+- *(actual: the editor JS is the mockup's, ported unchanged, rather than rewritten as Livewire. It is pure client-side interaction (drag, slice, long gestures) where server round trips would not work. The chord palette is still the mockup's fixed G set; making it follow the song's key is for Phase 2. The ChordPro tab is a stub: its button shows a toast.)*
 
 ## Step 6 — Setlists (04)
 - [ ] List of setlists, a setlist's songs, reorder.
@@ -129,4 +130,5 @@ Branch: `design/ui-v2-mockup` holds the mockup. Start the scaffold on its own br
 | 2 | Done, committed | Tested with Livewire tests and a Chrome run at 390x844: wrong PIN, success redirect, invite mismatch and done. No console errors. |
 | 3 | Done, committed | 31 tests; Chrome run: 19 rows, search to 3, A-Z sheet scrolls to W, row opens the chart route. |
 | 4 | Done, committed | 42 tests; Chrome run: text size cycles, key up gives Ab, leader Joy gives Bb and closes the sheets, auto-scroll moves the page. Dock made more opaque so chart text does not show through. |
-| 5–Final | Not started | |
+| 5 | Done, committed | 43 tests; Chrome run through the editor: 12 lines and 3 markers load, tap Am gives `G - Am`, drag D onto a letter shows the slice and lands, Chorus/Verse/Intro drag in, verses renumber to 4, double-tap removes, chord line `G C D`, Save toast. No console errors. |
+| 6–Final | Not started | |

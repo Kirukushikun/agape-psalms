@@ -24,7 +24,7 @@ Route::get('/', \App\Livewire\Library\Index::class)->name('library');
 
 // 02 / 02b / 03 Songs
 Route::get('/songs/{song}', \App\Livewire\Songs\Show::class)->name('songs.show');
-Route::view('/songs/{song}/edit', 'scaffold.stub', $stub('Chart editor', '03', 'Step 5', 'Chords, sections and chord lines.', ['tabs' => false]))->name('songs.edit');
+Route::get('/songs/{song}/edit', \App\Http\Controllers\SongEditorController::class)->name('songs.edit');
 
 // 04 / 04b Setlists
 Route::view('/setlists', 'scaffold.stub', $stub('Setlists', '04', 'Step 6', 'Your team\'s setlists.', ['active' => 'setlists']))->name('setlists');
