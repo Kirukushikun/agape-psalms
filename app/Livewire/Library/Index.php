@@ -23,6 +23,9 @@ class Index extends Component
 
     public bool $picking = false;
 
+    /** Who leads the song being added to a setlist (0: nobody yet). */
+    public int $pickLeader = 0;
+
     public function openMenu(string $slug): void
     {
         $this->menu = Song::query()->where('slug', $slug)->value('slug');
@@ -43,8 +46,8 @@ class Index extends Component
         Gate::authorize('edit-setlists');
         $song = Song::query()->where('slug', $this->menu)->firstOrFail();
         $setlist = Setlist::findOrFail($setlistId);
-        $added = $setlists->addSong($setlist, $song, true);
-        $this->reset('menu', 'picking');
+        $added = $setlists->addSong($setlist, $song, $this->pickLeader ? \App\Models\User::where('active', true)->find($this->pickLeader) : null);
+        $this->reset('menu', 'picking', 'pickLeader');
         $this->dispatch('close-sheet');
         $this->dispatch('toast', message: $added ? "Added to {$setlist->name}" : "Already in {$setlist->name}");
     }
@@ -100,6 +103,7 @@ class Index extends Component
             'open' => $open,
             'upcoming' => $open && Gate::allows('edit-setlists') ? Setlist::whereDate('service_date', '>=', today())->orderBy('service_date')->get(['id', 'name', 'service_date']) : collect(),
             'groups' => $groups,
+            'people' => $open && $this->picking ? \App\Models\User::where('active', true)->orderBy('name')->get(['id', 'name']) : collect(),
             'total' => $total,
             'shown' => $songs->count(),
             'letters' => $letters,

@@ -65,6 +65,9 @@
             @if ($picking)
                 <div class="lead" wire:key="menu-pick">
                     <div class="sub" style="margin-bottom:6px">{{ $open->title }} goes at the end of:</div>
+                    <div class="lbl" style="margin:6px 0 4px">Song leader</div>
+                    <div class="field" style="margin-bottom:8px"><select wire:model.live="pickLeader" aria-label="Song leader" style="width:100%;background:none;border:0;color:inherit;font:inherit;color-scheme:dark"><option value="0">Not chosen yet</option>@foreach ($people as $p)<option value="{{ $p->id }}">{{ $p->name }}</option>@endforeach</select></div>
+
                     @forelse ($upcoming as $sl)
                         <button type="button" wire:key="pick-{{ $sl->id }}" wire:click="addToSetlist({{ $sl->id }})">
                             <span class="av" style="background:#33333B"><x-ui.icon name="list" :size="18" /></span>

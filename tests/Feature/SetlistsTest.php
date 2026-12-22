@@ -22,6 +22,7 @@ class SetlistsTest extends TestCase
         parent::setUp();
         $this->travelTo('2026-12-22');
         $this->seed(\Database\Seeders\DemoSeeder::class);
+        \App\Models\SetlistSong::query()->update(['leader_user_id' => null, 'key_override' => null]);   // these tests start with no leaders chosen
         $this->signIn();
         $this->sunday = Setlist::firstWhere('name', 'Sunday service');
     }
@@ -36,18 +37,19 @@ class SetlistsTest extends TestCase
         return $this->sunday->items()->whereHas('song', fn ($q) => $q->where('title', $title))->first();
     }
 
-    public function test_a_song_added_by_hand_arrives_with_its_usual_leader_and_the_list_shows_them(): void
+    public function test_the_song_leader_is_chosen_when_adding_a_song_and_shown_in_the_list(): void
     {
-        $song = Song::whereHas('leaderKeys')->whereDoesntHave('leaderKeys', fn ($q) => $q->whereNull('id'))->get()
-            ->first(fn ($s) => ! $this->sunday->items()->where('song_id', $s->id)->exists());
-        $this->assertNotNull($song);
-        $last = $song->leaderKeys()->orderByRaw('last_used_at is null')->orderByDesc('last_used_at')->orderBy('id')->first();
+        $songs = Song::all()->reject(fn ($s) => $this->sunday->items()->where('song_id', $s->id)->exists())->values();
+        $leader = User::where('name', 'Ana')->firstOrFail();
 
-        Livewire::test(Index::class)->call('addSong', $this->sunday->id, $song->id);
-        $item = $this->sunday->items()->where('song_id', $song->id)->first();
-        $this->assertSame($last->user_id, $item->leader_user_id);
+        $page = Livewire::test(Index::class)->assertSee('Song leader');
+        $page->call('addSong', $this->sunday->id, $songs[0]->id);                          // nobody chosen
+        $this->assertNull($this->sunday->items()->where('song_id', $songs[0]->id)->first()->leader_user_id);
 
-        $this->get('/setlists')->assertSee($last->user->name)->assertDontSee('about')->assertDontSee(' min<');
+        $page->set('addLeader', $leader->id)->call('addSong', $this->sunday->id, $songs[1]->id);
+        $this->assertSame($leader->id, $this->sunday->items()->where('song_id', $songs[1]->id)->first()->leader_user_id);
+
+        $this->get('/setlists')->assertSee('Ana')->assertDontSee('about')->assertDontSee(' min<');
     }
 
     public function test_it_lists_the_next_service_open_with_its_songs_in_order(): void

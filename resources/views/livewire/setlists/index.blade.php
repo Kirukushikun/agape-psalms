@@ -106,7 +106,9 @@
             </div>
         </x-ui.sheet>
 
-        <x-ui.sheet name="addsong" title="Add a song" sub="Tap a song to add it to the end">
+        <x-ui.sheet name="addsong" title="Add a song" sub="Pick the leader, then tap a song to add it">
+<div class="lbl" style="margin:6px 0 4px">Song leader</div>
+            <div class="field" style="margin-bottom:8px"><select wire:model.live="addLeader" aria-label="Song leader" style="width:100%;background:none;border:0;color:inherit;font:inherit;color-scheme:dark"><option value="0">Not chosen yet</option>@foreach ($people as $p)<option value="{{ $p->id }}">{{ $p->name }}</option>@endforeach</select></div>
             <label class="search" style="margin:8px 0"><x-ui.icon name="search" /><input type="search" wire:model.live.debounce.150ms="addQ" placeholder="Search the library" aria-label="Search the library"></label>
             <div class="lead" style="max-height:48vh;overflow:auto">
                 @forelse ($candidates as $c)

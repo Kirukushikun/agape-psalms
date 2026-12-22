@@ -5,6 +5,7 @@ namespace App\Livewire\Setlists;
 use App\Models\Setlist;
 use App\Models\SetlistSong;
 use App\Models\Song;
+use App\Models\User;
 use App\Services\Setlists;
 use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\Layout;
@@ -30,6 +31,9 @@ class Index extends Component
     public string $date = '';
 
     public string $addQ = '';
+
+    /** Who leads the songs being added (0: nobody yet). */
+    public int $addLeader = 0;
 
     public function show(string $tab): void
     {
@@ -108,7 +112,7 @@ class Index extends Component
         Gate::authorize('edit-setlists');
 
         $song = Song::query()->findOrFail($songId);
-        $added = $setlists->addSong(Setlist::findOrFail($setlistId), $song, true);
+        $added = $setlists->addSong(Setlist::findOrFail($setlistId), $song, $this->addLeader ? User::where('active', true)->find($this->addLeader) : null);
         $this->dispatch('toast', message: $added ? "Added {$song->title}" : "{$song->title} is already in this setlist");
     }
 
@@ -132,6 +136,7 @@ class Index extends Component
             'pool' => $pool,
             'current' => $current,
             'items' => $items,
+            'people' => User::where('active', true)->orderBy('name')->get(['id', 'name']),
             'others' => $pool->where('id', '!=', $current?->id),
             'candidates' => $current
                 ? Song::query()->orderByRaw('lower(title)')->when($q !== '', fn ($w) => $w->where(fn ($m) => $m->whereRaw('lower(title) like ?', ['%'.$q.'%'])->orWhereRaw('lower(artist) like ?', ['%'.$q.'%'])))
