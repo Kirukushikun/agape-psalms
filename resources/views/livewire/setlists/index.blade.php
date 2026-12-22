@@ -33,9 +33,9 @@
                     <button type="button" class="ib sm" style="background:none;color:var(--t3)" aria-label="Edit setlist" wire:click="startEdit({{ $current->id }})"><x-ui.icon name="more" /></button>
                 @endcan
             </div>
-            <div class="opt" x-data="{
+            <div class="opt" wire:ignore x-data="{
                     id: {{ $current->id }}, on: false, busy: false,
-                    init() { this.on = !!window.apOffline?.isSaved(this.id) },
+                    init() { this.on = !!window.apOffline?.isSaved(this.id); requestAnimationFrame(() => this.$el.querySelector('.sw')?.classList.add('ready')) },
                     async flip() {
                         if (this.busy) return;
                         if (!window.apOffline?.supported()) { window.toast('This browser can\'t keep setlists offline.'); return }
@@ -53,8 +53,8 @@
                     },
                 }">
                 <x-ui.icon name="cloud" style="color:var(--acc)" />
-                <div class="tx"><b>Keep on this phone</b><span x-text="on ? 'Charts open without signal' : 'Save the charts to use without signal'"></span></div>
-                <button type="button" class="sw" :class="{ off: !on }" x-on:click="flip()" role="switch" :aria-checked="on ? 'true' : 'false'" aria-label="Keep on this phone"></button>
+                <div class="tx"><b>Keep on this phone</b><span x-text="on ? 'Charts open without signal' : 'Save the charts to use without signal'">Save the charts to use without signal</span></div>
+                <button type="button" class="sw off" :class="{ off: !on }" x-on:click="flip()" role="switch" aria-checked="false" :aria-checked="on ? 'true' : 'false'" aria-label="Keep on this phone"></button>
             </div>
 
             @if ($items->isEmpty())
