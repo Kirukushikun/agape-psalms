@@ -125,7 +125,7 @@ export function makeEditor(root,{onSave,sections,timing,now}={}){
   q('.edUse').onclick=()=>{const v=q('.edCustom').value.trim();if(!v)return;
     if(!$(`.cb[data-c="${CSS.escape(v)}"]`,cg)){cg.insertAdjacentHTML('beforeend',`<button class="cb" data-c="${v}">${v}<small>&nbsp;</small></button>`);cgFade();cg.scrollTo({top:cg.scrollHeight,behavior:'smooth'})}
     const L=E.EL[E.sel.l];q('.edCustom').value='';if(L.inst){toggleChord(v);return}(L.ch[E.sel.i]??=[]).includes(v)||L.ch[E.sel.i].push(v);dirty(true);render()};
-  // chords: drag from the palette, a glowing vertical slice shows the exact gap between letters
+  // chords: drag from the palette (out of it upwards, or sideways in the side panel); a glowing vertical slice shows the exact gap between letters
   {let d=null;const ghost=document.createElement('div'),slice=document.createElement('div');ghost.className='ghost';slice.className='slice';ghost.style.display='none';
    document.body.append(ghost,slice);
    const hit=(x,y)=>{const el=document.elementFromPoint(x,y);if(!el||!root.contains(el))return null;
@@ -139,10 +139,10 @@ export function makeEditor(root,{onSave,sections,timing,now}={}){
      let c=el.closest('.eln .c');
      if(!c){const ln=el.closest('.eln');if(!ln)return null;let best=1e9;$$('.c',ln).forEach(k=>{const r=k.getBoundingClientRect(),dd=Math.abs(r.left+r.width/2-x)+Math.abs(r.top+r.height/2-y)*3;if(dd<best){best=dd;c=k}})}
      if(!c)return null;const r=c.getBoundingClientRect(),after=x>r.left+r.width/2;return {c,r,after}};
-   cg.addEventListener('pointerdown',e=>{const b=e.target.closest('.cb');if(!b)return;d={b,x:e.clientX,y:e.clientY,on:false,t:null,sc:false,st:cg.scrollTop,top:cg.getBoundingClientRect().top};b.setPointerCapture(e.pointerId)});
+   cg.addEventListener('pointerdown',e=>{const b=e.target.closest('.cb');if(!b)return;d={b,x:e.clientX,y:e.clientY,on:false,t:null,sc:false,st:cg.scrollTop,box:cg.getBoundingClientRect()};b.setPointerCapture(e.pointerId)});
    cg.addEventListener('pointermove',e=>{if(!d)return;
      if(!d.on){const dy=e.clientY-d.y,dx=e.clientX-d.x;
-       if(e.clientY<d.top-4){d.on=true;d.b.classList.add('drag');ghost.textContent=d.b.dataset.c;ghost.style.display='flex'}
+       if(e.clientY<d.box.top-4||e.clientX<d.box.left-4||e.clientX>d.box.right+4){d.on=true;d.b.classList.add('drag');ghost.textContent=d.b.dataset.c;ghost.style.display='flex'}
        else{if(Math.abs(dy)>6||Math.abs(dx)>6)d.sc=true;if(d.sc){cg.scrollTop=d.st-dy;return}}}
      if(!d.on)return;ghost.style.left=e.clientX+'px';ghost.style.top=(e.clientY-62)+'px';
      d.t=hit(e.clientX,e.clientY-38);if(d.t){const {r,after}=d.t;slice.style.display='block';slice.style.left=(after?r.right:r.left)+'px';slice.style.top=(r.top+3)+'px';slice.style.height=(r.height-4)+'px'}else slice.style.display='none'});
