@@ -44,6 +44,7 @@ class SongBook
                 }
             }
             $song->update(['lyrics' => ChordPro::plain(array_map(fn ($s) => ['lines' => $s['lines']], $sections))]);
+            $song->touch();   // phones keeping a setlist compare this to know their copy is old
         });
     }
 

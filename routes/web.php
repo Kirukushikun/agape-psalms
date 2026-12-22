@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\LiveController;
+use App\Http\Controllers\OfflineController;
 use App\Http\Controllers\PracticeController;
 use App\Http\Controllers\SongEditorController;
 use App\Livewire\Auth\AcceptInvite;
@@ -37,6 +38,8 @@ Route::middleware('auth')->group(function () {
     // 04 / 04b Setlists
     Route::get('/setlists', App\Livewire\Setlists\Index::class)->name('setlists');
     Route::get('/setlists/{setlist}/{position}', App\Livewire\Setlists\Show::class)->whereNumber(['setlist', 'position'])->name('setlists.show');
+
+    Route::get('/setlists/{setlist}/offline.json', [OfflineController::class, 'setlist'])->whereNumber('setlist')->name('setlists.offline');
 
     // 05 / 06 Tracks
     Route::get('/tracks', App\Livewire\Tracks\Index::class)->name('tracks');

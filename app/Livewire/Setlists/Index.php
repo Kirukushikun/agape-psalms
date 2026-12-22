@@ -22,8 +22,6 @@ class Index extends Component
     #[Url(as: 's', except: null)]
     public ?int $open = null;
 
-    public bool $offline = true;
-
     // the New / Edit sheet
     public ?int $editing = null;
 
@@ -41,11 +39,6 @@ class Index extends Component
     public function expand(int $id): void
     {
         $this->open = Setlist::findOrFail($id)->id;
-    }
-
-    public function toggleOffline(): void
-    {
-        $this->offline = ! $this->offline;   // Phase 4 makes this real
     }
 
     /** wire:sort handler: the dragged item's id and its new position. */

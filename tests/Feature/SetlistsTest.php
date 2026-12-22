@@ -125,11 +125,11 @@ class SetlistsTest extends TestCase
         Livewire::test(Index::class)->assertSee('No upcoming setlists');
     }
 
-    public function test_tabs_and_the_offline_switch(): void
+    public function test_tabs(): void
     {
         Livewire::test(Index::class)
-            ->assertSet('tab', 'upcoming')->assertSet('offline', true)
-            ->call('toggleOffline')->assertSet('offline', false)
+            ->assertSet('tab', 'upcoming')
+            ->call('show', 'past')->assertSet('tab', 'past')
             ->call('show', 'bogus')->assertSet('tab', 'upcoming');
     }
 

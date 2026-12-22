@@ -63,8 +63,14 @@ document.addEventListener('alpine:init', () => {
             tr.style.transform = `translateX(${dir * 110}%)`;
             tr.style.opacity = 0;
             await new Promise((r) => setTimeout(r, 220));
+            const base = this.$root.dataset.base;
+            if (!navigator.onLine) {
+                // no server to ask: open the saved copy of that song's page
+                location.assign(`${base}/${n + 1}`);
+                return;
+            }
             await this.$wire.go(n);
-            history.replaceState(null, '', `/setlists/${this.$wire.setlist}/${n + 1}`);
+            history.replaceState(null, '', `${base}/${n + 1}`);
             window.scrollTo(0, 0);
             const t = this.track;
             t.style.transition = 'none';

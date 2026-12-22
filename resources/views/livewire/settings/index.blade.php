@@ -53,7 +53,7 @@
     @endcan
 
     <div style="padding:24px 20px 40px">
-        <button type="button" class="btn" style="color:var(--red);width:100%;height:48px;margin:0" wire:click="signOut">Sign out of this phone</button>
+        <button type="button" class="btn" style="color:var(--red);width:100%;height:48px;margin:0" x-data x-on:click="window.apOffline?.clear()" wire:click="signOut">Sign out of this phone</button>
         <p style="text-align:center;font-size:12.5px;color:var(--t3);margin:12px 0 0">Nothing here is saved yet (scaffold).</p>
     </div>
 </div>

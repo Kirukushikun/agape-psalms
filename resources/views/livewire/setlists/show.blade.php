@@ -1,10 +1,10 @@
-<div x-data="setlistSwipe"
+<div x-data="setlistSwipe" data-base="/setlists/{{ $setlist->id }}"
      x-on:pointerdown="down($event)" x-on:pointermove="move($event)" x-on:pointerup="up()" x-on:pointercancel="up()"
      style="touch-action:pan-y">
 
     <div class="chrome glass slchrome">
         <div class="nav">
-            <a href="{{ route('setlists') }}" class="ib sm" aria-label="Back to setlist"><x-ui.icon name="chl" /></a>
+            <a href="{{ route('setlists', ['s' => $setlist->id]) }}" class="ib sm" aria-label="Back to setlist"><x-ui.icon name="chl" /></a>
             <div class="tt"></div>
             <a href="{{ route('live.operator') }}" class="golive"><span class="dot"></span>Go live</a>
             <button type="button" class="ib sm" aria-label="Text size" data-toast="Text size is on the song chart (scaffold)"><x-ui.icon name="text" /></button>
