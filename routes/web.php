@@ -60,6 +60,7 @@ Route::middleware(['auth', 'active'])->group(function () {
         Route::post('/{songRequest}/youtube', [SplitterController::class, 'youtube'])->middleware('throttle:12,1')->name('youtube');
         Route::post('/{songRequest}/heartbeat', [SplitterController::class, 'heartbeat'])->name('heartbeat');
         Route::put('/{songRequest}/stems/{stem}', [SplitterController::class, 'stem'])->name('stem');
+        Route::put('/{songRequest}/analysis', [SplitterController::class, 'analysis'])->name('analysis');
         Route::post('/{songRequest}/complete', [SplitterController::class, 'complete'])->name('complete');
         Route::post('/{songRequest}/fail', [SplitterController::class, 'fail'])->name('fail');
         Route::post('/{songRequest}/release', [SplitterController::class, 'release'])->name('release');

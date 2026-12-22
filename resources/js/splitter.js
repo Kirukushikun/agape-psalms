@@ -172,7 +172,7 @@ function makeSplitter(wire, threads) {
       const { signal } = ctl;
       signal.throwIfAborted();
       try { worker ??= await startWorker(); } catch (e) { return no(e); }
-      let upload = Promise.resolve();
+      let upload = Promise.resolve(), analysis = null;
       const stopped = () => { dropWorker(); no(signal.reason); };
       signal.addEventListener('abort', stopped, { once: true });
       worker.onerror = (e) => {
@@ -186,8 +186,9 @@ function makeSplitter(wire, threads) {
           // one stem at a time, in order, in pieces under 1 MB; the worker carries on compressing the next meanwhile
           upload = upload.then(() => sendStem(j.base, data.name, data.bytes, signal));
           upload.catch(() => {});   // the failure is reported when the song finishes, not as an unhandled error
-        } else if (data.type === 'error') { signal.removeEventListener('abort', stopped); dropWorker(); no(new Error(data.message)); }
-        else { signal.removeEventListener('abort', stopped); upload.then(ok, no); }
+        } else if (data.type === 'analysis') analysis = data;   // the key, chords and tempo found in the stems
+        else if (data.type === 'error') { signal.removeEventListener('abort', stopped); dropWorker(); no(new Error(data.message)); }
+        else { signal.removeEventListener('abort', stopped); upload.then(() => ok(analysis), no); }
       };
       const left = audio.left.slice(), right = audio.right.slice();
       worker.postMessage({ left, right, engine: 'wasm', threads }, [left.buffer, right.buffer]);
@@ -205,12 +206,13 @@ function makeSplitter(wire, threads) {
       if (audio.left.length > MAX_MINUTES * 60 * RATE) throw new Error(`Songs longer than ${MAX_MINUTES} minutes are too big to split in the browser.`);
       // Looks the lyrics up while the song splits, so they are usually ready first.
       const lyricsAsk = j.lyrics ? lookUpLyrics(guess(j.name, j.by), audio.seconds) : Promise.resolve(null);
-      await splitAndUpload(j, audio);
+      const analysis = await splitAndUpload(j, audio);
+      const heard = await saveAnalysis(j, analysis);
       clearInterval(beat);   // no heartbeat may land after the request is complete
       const done = await api(`${j.base}/complete`, { method: 'POST' });
       if (!done.ok) throw new Error((await done.json().catch(() => null))?.message ?? 'Couldn\'t finish the song.');
       paint('Ready. It is on the Tracks screen now.', 1);
-      const note = await saveLyrics(j, await lyricsAsk);
+      const note = heard + await saveLyrics(j, await lyricsAsk);
       window.toast?.(`${j.title} is ready.${note}`);
       await sleep(2500);
     } catch (e) {
@@ -225,6 +227,18 @@ function makeSplitter(wire, threads) {
       clearInterval(beat); dropWorker(); dropCard(); job = null;
       wire.set('localId', null);
     }
+  }
+
+  // The key, tempo and chords found in the stems. Saved before the song is marked ready, but never fails the split:
+  // without them the song just has no chord display and no detected tempo.
+  async function saveAnalysis(j, a) {
+    if (!a) return '';
+    try {
+      const r = await api(`${j.base}/analysis`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ key: a.key, bpm: a.bpm, offset: a.offset, chords: a.chords }) });
+      if (!r.ok) return ' The key and chords could not be saved.';
+    } catch { return ' The key and chords could not be saved.'; }
+    const found = [a.key && `key ${a.key}`, a.bpm && `${a.bpm} BPM`, a.chords.length && `${a.chords.length} chords`].filter(Boolean);
+    return found.length ? ` Found ${found.join(', ')}.` : ' No key or chords found.';
   }
 
   // A bonus: the song is already ready, so a failure here only means no lyrics.

@@ -8,12 +8,12 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-#[Fillable(['song_id', 'title', 'artist', 'practice', 'requested_by', 'source', 'link', 'source_path', 'status', 'claimed_by', 'claimed_at', 'progress', 'failed_reason'])]
+#[Fillable(['song_id', 'title', 'artist', 'practice', 'requested_by', 'source', 'link', 'source_path', 'status', 'claimed_by', 'claimed_at', 'progress', 'failed_reason', 'detected_key', 'tempo_bpm', 'beat_offset', 'chords'])]
 class SongRequest extends Model
 {
     protected function casts(): array
     {
-        return ['status' => RequestStatus::class, 'claimed_at' => 'datetime', 'practice' => 'array'];
+        return ['status' => RequestStatus::class, 'claimed_at' => 'datetime', 'practice' => 'array', 'chords' => 'array'];
     }
 
     public function tracks(): HasMany

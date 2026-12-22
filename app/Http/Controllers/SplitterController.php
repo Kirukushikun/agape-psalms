@@ -21,6 +21,7 @@ use Symfony\Component\HttpFoundation\BinaryFileResponse;
  *   GET  {r}/audio        -> the uploaded source audio
  *   POST {r}/heartbeat    -> {progress}  (keeps the claim alive)
  *   PUT  {r}/stems/{stem} -> raw audio body, whole, or in pieces with ?at=&total= (under 1 MB each)
+ *   PUT  {r}/analysis     -> {key, bpm, offset, chords:[{s,e,c}]}  (what was heard in the stems)
  *   POST {r}/complete | fail {reason} | release
  */
 class SplitterController extends Controller
@@ -95,6 +96,24 @@ class SplitterController extends Controller
         }
 
         return $this->guard(fn () => $this->requests->storeStem($songRequest, $request->user(), $stem, $request->getContent(true), $request->header('Content-Type')));
+    }
+
+    public function analysis(Request $request, SongRequest $songRequest): JsonResponse
+    {
+        $note = '/^[A-G][#b]?m?$/';
+        $data = $request->validate([
+            'key' => ['nullable', 'string', 'regex:'.$note],
+            'bpm' => ['nullable', 'integer', 'min:30', 'max:300'],
+            'offset' => ['nullable', 'numeric', 'min:0', 'max:10'],
+            'chords' => ['present', 'array', 'max:1500'],
+            'chords.*.s' => ['required', 'numeric', 'min:0', 'max:36000'],
+            'chords.*.e' => ['required', 'numeric', 'min:0', 'max:36000'],
+            'chords.*.c' => ['required', 'string', 'regex:'.$note],
+        ]);
+
+        return $this->guard(fn () => $this->requests->storeAnalysis(
+            $songRequest, $request->user(), $data['key'] ?? null, $data['bpm'] ?? null, isset($data['offset']) ? (float) $data['offset'] : null, $data['chords'],
+        ));
     }
 
     public function complete(Request $request, SongRequest $songRequest): JsonResponse

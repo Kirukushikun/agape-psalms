@@ -101,3 +101,11 @@
 .ploading.done{opacity:0;pointer-events:none}
 .ploading.err span{color:#FF8F8F;max-width:280px;text-align:center}
 #pPlay:disabled{opacity:.4}
+
+/* The chord the band is on, found in the stems by the splitter, and the one after it */
+.chn{margin:12px 20px 0;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 18px;border-radius:20px;background:rgba(255,255,255,.06);border:1px solid var(--line)}
+.chn[hidden]{display:none}
+.chn small{display:block;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--t3)}
+.chn b{font-size:30px;font-weight:700;letter-spacing:-.02em;color:var(--acc)}
+.chn .nx{text-align:right}
+.chn .nx b{font-size:22px;color:var(--t2)}

@@ -14,14 +14,14 @@
             </div>
 
             <div class="met" id="met" aria-hidden="true">
-                <div class="mh"><span><x-ui.icon name="metro" /><b id="metBpm">{{ $song?->tempo_bpm ?? '–' }}</b> BPM · {{ $song?->time_signature ?? '4/4' }}</span><span id="metMode">Free</span></div>
+                <div class="mh"><span><x-ui.icon name="metro" /><b id="metBpm">{{ $cfg['bpm'] ?? '–' }}</b> BPM · {{ $cfg['time'] ?? '4/4' }}</span><span id="metMode">Free</span></div>
                 <div class="mb" id="metBars"><i></i><i></i><i></i><i></i></div>
             </div>
 
             <div class="ks">
                 <div class="stp">
                     <button type="button" id="kDown" aria-label="Key down"><x-ui.icon name="minus" /></button>
-                    <div class="v"><small>Key</small><b id="pKey">{{ $song?->key ?? "G" }}</b></div>
+                    <div class="v"><small>Key</small><b id="pKey">{{ $cfg['key'] }}</b></div>
                     <button type="button" id="kUp" aria-label="Key up"><x-ui.icon name="plus" /></button>
                 </div>
                 <div class="stp">
@@ -29,6 +29,11 @@
                     <div class="v"><small>Speed</small><b id="pSpd">100%</b></div>
                     <button type="button" data-spd="5" aria-label="Faster"><x-ui.icon name="plus" /></button>
                 </div>
+            </div>
+
+            <div class="chn" id="chn" @if (! $cfg['chords']) hidden @endif aria-live="off">
+                <div><small>Chord</small><b id="chNow">–</b></div>
+                <div class="nx"><small>Next</small><b id="chNext">–</b></div>
             </div>
 
             <div class="lyr" id="lyr">

@@ -37,6 +37,8 @@ function shiftKey(key, n) {
 export function initPractice(cfg) {
   // ---- state ---------------------------------------------------------------------------------------------
   const BPM = cfg.bpm || 0;
+  const OFF = cfg.beatOffset || 0;            // where the first beat falls in the recording, from the splitter
+  const CHORDS = cfg.chords || [];            // [{s, e, c}]: what the band plays when, found in the stems
   const BEATS = parseInt(cfg.time, 10) || 4;
   let D = 0;                                  // the recording's length, from the decoded stems
   let pPos = 0, pPlaying = false, pSpeed = 100, pLoop = 0, semis = 0, metOn = false;
@@ -215,7 +217,7 @@ export function initPractice(cfg) {
     if (!metOn || !ready) return;
     const now = E.ctx.currentTime, spb = 60 / (BPM * speed());   // seconds between beats at this speed
     if (pPlaying) {
-      const p = position(), nb = Math.ceil(p * BPM / 60 - 1e-6);
+      const p = position() - OFF, nb = Math.ceil(p * BPM / 60 - 1e-6);   // beats are counted from the first one
       if (nb < lastBeat) lastBeat = -1;                            // jumped back: a loop or a seek
       for (let b = Math.max(nb, lastBeat + 1); ; b++) {
         const at = now + (b * 60 / BPM - p) / speed();
@@ -230,14 +232,31 @@ export function initPractice(cfg) {
   setInterval(metSched, 25);
   function metShowBeat(p) {
     if (!metOn || !BPM) return;
-    const n = pPlaying ? Math.floor(p * BPM / 60) : Math.floor((performance.now() - metFree0) / 1000 * BPM * speed() / 60);
+    const n = pPlaying ? Math.floor((p - OFF) * BPM / 60) : Math.floor((performance.now() - metFree0) / 1000 * BPM * speed() / 60);
     if (n === lastShown) return; lastShown = n;
-    $$('#metBars i').forEach((x, j) => x.classList.toggle('hit', j === n % BEATS));
+    const bar = ((n % BEATS) + BEATS) % BEATS;
+    $$('#metBars i').forEach((x, j) => x.classList.toggle('hit', j === bar));
   }
   $('#metBars').innerHTML = Array.from({ length: BEATS }, () => '<i></i>').join('');
 
+  // ---- the chord on now and the one next, moved with the key change ----------------------------------------------
+  let chordKey = '';
+  function chordShow(p) {
+    if (!CHORDS.length) return;
+    const i = CHORDS.findIndex((g) => p < g.e);                          // the first chord that hasn't ended
+    const on = i >= 0 && p >= CHORDS[i].s;                                // a gap between chords is no chord
+    const nx = i < 0 ? null : CHORDS[on ? i + 1 : i];
+    const now = on ? CHORDS[i].c : '', next = nx ? nx.c : '';
+    const sig = `${now}|${next}|${semis}`;
+    if (sig === chordKey) return;
+    chordKey = sig;
+    $('#chNow').textContent = now ? shiftKey(now, semis) : '–';
+    $('#chNext').textContent = next ? shiftKey(next, semis) : '–';
+  }
+
   function frame() {
     if (pPlaying) { pPos = position(); seekUpdate(); pepUI(); }
+    chordShow(pPos);
     metShowBeat(pPos);
     requestAnimationFrame(frame);
   }

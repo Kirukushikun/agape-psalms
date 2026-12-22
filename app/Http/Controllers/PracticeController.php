@@ -33,7 +33,8 @@ class PracticeController extends Controller
         return view('songs.practice', [
             'song' => $song, 'track' => $songRequest,
             'cfg' => [
-                'title' => $songRequest->title, 'url' => route('practice', $songRequest, false), 'key' => $song?->key ?? 'G', 'bpm' => $song?->tempo_bpm, 'time' => $song?->time_signature,
+                'title' => $songRequest->title, 'url' => route('practice', $songRequest, false), 'key' => $songRequest->detected_key ?? $song?->key ?? 'G', 'bpm' => $songRequest->tempo_bpm ?? $song?->tempo_bpm, 'time' => $song?->time_signature,
+                'beatOffset' => $songRequest->beat_offset ?? 0, 'chords' => $songRequest->chords ?? [],
                 'marks' => $flat['marks'], 'lines' => $flat['lines'],
                 'stems' => array_map(fn (Stem $s) => [
                     'id' => $s->value, 'name' => $s->label(), 'icon' => $s->icon(), 'color' => $s->color(),

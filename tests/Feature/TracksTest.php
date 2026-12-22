@@ -8,6 +8,7 @@ use App\Enums\Stem;
 use App\Livewire\Tracks\Index;
 use App\Models\Song;
 use App\Models\SongRequest;
+use App\Models\Track;
 use App\Services\SongBook;
 use App\Services\SongRequests;
 use App\Services\YouTubeAudio;
@@ -83,7 +84,7 @@ class TracksTest extends TestCase
         Livewire::test(Index::class)->call('remove', $req->id)->assertDispatched('toast');
         $this->assertNotNull(Song::find($song->id));
         $this->assertSame(0, SongRequest::count());
-        $this->assertSame(0, \App\Models\Track::count());
+        $this->assertSame(0, Track::count());
         $this->assertSame([], Storage::disk('local')->allFiles('tracks'));
     }
 
@@ -388,6 +389,42 @@ class TracksTest extends TestCase
         $r->update(['practice' => null]);
         app(SongBook::class)->create(['title' => 'Bare'], [['type' => 'verse', 'lines' => ['Praise God from whom all blessings flow']]]);
         $this->postJson(route('splitter.claim'))->assertJsonPath('lyrics', null);
+    }
+
+    public function test_the_splitter_saves_what_it_heard_and_the_player_gets_it(): void
+    {
+        $this->signIn(Role::Admin);
+        $r = $this->request('Heard');
+        $url = route('splitter.analysis', $r);
+        $body = ['key' => 'G', 'bpm' => 72, 'offset' => 0.25, 'chords' => [['s' => 0, 'e' => 2.04, 'c' => 'G'], ['s' => 2.04, 'e' => 4, 'c' => 'Em']]];
+
+        $this->putJson($url, $body)->assertStatus(409);                      // not claimed by me yet
+        $this->postJson(route('splitter.claim'));
+        $this->putJson($url, $body)->assertOk();
+        $r->refresh();
+        $this->assertSame('G', $r->detected_key);
+        $this->assertSame(72, $r->tempo_bpm);
+        $this->assertSame(0.25, $r->beat_offset);
+        $this->assertEquals([['s' => 0, 'e' => 2, 'c' => 'G'], ['s' => 2, 'e' => 4, 'c' => 'Em']], $r->chords);
+
+        $this->putJson($url, ['key' => 'H', 'chords' => []])->assertStatus(422);                       // not a key
+        $this->putJson($url, ['key' => 'G', 'bpm' => 900, 'chords' => []])->assertStatus(422);          // not a tempo
+        $this->putJson($url, ['chords' => [['s' => 0, 'e' => 1, 'c' => 'No chord']]])->assertStatus(422);
+        $this->putJson($url, ['key' => null, 'bpm' => null, 'offset' => null, 'chords' => []])->assertOk();   // nothing heard
+        $this->assertNull($r->fresh()->detected_key);
+        $this->assertNull($r->fresh()->chords);
+    }
+
+    public function test_the_player_gets_the_heard_key_tempo_and_chords_and_the_ready_row_shows_them(): void
+    {
+        $this->signIn(Role::Admin);
+        $r = $this->request('Heard');
+        $r->update(['status' => RequestStatus::Ready, 'detected_key' => 'Em', 'tempo_bpm' => 96, 'beat_offset' => 0.5, 'chords' => [['s' => 0, 'e' => 2, 'c' => 'Em']]]);
+        $this->allStems($r);
+
+        $this->get(route('practice', $r))->assertOk()->assertSee('"beatOffset":0.5', false)->assertSee('"bpm":96', false)->assertSee('"key":"Em"', false)
+            ->assertSee('"c":"Em"', false)->assertSee('id="chNow"', false);
+        Livewire::test(Index::class)->assertSee('Em')->assertSee('96 BPM');
     }
 
     public function test_the_youtube_route_streams_the_audio_and_cleans_up(): void

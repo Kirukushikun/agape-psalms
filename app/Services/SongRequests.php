@@ -136,6 +136,16 @@ class SongRequests
         $req->update(['claimed_at' => now(), 'progress' => max(0, min(99, $progress))]);
     }
 
+    /** Keep what the splitter heard in the stems: key, tempo, first beat and the chord timeline. Any part may be missing. */
+    public function storeAnalysis(SongRequest $req, User $by, ?string $key, ?int $bpm, ?float $offset, array $chords): void
+    {
+        $this->claimedBy($req, $by);
+        $req->update([
+            'detected_key' => $key, 'tempo_bpm' => $bpm, 'beat_offset' => $offset === null ? null : round($offset, 3),
+            'chords' => $chords === [] ? null : array_map(fn ($c) => ['s' => round((float) $c['s'], 1), 'e' => round((float) $c['e'], 1), 'c' => $c['c']], $chords),
+        ]);
+    }
+
     /** Keep one stem the PC made. */
     public function storeStem(SongRequest $req, User $by, Stem $stem, $stream, ?string $mime = null): Track
     {
