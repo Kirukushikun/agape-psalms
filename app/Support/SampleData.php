@@ -2,6 +2,8 @@
 
 namespace App\Support;
 
+use Illuminate\Support\Str;
+
 /**
  * Hardcoded sample data for the UI scaffold. It mirrors the v2 mockup exactly, so screens
  * can be compared by eye, and becomes the seeders when the real build starts (Stage 3).
@@ -42,7 +44,7 @@ class SampleData
             ['What a Friend We Have in Jesus', 'Joseph Scriven'], ['Worthy Is the Lamb', 'Hillsong Worship'],
         ];
 
-        return array_map(fn ($r) => ['title' => $r[0], 'artist' => $r[1], 'slug' => \Illuminate\Support\Str::slug($r[0])], $rows);
+        return array_map(fn ($r) => ['title' => $r[0], 'artist' => $r[1], 'slug' => Str::slug($r[0])], $rows);
     }
 
     /** Sunday's setlist: [title, key, artist]. */

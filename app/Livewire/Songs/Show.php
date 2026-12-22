@@ -3,9 +3,11 @@
 namespace App\Livewire\Songs;
 
 use App\Models\LeaderKey;
+use App\Models\Setlist;
 use App\Models\Song;
 use App\Models\UserSongSetting;
 use App\Services\Chords;
+use App\Services\Setlists;
 use App\Services\SongBook;
 use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\Layout;
@@ -84,6 +86,16 @@ class Show extends Component
         $this->dispatch('toast', message: "Saved {$this->key} as your key for this song");
     }
 
+    public function addToSetlist(int $setlistId, Setlists $setlists): void
+    {
+        Gate::authorize('edit-setlists');
+
+        $setlist = Setlist::findOrFail($setlistId);
+        $added = $setlists->addSong($setlist, $this->song);
+        $this->dispatch('close-sheet');
+        $this->dispatch('toast', message: $added ? "Added to {$setlist->name}" : "Already in {$setlist->name}");
+    }
+
     public function delete()
     {
         Gate::authorize('edit-songs');
@@ -141,6 +153,7 @@ class Show extends Component
             'sections' => $this->sections(),
             'leaders' => $leaders,
             'slug' => $this->song->slug,
+            'upcoming' => Setlist::whereDate('service_date', '>=', today())->orderBy('service_date')->get(['id', 'name', 'service_date']),
             'shape' => Chords::shiftKey($this->key, -$this->capo),
             'whoName' => collect($leaders)->firstWhere('id', $this->who)['name'] ?? null,
         ]);

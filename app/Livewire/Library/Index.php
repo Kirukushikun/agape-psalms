@@ -2,8 +2,8 @@
 
 namespace App\Livewire\Library;
 
+use App\Models\Setlist;
 use App\Models\Song;
-use App\Support\SampleData;
 use Illuminate\Support\Str;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Url;
@@ -55,7 +55,7 @@ class Index extends Component
             'total' => $total,
             'shown' => $songs->count(),
             'letters' => $letters,
-            'setlist' => SampleData::setlist(),   // Phase 3 replaces this with the real next setlist
+            'next' => Setlist::with('items.song')->whereDate('service_date', '>=', today())->orderBy('service_date')->orderBy('id')->first(),
         ]);
     }
 }

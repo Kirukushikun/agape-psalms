@@ -54,7 +54,9 @@
                 <span class="mi" style="--c:#C9F36A"><x-ui.icon name="user" /></span>
                 <span class="tx"><b>Leader keys</b><span>{{ $leaders ? collect($leaders)->map(fn ($l) => $l['name'].' '.$l['key'])->implode(' · ') : 'No leader has saved a key yet' }}</span></span><x-ui.icon name="chr" class="ch" />
             </button>
-            <button type="button" data-toast="Setlists aren't saved yet (scaffold)"><span class="mi" style="--c:#7CC4FF"><x-ui.icon name="list" /></span><span class="tx"><b>Add to setlist</b></span><x-ui.icon name="chr" class="ch" /></button>
+            @can('edit-setlists')
+                <button type="button" x-on:click="$dispatch('close-sheet'); $dispatch('open-sheet', { name: 'addset' })"><span class="mi" style="--c:#7CC4FF"><x-ui.icon name="list" /></span><span class="tx"><b>Add to setlist</b></span><x-ui.icon name="chr" class="ch" /></button>
+            @endcan
             <button type="button" data-toast="Requests aren't saved yet (scaffold)"><span class="mi" style="--c:#B49CFF"><x-ui.icon name="wave" /></span><span class="tx"><b>Request practice tracks</b></span><x-ui.icon name="chr" class="ch" /></button>
             <a href="https://www.ultimate-guitar.com/search.php?search_type=title&value={{ urlencode($song->title) }}" target="_blank" rel="noopener noreferrer" style="display:flex;align-items:center;gap:14px;padding:12px 14px;border-bottom:1px solid var(--line);color:inherit;text-decoration:none">
                 <span class="mi" style="--c:#FFC46B"><x-ui.icon name="search" /></span><span class="tx"><b>Search on Ultimate Guitar</b><span>Opens in a new tab</span></span><x-ui.icon name="link" class="ch" />
@@ -86,4 +88,19 @@
         </div>
         <button type="button" class="pill btn" wire:click="saveMyKey" x-on:click="$dispatch('close-sheet')"><x-ui.icon name="plus" />Save {{ $key }} as my key</button>
     </x-ui.sheet>
+
+    @can('edit-setlists')
+        <x-ui.sheet name="addset" title="Add to setlist" sub="{{ $song->title }} goes at the end">
+            <div class="lead">
+                @forelse ($upcoming as $sl)
+                    <button type="button" wire:key="addset-{{ $sl->id }}" wire:click="addToSetlist({{ $sl->id }})">
+                        <span class="av" style="background:#33333B"><x-ui.icon name="list" :size="18" /></span>
+                        <span class="tx"><b>{{ $sl->name }}</b><span>{{ $sl->service_date->format('D j M') }}</span></span>
+                    </button>
+                @empty
+                    <x-ui.empty icon="list" title="No upcoming setlists" text="Make one on the Setlists tab first." />
+                @endforelse
+            </div>
+        </x-ui.sheet>
+    @endcan
 </div>

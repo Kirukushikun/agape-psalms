@@ -9,14 +9,16 @@
             <a href="{{ route('live.operator') }}" class="golive"><span class="dot"></span>Go live</a>
             <button type="button" class="ib sm" aria-label="Text size" data-toast="Text size is on the song chart (scaffold)"><x-ui.icon name="text" /></button>
             <button type="button" class="ib sm" aria-label="Auto-scroll" data-toast="Auto-scroll is on the song chart (scaffold)"><x-ui.icon name="scroll" /></button>
-            <a href="{{ route('songs.edit', $song['slug']) }}" class="ib sm" aria-label="Edit"><x-ui.icon name="edit" /></a>
-            <button type="button" class="ib sm" aria-label="More" data-toast="More actions are on the song chart (scaffold)"><x-ui.icon name="more" /></button>
+            @can('edit-songs')
+                <a href="{{ route('songs.edit', $song['slug']) }}" class="ib sm" aria-label="Edit"><x-ui.icon name="edit" /></a>
+            @endcan
+            <button type="button" class="ib sm" aria-label="More" data-sheet="slmenu"><x-ui.icon name="more" /></button>
         </div>
         <x-ui.progress-line :count="$count" :current="$i" />
     </div>
 
     <div class="sltrack" x-ref="track" style="padding-bottom:170px">
-        <div class="ctitle"><h1>{{ $song['title'] }}</h1><p>{{ $song['artist'] }}</p></div>
+        <div class="ctitle"><h1>{{ $song['title'] }}</h1><p>{{ $song['artist'] }}@if ($song['leader'])<span class="lk"> · {{ $song['leader'] }}'s key</span>@endif</p></div>
 
         <x-chart :sections="$sections" />
 
@@ -48,14 +50,14 @@
 
     <div class="dock glass">
         <div class="stp">
-            <button type="button" aria-label="Key down" data-toast="Key changes in a setlist come later (scaffold)"><x-ui.icon name="minus" /></button>
+            <button type="button" aria-label="Key down" wire:click="keyDown"><x-ui.icon name="minus" /></button>
             <div class="v"><small>Key</small><b id="slKey">{{ $song['key'] }}</b></div>
-            <button type="button" aria-label="Key up" data-toast="Key changes in a setlist come later (scaffold)"><x-ui.icon name="plus" /></button>
+            <button type="button" aria-label="Key up" wire:click="keyUp"><x-ui.icon name="plus" /></button>
         </div>
         <div class="stp">
-            <button type="button" aria-label="Capo down" data-toast="Capo changes in a setlist come later (scaffold)"><x-ui.icon name="minus" /></button>
-            <div class="v"><small>Capo</small><b>0</b></div>
-            <button type="button" aria-label="Capo up" data-toast="Capo changes in a setlist come later (scaffold)"><x-ui.icon name="plus" /></button>
+            <button type="button" aria-label="Capo down" wire:click="capoDown"><x-ui.icon name="minus" /></button>
+            <div class="v"><small>Capo</small><b>{{ $capo }}</b></div>
+            <button type="button" aria-label="Capo up" wire:click="capoUp"><x-ui.icon name="plus" /></button>
         </div>
         <a href="{{ route('practice', $song['slug']) }}" class="pp"><x-ui.icon name="wave" />Practice</a>
     </div>
@@ -122,5 +124,25 @@
                 <button type="button" class="btn acc" style="margin-top:0" wire:click="saveTransition"><x-ui.icon name="check" />Save transition</button>
             </div>
         @endif
+    </x-ui.sheet>
+
+    {{-- ⋯ menu: who is leading, remove --}}
+    <x-ui.sheet name="slmenu" title="{{ $song['title'] }}" sub="Played in {{ $song['key'] }}{{ $song['key'] !== $song['original'] ? ' · written in '.$song['original'] : '' }}">
+        <div class="tlab" style="margin-top:6px">Who is leading?</div>
+        <div class="lead">
+            <button type="button" @class(['on' => ! $leaderId]) @can('edit-setlists') wire:click="useLeader(0)" @else data-toast="Only an editor can choose the leader" @endcan>
+                <span class="av" style="background:#33333B"><x-ui.icon name="music" :size="18" /></span>
+                <span class="tx"><b>Original key</b><span>As written</span></span><span class="kp">{{ $song['original'] }}</span>
+            </button>
+            @foreach ($leaders as $l)
+                <button type="button" wire:key="sl-leader-{{ $l->user_id }}" @class(['on' => $leaderId === $l->user_id]) @can('edit-setlists') wire:click="useLeader({{ $l->user_id }})" @else data-toast="Only an editor can choose the leader" @endcan>
+                    <span class="av" style="background:{{ $l->user->gradient() }}">{{ strtoupper(substr($l->user->name, 0, 2)) }}</span>
+                    <span class="tx"><b>{{ $l->user->name }}</b><span>{{ $l->last_used_at ? 'Used '.$l->last_used_at->format('j M') : 'Not used yet' }}</span></span><span class="kp">{{ $l->key }}</span>
+                </button>
+            @endforeach
+        </div>
+        @can('edit-setlists')
+            <button type="button" class="btn" style="color:var(--red);margin-top:14px" wire:click="removeFromSetlist" wire:confirm="Take {{ $song['title'] }} out of this setlist?"><x-ui.icon name="trash" />Remove from setlist</button>
+        @endcan
     </x-ui.sheet>
 </div>

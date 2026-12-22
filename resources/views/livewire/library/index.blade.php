@@ -17,16 +17,16 @@
         <input type="search" wire:model.live.debounce.150ms="q" placeholder="Songs, artists or lyrics" aria-label="Search songs">
     </label>
 
-    @if ($q === '')
+    @if ($q === '' && $next)
         <div class="hero">
-            <div class="k">Next up · Sun 27 Dec</div>
-            <h2>Sunday service</h2>
-            <p>4 songs · about 22 min · saved offline</p>
+            <div class="k">Next up · {{ $next->service_date->format('D j M') }}</div>
+            <h2>{{ $next->name }}</h2>
+            <p>{{ $next->items->count() }} {{ $next->items->count() === 1 ? 'song' : 'songs' }} · about {{ max(1, (int) round($next->items->count() * 5.5)) }} min</p>
             <div class="foot">
                 <div class="stack">
-                    @foreach ($setlist as [$title])<x-ui.art :title="$title" />@endforeach
+                    @foreach ($next->items->take(5) as $it)<x-ui.art :title="$it->song->title" />@endforeach
                 </div>
-                <a href="{{ route('setlists') }}" class="pill acc">Open setlist<x-ui.icon name="chr" :size="16" /></a>
+                <a href="{{ route('setlists', ['s' => $next->id]) }}" class="pill acc">Open setlist<x-ui.icon name="chr" :size="16" /></a>
             </div>
         </div>
     @endif

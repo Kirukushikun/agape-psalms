@@ -1,7 +1,13 @@
+@php
+    $mins = fn ($n) => max(1, (int) round($n * 5.5));
+    $dateBox = fn ($d) => ['dow' => strtoupper($d->format('D')), 'day' => $d->format('j'), 'mon' => strtoupper($d->format('M'))];
+@endphp
 <div>
     <div class="lt">
         <div><div class="eyebrow">Shared with the team</div><h1>Setlists</h1></div>
-        <x-ui.icon-button icon="plus" label="New setlist" variant="acc" data-toast="New setlists aren't saved yet (scaffold)" />
+        @can('edit-setlists')
+            <button type="button" class="ib acc" aria-label="New setlist" wire:click="startNew"><x-ui.icon name="plus" /></button>
+        @endcan
     </div>
 
     <div style="padding:0 20px 16px">
@@ -11,14 +17,21 @@
         </div>
     </div>
 
-    @if ($tab === 'past')
-        <x-ui.empty icon="clock" title="No past setlists yet" text="Services you have already played will show up here." />
+    @if (! $current)
+        @if ($tab === 'past')
+            <x-ui.empty icon="clock" title="No past setlists yet" text="Services you have already played will show up here." />
+        @else
+            <x-ui.empty icon="list" title="No upcoming setlists" text="{{ auth()->user()->can('edit-setlists') ? 'Make one with the + button.' : 'An editor will add the next one.' }}" />
+        @endif
     @else
-        <div class="card">
+        @php($d = $dateBox($current->service_date))
+        <div class="card" wire:key="open-{{ $current->id }}">
             <div class="top">
-                <div class="date"><small>SUN</small><b>27</b><span>DEC</span></div>
-                <div style="flex:1"><h2>Sunday service</h2><p>{{ count($songs) }} songs · about 22 min</p></div>
-                <button type="button" class="ib sm" style="background:none;color:var(--t3)" aria-label="More" data-toast="Setlist options aren't built yet (scaffold)"><x-ui.icon name="more" /></button>
+                <div class="date"><small>{{ $d['dow'] }}</small><b>{{ $d['day'] }}</b><span>{{ $d['mon'] }}</span></div>
+                <div style="flex:1"><h2>{{ $current->name }}</h2><p>{{ $items->count() }} {{ $items->count() === 1 ? 'song' : 'songs' }} · about {{ $mins($items->count()) }} min</p></div>
+                @can('edit-setlists')
+                    <button type="button" class="ib sm" style="background:none;color:var(--t3)" aria-label="Edit setlist" wire:click="startEdit({{ $current->id }})"><x-ui.icon name="more" /></button>
+                @endcan
             </div>
             <div class="opt">
                 <x-ui.icon name="cloud" style="color:var(--acc)" />
@@ -26,30 +39,68 @@
                 <button type="button" @class(['sw', 'off' => ! $offline]) wire:click="toggleOffline" role="switch" aria-checked="{{ $offline ? 'true' : 'false' }}" aria-label="Keep on this phone"></button>
             </div>
 
-            <div wire:sort="sortSong">
-                @foreach ($songs as $i => [$title, $key, $artist])
-                    <div class="ss" wire:key="ss-{{ $title }}" wire:sort:item="{{ $title }}">
+            @if ($items->isEmpty())
+                <x-ui.empty icon="music" title="No songs yet" text="Add the first song to this setlist." />
+            @endif
+            <div @can('edit-setlists') wire:sort="sortSong" @endcan>
+                @foreach ($items as $i => $it)
+                    <div class="ss" wire:key="ss-{{ $it->id }}" wire:sort:item="{{ $it->id }}">
                         <span class="n">{{ $i + 1 }}</span>
-                        <x-ui.art :title="$title" />
-                        <a class="tx" href="{{ route('setlists.show', [1, $i + 1]) }}"><b>{{ $title }}</b><span>{{ $artist }}</span></a>
-                        <span class="key">{{ $key }}</span>
-                        <span class="grip" wire:sort:handle aria-label="Drag to reorder"><x-ui.icon name="grip" :size="18" /></span>
+                        <x-ui.art :title="$it->song->title" />
+                        <a class="tx" href="{{ route('setlists.show', [$current->id, $i + 1]) }}"><b>{{ $it->song->title }}</b><span>{{ $it->song->artist }}</span></a>
+                        <span class="key">{{ $it->key() }}</span>
+                        @can('edit-setlists')
+                            <span class="grip" wire:sort:handle aria-label="Drag to reorder"><x-ui.icon name="grip" :size="18" /></span>
+                        @endcan
                     </div>
                 @endforeach
             </div>
-            <button type="button" class="addrow" data-toast="Adding songs isn't saved yet (scaffold)"><x-ui.icon name="plus" />Add a song</button>
+            @can('edit-setlists')
+                <button type="button" class="addrow" data-sheet="addsong"><x-ui.icon name="plus" />Add a song</button>
+            @endcan
         </div>
 
-        <x-ui.section-header title="Later" />
-        <a class="card mini-card" href="{{ route('setlists.show', [2, 1]) }}">
-            <div class="date"><small>WED</small><b>31</b><span>DEC</span></div>
-            <div style="flex:1"><b style="font-size:17px;font-weight:600">New Year prayer night</b><div style="font-size:14px;color:var(--t2);margin-top:2px">4 songs · about 18 min</div></div>
-            <x-ui.icon name="chr" style="color:var(--t3)" />
-        </a>
-        <a class="card mini-card" style="margin-top:12px" href="{{ route('setlists.show', [3, 1]) }}">
-            <div class="date"><small>SUN</small><b>3</b><span>JAN</span></div>
-            <div style="flex:1"><b style="font-size:17px;font-weight:600">First Sunday</b><div style="font-size:14px;color:var(--t2);margin-top:2px">Draft · 2 songs</div></div>
-            <x-ui.icon name="chr" style="color:var(--t3)" />
-        </a>
+        @if ($others->isNotEmpty())
+            <x-ui.section-header :title="$tab === 'past' ? 'Earlier' : 'Later'" />
+            @foreach ($others as $o)
+                @php($od = $dateBox($o->service_date))
+                <button type="button" class="card mini-card" style="width:100%;text-align:left;{{ $loop->first ? '' : 'margin-top:12px' }}" wire:key="later-{{ $o->id }}" wire:click="expand({{ $o->id }})">
+                    <div class="date"><small>{{ $od['dow'] }}</small><b>{{ $od['day'] }}</b><span>{{ $od['mon'] }}</span></div>
+                    <div style="flex:1"><b style="font-size:17px;font-weight:600">{{ $o->name }}</b><div style="font-size:14px;color:var(--t2);margin-top:2px">{{ $o->items_count }} {{ $o->items_count === 1 ? 'song' : 'songs' }} · about {{ $mins($o->items_count) }} min</div></div>
+                    <x-ui.icon name="chr" style="color:var(--t3)" />
+                </button>
+            @endforeach
+        @endif
     @endif
+
+    @can('edit-setlists')
+        <x-ui.sheet name="setlist" :title="$editing ? 'Edit setlist' : 'New setlist'" sub="Shared with the whole team">
+            <div class="lbl">Name</div>
+            <div @class(['field', 'bad' => $errors->has('name')])><input wire:model="name" placeholder="e.g. Sunday service" aria-label="Name" autocomplete="off"></div>
+            @error('name')<div class="errmsg">{{ $message }}</div>@enderror
+            <div class="lbl">Service date</div>
+            <div @class(['field', 'bad' => $errors->has('date')])><input type="date" wire:model="date" aria-label="Service date" style="color-scheme:dark"></div>
+            @error('date')<div class="errmsg">{{ $message }}</div>@enderror
+            <div class="row" style="margin-top:18px;gap:8px">
+                @if ($editing)
+                    <button type="button" class="btn" style="flex:0 0 auto;width:auto;margin-top:0;padding:0 16px;color:var(--red)" aria-label="Delete setlist" wire:click="deleteSetlist" wire:confirm="Delete this setlist? The songs stay in the library."><x-ui.icon name="trash" /></button>
+                @endif
+                <button type="button" class="btn acc" style="margin-top:0" wire:click="saveSetlist">{{ $editing ? 'Save' : 'Create setlist' }}</button>
+            </div>
+        </x-ui.sheet>
+
+        <x-ui.sheet name="addsong" title="Add a song" sub="Tap a song to add it to the end">
+            <label class="search" style="margin:8px 0"><x-ui.icon name="search" /><input type="search" wire:model.live.debounce.150ms="addQ" placeholder="Search the library" aria-label="Search the library"></label>
+            <div class="lead" style="max-height:48vh;overflow:auto">
+                @forelse ($candidates as $c)
+                    <button type="button" wire:key="cand-{{ $c->id }}" wire:click="addSong({{ $current?->id ?? 0 }}, {{ $c->id }})" x-on:click="$dispatch('close-sheet')">
+                        <x-ui.art :title="$c->title" />
+                        <span class="tx"><b>{{ $c->title }}</b><span>{{ $c->artist }}</span></span>
+                    </button>
+                @empty
+                    <x-ui.empty icon="search" title="Nothing to add" text="Every match is already in this setlist." />
+                @endforelse
+            </div>
+        </x-ui.sheet>
+    @endcan
 </div>

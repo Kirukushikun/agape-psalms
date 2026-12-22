@@ -2,24 +2,31 @@
 
 namespace App\Livewire\Setlists;
 
+use App\Models\LeaderKey;
+use App\Models\Setlist;
+use App\Models\SetlistSong;
+use App\Models\User;
+use App\Models\UserSongSetting;
 use App\Services\Chords;
+use App\Services\Setlists;
 use App\Services\TransitionResolver as Resolver;
-use App\Support\SampleSetlist;
+use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
 
 /**
  * 04b Setlist song. A song opened from a setlist looks like the normal chart; swipe moves between
- * songs. Under the last section sits a transition into the next song.
+ * songs. Under the last section sits the transition into the next song.
  *
- * Scaffold: transitions are kept in the session, keyed by the slot (the gap after the song at
- * that position), so reordering the setlist moves the songs but not the transitions, and each one
- * is worked out again from whichever song is now next.
+ * A transition belongs to the song it leaves and stores a recipe (From chord, section name, style),
+ * never the chords. They are worked out again from whichever song is next each time the page draws,
+ * so reordering the setlist or changing a key keeps them right. A transition on the last song has
+ * nothing to lead into and stays dormant until another song follows it.
  */
 #[Layout('components.layouts.app', ['title' => 'Setlist song', 'tabs' => false])]
 class Show extends Component
 {
-    public int $setlist = 1;
+    public Setlist $setlist;
 
     /** 0-based position of the song on screen. */
     public int $i = 0;
@@ -29,10 +36,10 @@ class Show extends Component
     /** The transition being edited in the sheet, or null. */
     public ?array $draft = null;
 
-    public function mount(int $setlist, int $position): void
+    public function mount(Setlist $setlist, int $position): void
     {
-        $songs = SampleSetlist::withCharts($setlist);
-        abort_if($songs === null || $position < 1 || $position > count($songs), 404);
+        $songs = app(Setlists::class)->songs($setlist);
+        abort_if($position < 1 || $position > count($songs), 404);
 
         $this->setlist = $setlist;
         $this->count = count($songs);
@@ -47,31 +54,93 @@ class Show extends Component
         }
     }
 
+    /** @return list<array> the setlist's songs, fresh each time so another person's reorder shows up */
     private function songs(): array
     {
-        return SampleSetlist::withCharts($this->setlist);
+        $songs = app(Setlists::class)->songs($this->setlist);
+        $this->count = count($songs);
+        $this->i = min($this->i, max(0, $this->count - 1));
+
+        return $songs;
     }
 
-    private function sessionKey(): string
+    private function item(int $index): SetlistSong
     {
-        return "scaffold.transitions.{$this->setlist}";
+        return SetlistSong::findOrFail($this->songs()[$index]['id']);
     }
 
-    /** @return array<int, array> saved transitions by slot */
-    private function saved(): array
+    // ---- key, capo, leader -------------------------------------------------------------
+
+    public function keyUp(): void
     {
-        return session($this->sessionKey(), []);
+        $this->shift(1);
     }
+
+    public function keyDown(): void
+    {
+        $this->shift(-1);
+    }
+
+    private function shift(int $by): void
+    {
+        if (! Gate::allows('edit-setlists')) {
+            $this->dispatch('toast', message: 'Only an editor can change the key for the whole setlist.');
+
+            return;
+        }
+        $item = $this->item($this->i);
+        app(Setlists::class)->setKey($item, Chords::shiftKey($item->key(), $by));
+        $item->update(['leader_user_id' => null]);   // a hand-picked key is no longer a leader's key
+    }
+
+    public function capoUp(): void
+    {
+        $this->capo(1);
+    }
+
+    public function capoDown(): void
+    {
+        $this->capo(-1);
+    }
+
+    /** Capo is personal, like on the song chart. */
+    private function capo(int $by): void
+    {
+        $song = $this->item($this->i)->song;
+        $s = UserSongSetting::firstOrNew(['user_id' => auth()->id(), 'song_id' => $song->id]);
+        $s->capo = max(0, min(7, ($s->capo ?? 0) + $by));
+        $s->save();
+    }
+
+    public function useLeader(int $userId): void
+    {
+        Gate::authorize('edit-setlists');
+
+        $leader = $userId === 0 ? null : User::findOrFail($userId);
+        app(Setlists::class)->setLeader($this->item($this->i), $leader);
+        $this->dispatch('close-sheet');
+    }
+
+    public function removeFromSetlist()
+    {
+        Gate::authorize('edit-setlists');
+
+        app(Setlists::class)->removeSong($this->item($this->i));
+
+        return $this->redirectRoute('setlists', ['s' => $this->setlist->id]);
+    }
+
+    // ---- transitions -------------------------------------------------------------------
 
     public function openTransition(): void
     {
         $songs = $this->songs();
         abort_if($this->i >= $this->count - 1, 404);
 
-        $t = $this->saved()[$this->i] ?? null;
+        $t = app(Setlists::class)->recipe($this->item($this->i));
         $this->draft = [
             'from' => $t['from'] ?? null,
-            'into' => $t['into'] ?? $songs[$this->i + 1]['sections'][0][0],
+            'into' => $t['into'] ?? $songs[$this->i + 1]['sections'][0][0] ?? '',
             'style' => $t['style'] ?? 'dom',
             'custom' => $t['custom'] ?? '',
             'forTitle' => $t['forTitle'] ?? null,
@@ -120,27 +189,22 @@ class Show extends Component
     /** @return bool whether it was saved (false keeps the sheet open) */
     public function saveTransition(): bool
     {
+        Gate::authorize('edit-setlists');
+
         if ($this->draft === null) {
             return false;
         }
         $songs = $this->songs();
-        $b = $songs[$this->i + 1];
-
-        if ($this->draft['style'] === 'custom' && Resolver::parseCustom($this->draft['custom']) === []) {
+        if (! isset($songs[$this->i + 1])) {
             return false;
         }
 
-        $resolved = Resolver::resolve($songs[$this->i], $b, $this->draft);
-        $all = $this->saved();
-        $all[$this->i] = [
-            'from' => $this->draft['from'],
-            'into' => $resolved['into'],
-            'style' => $this->draft['style'],
-            'custom' => $this->draft['custom'],
-            'forTitle' => $b['title'],
-            'forKey' => $b['key'],
-        ];
-        session([$this->sessionKey() => $all]);
+        $resolved = Resolver::resolve($songs[$this->i], $songs[$this->i + 1], $this->draft);
+        $ok = app(Setlists::class)->saveTransition($this->item($this->i), $songs[$this->i + 1], ['into' => $resolved['into']] + $this->draft);
+        if (! $ok) {
+            return false;
+        }
+
         $this->draft = null;
         $this->dispatch('close-sheet');
 
@@ -149,9 +213,9 @@ class Show extends Component
 
     public function removeTransition(): void
     {
-        $all = $this->saved();
-        unset($all[$this->i]);
-        session([$this->sessionKey() => $all]);
+        Gate::authorize('edit-setlists');
+
+        app(Setlists::class)->removeTransition($this->item($this->i));
         $this->draft = null;
         $this->dispatch('close-sheet');
     }
@@ -162,22 +226,29 @@ class Show extends Component
         $song = $songs[$this->i];
         $next = $songs[$this->i + 1] ?? null;
         $prev = $songs[$this->i - 1] ?? null;
-        $saved = $next ? ($this->saved()[$this->i] ?? null) : null;
+        $item = SetlistSong::find($song['id']);
+        $saved = $next ? app(Setlists::class)->recipe($item) : null;
 
+        $capo = (int) UserSongSetting::where('user_id', auth()->id())->where('song_id', $song['song_id'])->value('capo');
+        $shape = Chords::shiftKey($song['key'], -$capo);
+        $flats = Chords::prefersFlats($shape);
         $sections = array_map(fn ($s) => [
-            $s[0], array_map(fn ($l) => Chords::parse($l), $s[1]),
+            $s[0], array_map(fn ($l) => Chords::parse($capo ? Chords::transposeLine($l, -$capo, $flats) : $l), $s[1]),
         ], $song['sections']);
 
         return view('livewire.setlists.show', [
             'song' => $song,
             'next' => $next,
             'prev' => $prev,
+            'capo' => $capo,
             'sections' => $sections,
             'transition' => $saved ? Resolver::resolve($song, $next, $saved) + ['saved' => $saved] : null,
             'draftView' => $this->draft && $next ? Resolver::resolve($song, $next, $this->draft) : null,
             'styles' => Resolver::STYLES,
             'diatonic' => Resolver::diatonic($song['key']),
             'last' => Resolver::lastChord($song),
+            'leaders' => LeaderKey::with('user')->where('song_id', $song['song_id'])->get()->sortBy(fn ($l) => $l->user->name)->values(),
+            'leaderId' => $item?->leader_user_id,
         ]);
     }
 }

@@ -2,37 +2,148 @@
 
 namespace App\Livewire\Setlists;
 
-use App\Support\SampleSetlist;
+use App\Models\Setlist;
+use App\Models\SetlistSong;
+use App\Models\Song;
+use App\Services\Setlists;
+use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\Layout;
+use Livewire\Attributes\Url;
 use Livewire\Component;
 
-/** 04 Setlists. Scaffold: reordering works (kept in the session), everything else is a stub. */
+/** 04 Setlists: upcoming and past services. One is open at a time (its songs can be dragged into order). */
 #[Layout('components.layouts.app', ['title' => 'Setlists', 'tabs' => true, 'active' => 'setlists'])]
 class Index extends Component
 {
     /** upcoming | past */
     public string $tab = 'upcoming';
 
+    /** The setlist shown open. Defaults to the next one. */
+    #[Url(as: 's', except: null)]
+    public ?int $open = null;
+
     public bool $offline = true;
+
+    // the New / Edit sheet
+    public ?int $editing = null;
+
+    public string $name = '';
+
+    public string $date = '';
+
+    public string $addQ = '';
 
     public function show(string $tab): void
     {
         $this->tab = $tab === 'past' ? 'past' : 'upcoming';
     }
 
-    public function toggleOffline(): void
+    public function expand(int $id): void
     {
-        $this->offline = ! $this->offline;
+        $this->open = Setlist::findOrFail($id)->id;
     }
 
-    /** wire:sort handler: the dragged song's title and its new position. */
-    public function sortSong(string $title, int $position): void
+    public function toggleOffline(): void
     {
-        SampleSetlist::move($title, $position);
+        $this->offline = ! $this->offline;   // Phase 4 makes this real
+    }
+
+    /** wire:sort handler: the dragged item's id and its new position. */
+    public function sortSong(int $id, int $position, Setlists $setlists): void
+    {
+        Gate::authorize('edit-setlists');
+
+        $item = SetlistSong::findOrFail($id);
+        $setlists->move($item->setlist, $item->id, $position);
+    }
+
+    public function startNew(): void
+    {
+        Gate::authorize('edit-setlists');
+
+        $this->reset('editing', 'name');
+        $this->resetErrorBag();
+        $this->date = now()->next('Sunday')->toDateString();
+        $this->dispatch('open-sheet', name: 'setlist');
+    }
+
+    public function startEdit(int $id): void
+    {
+        Gate::authorize('edit-setlists');
+
+        $s = Setlist::findOrFail($id);
+        $this->resetErrorBag();
+        $this->editing = $s->id;
+        $this->name = $s->name;
+        $this->date = $s->service_date->toDateString();
+        $this->dispatch('open-sheet', name: 'setlist');
+    }
+
+    public function saveSetlist(): void
+    {
+        Gate::authorize('edit-setlists');
+
+        $data = $this->validate([
+            'name' => ['required', 'string', 'max:60'],
+            'date' => ['required', 'date_format:Y-m-d'],
+        ], ['name.required' => 'Give the setlist a name.', 'date.required' => 'Pick the service date.', 'date.date_format' => 'Pick the service date.']);
+
+        $setlist = $this->editing
+            ? tap(Setlist::findOrFail($this->editing))->update(['name' => trim($data['name']), 'service_date' => $data['date']])
+            : Setlist::create(['name' => trim($data['name']), 'service_date' => $data['date'], 'created_by' => auth()->id()]);
+
+        $this->open = $setlist->id;
+        $this->tab = $setlist->service_date->isBefore(today()) ? 'past' : 'upcoming';
+        $this->dispatch('close-sheet');
+        $this->dispatch('toast', message: $this->editing ? 'Setlist saved' : 'Setlist created');
+        $this->editing = null;
+    }
+
+    public function deleteSetlist(): void
+    {
+        Gate::authorize('edit-setlists');
+
+        Setlist::findOrFail($this->editing)->delete();
+        $this->open = null;
+        $this->editing = null;
+        $this->dispatch('close-sheet');
+        $this->dispatch('toast', message: 'Setlist deleted');
+    }
+
+    public function addSong(int $setlistId, int $songId, Setlists $setlists): void
+    {
+        Gate::authorize('edit-setlists');
+
+        $song = Song::findOrFail($songId);
+        $added = $setlists->addSong(Setlist::findOrFail($setlistId), $song);
+        $this->dispatch('toast', message: $added ? "Added {$song->title}" : "{$song->title} is already in this setlist");
     }
 
     public function render()
     {
-        return view('livewire.setlists.index', ['songs' => SampleSetlist::songs()]);
+        $upcoming = Setlist::withCount('items')->whereDate('service_date', '>=', today())->orderBy('service_date')->orderBy('id')->get();
+        $past = Setlist::withCount('items')->whereDate('service_date', '<', today())->orderByDesc('service_date')->get();
+
+        $pool = $this->tab === 'past' ? $past : $upcoming;
+        $current = $pool->firstWhere('id', $this->open) ?? ($this->open ? null : $pool->first());
+        if ($this->open && ! $current) {
+            // an open setlist from the other tab
+            $current = $pool->first();
+        }
+
+        $items = $current ? $current->items()->with('song')->get() : collect();
+        $inList = $items->pluck('song_id')->all();
+        $q = mb_strtolower(trim($this->addQ));
+
+        return view('livewire.setlists.index', [
+            'pool' => $pool,
+            'current' => $current,
+            'items' => $items,
+            'others' => $pool->where('id', '!=', $current?->id),
+            'candidates' => $current
+                ? Song::orderByRaw('lower(title)')->when($q !== '', fn ($w) => $w->whereRaw('lower(title) like ?', ['%'.$q.'%'])->orWhereRaw('lower(artist) like ?', ['%'.$q.'%']))
+                    ->limit(40)->get(['id', 'title', 'artist'])->reject(fn ($s) => in_array($s->id, $inList, true))
+                : collect(),
+        ]);
     }
 }
