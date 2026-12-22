@@ -48,3 +48,5 @@ window.initPractice = initPractice;
         bt = setTimeout(() => (bub.style.opacity = 0), 900);
     });
 }
+import { initLive } from './live';
+window.initLive = initLive;

@@ -1,0 +1,8 @@
+@foreach ($sections as $i => $s)
+    <div class="lsec" data-i="{{ $i }}" data-name="{{ $s['name'] }}">
+        <div class="sec-h">{{ $s['name'] }}</div>
+        @foreach ($s['lines'] as $segments)
+            <div class="ln">@foreach ($segments as [$chord, $text])<span class="sg"><span class="ch">{!! $chord !== '' ? e($chord) : '&nbsp;' !!}</span><span>{!! $text !== '' ? e($text) : '&nbsp;' !!}</span></span>@endforeach</div>
+        @endforeach
+    </div>
+@endforeach

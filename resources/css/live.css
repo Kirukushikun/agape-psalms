@@ -1,0 +1,39 @@
+/* Live mode (Step 12), from the v2 mockup. */
+/* live mode */
+.live{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 10px;border-radius:999px;background:rgba(255,92,92,.15);color:#FF7A7A;font-size:11.5px;font-weight:800;letter-spacing:.07em}
+.live .dot{animation:pulse 1.4s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.25}}
+.lsec{padding:22px 20px 0}
+.lsec .sec-h{margin-bottom:12px;transition:color .3s,text-shadow .3s}
+.lsec .sec-h::before{content:"";width:0;height:7px;border-radius:50%;background:var(--acc);transition:width .3s;margin-right:-10px}
+.lsec.on .sec-h{color:var(--acc);text-shadow:0 0 14px rgba(201,243,106,.65)}
+.lsec.on .sec-h::before{width:7px;margin-right:0;box-shadow:0 0 10px 2px rgba(201,243,106,.6)}
+.lsec.on .sec-h::after{background:linear-gradient(90deg,rgba(201,243,106,.55),rgba(201,243,106,0))}
+.lsec .ln{font-size:19px}
+.sdock{gap:5px;padding:0 8px}
+.sc{flex:1;height:48px;border-radius:14px;font-weight:800;font-size:14px;background:rgba(255,255,255,.07);color:var(--t2);transition:background .2s,color .2s}
+.sc.done{color:var(--t3);background:rgba(255,255,255,.035)}
+.sc.nx{color:var(--t1);box-shadow:inset 0 0 0 1.5px rgba(201,243,106,.55)}
+.sc.on{background:var(--acc);color:var(--accInk)}
+.fdock{padding:0 9px 0 12px;gap:12px}
+.fdock .av{width:38px;height:38px;border-radius:50%;flex:none;background:linear-gradient(140deg,#FFB86B,#C2410C);display:grid;place-items:center;font-size:13px;font-weight:800;color:#fff;box-shadow:0 0 0 2px var(--bg),0 0 0 3.5px var(--acc)}
+.fdock .fx{flex:1;min-width:0;line-height:1.25}
+.fdock .fx b{display:block;font-size:15px;font-weight:700}
+.fdock .fx span{display:block;font-size:13px;color:var(--acc);font-weight:600}
+.leave{height:46px;padding:0 18px;border-radius:15px;font-weight:700;font-size:15px;background:rgba(255,122,122,.14);color:var(--red)}
+.fdock.off .av{filter:grayscale(1);opacity:.6;box-shadow:0 0 0 2px var(--bg),0 0 0 3.5px var(--t3)}
+.fdock.off .fx span{color:var(--t3)}
+.fdock.off .leave{background:var(--acc);color:var(--accInk);margin-left:auto}
+.fdock .foff{display:none}
+.fdock.off .foff{display:flex}
+.fdock.off .fon{display:none}
+.fdock.off{padding:0 9px;gap:8px}
+.live.idle{background:rgba(255,255,255,.06);color:var(--t3)}
+.live.idle .dot{animation:none}
+.follow{margin-left:auto;height:48px;padding:0 14px;border-radius:15px;display:flex;align-items:center;gap:7px;font-weight:700;font-size:14px;color:var(--acc);box-shadow:inset 0 0 0 1.5px rgba(201,243,106,.45)}
+
+.livepg{padding-bottom:520px}
+.livepg .lsec:first-child{padding-top:calc(96px + env(safe-area-inset-top))}
+.sdock,.fdock{z-index:35}
+.live-nav a.ib{text-decoration:none;color:inherit}
+.sc{cursor:pointer}

@@ -38,8 +38,8 @@ Route::get('/tracks/new', \App\Livewire\Tracks\Index::class)->defaults('new', tr
 Route::get('/songs/{song}/practice', \App\Http\Controllers\PracticeController::class)->name('practice');
 
 // 08 / 09 Live (operator and follower are separate doors, so each gets its own lock later)
-Route::view('/live/operator', 'scaffold.stub', $stub('Live · operator', '08', 'Step 12', 'Section buttons move the whole team.', ['tabs' => false]))->name('live.operator');
-Route::view('/live/follower', 'scaffold.stub', $stub('Live · band member', '09', 'Step 12', 'Follow the operator, leave and rejoin.', ['tabs' => false]))->name('live.follower');
+Route::get('/live/operator', [\App\Http\Controllers\LiveController::class, 'operator'])->name('live.operator');
+Route::get('/live/follower', [\App\Http\Controllers\LiveController::class, 'follower'])->name('live.follower');
 
 // Auxiliary (Step 13)
 Route::view('/settings', 'scaffold.stub', $stub('Settings', '-', 'Step 13', 'Your key and capo defaults, sign out.', ['tabs' => false]))->name('settings');

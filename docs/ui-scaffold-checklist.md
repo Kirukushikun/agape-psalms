@@ -115,9 +115,11 @@ Branch: `design/ui-v2-mockup` holds the mockup. Start the scaffold on its own br
 - *(actual: edits are held in the page only; nothing is saved to a server yet. The three steps ship together because they share one script and one screen.)*
 
 ## Step 12 — Live (08, 09)
-- [ ] Operator: bottom bar of sections in sung order (repeats get their own button), current filled, next outlined, past dimmed; handing over.
-- [ ] Follower: LIVE badge, "following X" bar with Leave; after leaving, grey badge, Key and Capo return, Rejoin.
-- [ ] Section header glows and jumps to the top on a tap. In the scaffold this is local only (no sockets).
+- [x] Operator: the bottom bar is the song's sections in sung order (V1 · PC · C · V2 · PC · C · B · C, each repeat its own button): current filled, next outlined, past dimmed. Tapping one moves the chart so that section's header sits at the top and glows. LIVE badge, "5 following", End.
+- [x] Follower: LIVE badge, the "Following Ana · Now on Chorus" bar with Leave. After leaving, the badge turns grey, the screen stops jumping, "Ana is on Bridge" keeps updating, Key and Capo come back, and the button becomes Rejoin, which returns to wherever the band is now.
+- [x] Two separate doors: `/live/operator` and `/live/follower` (`LiveController::operator` / `::follower`), so each can get its own policy later.
+- `resources/js/live.js`, `resources/css/live.css`, `live/*.blade.php`, `SampleData::live()`.
+- *(actual: no server yet, so the two pages talk through a `BroadcastChannel`: open both in two tabs of one browser and the follower really jumps. The real version syncs the **section id** over Laravel Reverb (Phase 5), never the scroll position. Verified in a two-tab Chrome run. The follower's song position ("song 2 of 4") is static text; setlist advance is not simulated.)*
 
 ## Step 13 — Auxiliary pages
 - [ ] Settings (own key and capo defaults, sign out).
@@ -148,4 +150,5 @@ Branch: `design/ui-v2-mockup` holds the mockup. Start the scaffold on its own br
 | 7 | Done, committed | 70 tests (12 new feature tests, 10 unit); Chrome run: swipe left/right/edge, pill, sheet open and close, saved `D - Am - D - G`, reorder re-resolves to `D - Em - A - D`. No console errors. |
 | 8 | Done, committed | 78 tests; Chrome run: validation messages, link error, add closes the sheet and shows the toast, Try again, `/tracks/new` auto-opens. No console errors. |
 | 9–11 | Done, committed | 79 tests. One Chrome run covered: 9 sections, 30 lyric lines, centred to 0 px and wheel-proof, play brings the metronome in (72 BPM, 4 bars), 90% gives 65 BPM, section tap loops, playhead drag keeps the loop, line tap jumps, mute/solo, editor with 28 lines and 9 markers, timing with 30 rows, Start now set 0:40.0 and + gave 0:40.5, chords hidden in timing and back after. No console errors. |
-| 12–Final | Not started | |
+| 12 | Done, committed | 82 tests; two-tab Chrome run: tap section 5 moved both pages, header at 96 px on each, leave kept the follower still while the operator went to Bridge, Rejoin returned to Bridge. No console errors. |
+| 13–Final | Not started | |

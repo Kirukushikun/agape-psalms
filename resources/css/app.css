@@ -8,6 +8,7 @@
 @import './slsong.css';
 @import './tracks.css';
 @import './practice.css';
+@import './live.css';
 
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../../storage/framework/views/*.php';

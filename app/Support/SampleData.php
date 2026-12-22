@@ -176,4 +176,23 @@ class SampleData
             'stems' => array_map(fn ($s, $v) => [...$s, $v], self::stems(), [72, 60, 64, 55, 88, 50]),
         ];
     }
+
+    /**
+     * A song as the operator plays it: sections by short code, and the order they are sung in.
+     * A repeated section gets its own button each time.
+     */
+    public static function live(): array
+    {
+        return [
+            'title' => 'Morning Light',
+            'sections' => [
+                'V1' => ['Verse 1', ['[G]Morning light is [D]breaking through', '[Em]Every shadow [C]bows to You', '[G]All my waiting, [D]all my fears', '[Em]Fade away now [C]You are here']],
+                'PC' => ['Pre-chorus', ['[Am]Lift my eyes and [C]lift my voice', '[D]In Your presence I re[Dsus4]joice']],
+                'C' => ['Chorus', ['[G]Holy, [D]holy is Your name', '[Em]Yesterday, to[C]day the same', '[G]All the earth will [D]sing Your praise', '[C]Holy, holy [D]is Your [G]name']],
+                'V2' => ['Verse 2', ['[G]When the night is [D]long and cold', "[Em]You're the hand I [C]reach to hold", '[G]Faithful still in [D]every storm', '[Em]In Your arms I [C]find my home']],
+                'B' => ['Bridge', ['[C]Nothing can [D]separate', '[Em]Nothing can [D]take away', '[C]Your love will [D]always [G]stay']],
+            ],
+            'order' => ['V1', 'PC', 'C', 'V2', 'PC', 'C', 'B', 'C'],
+        ];
+    }
 }
