@@ -15,7 +15,7 @@
         <div class="field"><input wire:model="artist" placeholder="Optional" aria-label="Artist" autocomplete="off"></div>
 
         <div class="lbl">Key</div>
-        <div class="field"><select wire:model="key" aria-label="Key" style="width:100%;background:none;color:inherit;border:0;font:inherit">
+        <div class="field"><select wire:model="key" aria-label="Key" style="width:100%;background:none;color:inherit;border:0;font:inherit;padding:0;margin:0 0 0 -4px">
             <option value="">Work it out from the chords</option>
             @foreach ($keys as $k)<option value="{{ $k }}">{{ $k }}</option>@endforeach
         </select></div>
