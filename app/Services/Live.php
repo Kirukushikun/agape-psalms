@@ -48,7 +48,7 @@ class Live
             if ($live) {
                 if ($live->operator_user_id === $by->id && ($live->song_id !== $song->id || $live->setlist_id !== $setlist?->id)) {
                     $live->update(['song_id' => $song->id, 'setlist_id' => $setlist?->id, 'current_section' => 0]);
-                    LiveSongChanged::dispatch($live);
+                    $this->send(new LiveSongChanged($live));
                 }
 
                 return [$live, false];
@@ -59,7 +59,7 @@ class Live
                 'current_section' => 0, 'started_at' => now(),
             ]);
             Activity::record('live.started', $live, ['song' => $song->title], $by->id);
-            LiveStarted::dispatch($live);
+            $this->send(new LiveStarted($live));
 
             return [$live, true];
         });
@@ -78,7 +78,7 @@ class Live
 
         $session->update(['ended_at' => now()]);
         Activity::record('live.ended', $session, userId: $by->id);
-        LiveEnded::dispatch($session);
+        $this->send(new LiveEnded($session));
     }
 
     /** Move everyone to a place in the sung order. Returns the place actually used. */
@@ -90,7 +90,7 @@ class Live
 
         if ($index !== $session->current_section) {
             $session->update(['current_section' => $index]);
-            LiveSectionChanged::dispatch($session);
+            $this->send(new LiveSectionChanged($session));
         }
 
         return $index;
@@ -106,7 +106,7 @@ class Live
         }
 
         $session->update(['song_id' => $item->song_id, 'current_section' => 0]);
-        LiveSongChanged::dispatch($session);
+        $this->send(new LiveSongChanged($session));
 
         return true;
     }
@@ -121,7 +121,7 @@ class Live
 
         $session->update(['operator_user_id' => $to->id]);
         Activity::record('live.handover', $session, ['to' => $to->name], $by->id);
-        LiveOperatorChanged::dispatch($session);
+        $this->send(new LiveOperatorChanged($session));
     }
 
     /** The session, only if it is still live and $by is its operator right now. */
@@ -216,5 +216,18 @@ class Live
             'live' => $session->isLive(), 'session' => $session->id, 'index' => $session->current_section,
             'song' => $session->song_id, 'operator' => $session->operator_user_id,
         ] : ['live' => false];
+    }
+
+    /**
+     * Tell the phones. If the realtime server is down the change still stands (it is in the database), and
+     * phones pick it up from /live/state when they reconnect; the operator's tap must never fail because of it.
+     */
+    private function send(object $event): void
+    {
+        try {
+            event($event);
+        } catch (\Throwable $e) {
+            report($e);
+        }
     }
 }

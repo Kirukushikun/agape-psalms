@@ -7,7 +7,7 @@
     <div class="chrome glass live-nav">
         <div class="nav">
             <a href="{{ route('songs.show', $v['slug']) }}" class="ib sm" aria-label="Back to the chart"><x-ui.icon name="chl" /></a>
-            <div class="tt"><b>{{ $v['title'] }}</b><span>{{ $v['setlist'] ?? 'One song' }}@if ($v['total']) · song {{ $v['position'] + 1 }} of {{ $v['total'] }}@endif · <span id="liveHere">0 here</span></span></div>
+            <div class="tt"><b>{{ $v['title'] }}</b><span>{{ $v['setlist'] ?? 'One song' }}@if ($v['total']) · song {{ $v['position'] + 1 }} of {{ $v['total'] }}@endif</span></div>
             <span @class(['live', 'idle' => ! $following])><span class="dot"></span>LIVE</span>
         </div>
     </div>

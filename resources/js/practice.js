@@ -249,7 +249,7 @@ export function initPractice(cfg) {
   function psecFromLyrics() {
     PSEC.length = 0;
     const st = PMK.map((m, k) => (k === 0 ? 0 : pmStart(k)));
-    PMK.forEach((m, k) => PSEC.push([m.c, m.short, Math.max(0.5, (k < PMK.length - 1 ? st[k + 1] : D) - st[k])]));
+    PMK.forEach((m, k) => PSEC.push([m.ty, m.short, Math.max(0.5, (k < PMK.length - 1 ? st[k + 1] : D) - st[k])]));
   }
   function lyrBuild() {
     LYR = [];

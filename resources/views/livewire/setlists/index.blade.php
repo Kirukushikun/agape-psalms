@@ -82,11 +82,11 @@
             <x-ui.section-header :title="$tab === 'past' ? 'Earlier' : 'Later'" />
             @foreach ($others as $o)
                 @php($od = $dateBox($o->service_date))
-                <button type="button" class="card mini-card" style="width:100%;text-align:left;{{ $loop->first ? '' : 'margin-top:12px' }}" wire:key="later-{{ $o->id }}" wire:click="expand({{ $o->id }})">
+                <div class="card" @style(['margin-top:12px' => ! $loop->first]) wire:key="later-{{ $o->id }}"><button type="button" class="mini-card" style="width:100%;text-align:left;background:none;border:0;color:inherit;font:inherit;cursor:pointer" wire:click="expand({{ $o->id }})">
                     <div class="date"><small>{{ $od['dow'] }}</small><b>{{ $od['day'] }}</b><span>{{ $od['mon'] }}</span></div>
                     <div style="flex:1"><b style="font-size:17px;font-weight:600">{{ $o->name }}</b><div style="font-size:14px;color:var(--t2);margin-top:2px">{{ $o->items_count }} {{ $o->items_count === 1 ? 'song' : 'songs' }} · about {{ $mins($o->items_count) }} min</div></div>
                     <x-ui.icon name="chr" style="color:var(--t3)" />
-                </button>
+                </button></div>
             @endforeach
         @endif
     @endif

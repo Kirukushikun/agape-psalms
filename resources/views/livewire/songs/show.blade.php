@@ -3,8 +3,14 @@
         sizes: ['16px', '19px', '22px'],
         toggleScroll() {
             this.scrolling = !this.scrolling;
-            const step = () => { if (!this.scrolling) return; window.scrollBy(0, 0.6); this.raf = requestAnimationFrame(step) };
-            if (this.scrolling) this.raf = requestAnimationFrame(step); else cancelAnimationFrame(this.raf);
+            // while scrolling, the line at reading height (a third down the screen) gets the lime marker
+            const mark = () => {
+                const y = innerHeight / 3, lines = [...document.querySelectorAll('.ln')];
+                const now = lines.find((l) => { const r = l.getBoundingClientRect(); return r.top <= y && r.bottom >= y; });
+                lines.forEach((l) => l.classList.toggle('now', l === now));
+            };
+            const step = () => { if (!this.scrolling) { document.querySelectorAll('.ln.now').forEach((l) => l.classList.remove('now')); return; } window.scrollBy(0, 0.6); mark(); this.raf = requestAnimationFrame(step) };
+            if (this.scrolling) this.raf = requestAnimationFrame(step); else { cancelAnimationFrame(this.raf); document.querySelectorAll('.ln.now').forEach((l) => l.classList.remove('now')); }
         }
      }"
      x-on:wheel.window="scrolling = false" x-on:touchstart.window.passive="scrolling = false">
@@ -91,7 +97,8 @@
                 </button>
             @endforeach
         </div>
-        <button type="button" class="pill btn" wire:click="saveMyKey" x-on:click="$dispatch('close-sheet')"><x-ui.icon name="plus" />Save {{ $key }} as my key</button>
+        <button type="button" class="btn" style="width:100%;margin-top:12px;flex:none" wire:click="saveMyKey" x-on:click="$dispatch('close-sheet')"><x-ui.icon name="plus" />Save {{ $key }} as my key</button>
+        <p class="note">Setlists use the leader's key when you pick who's leading.</p>
     </x-ui.sheet>
 
     @can('edit-setlists')

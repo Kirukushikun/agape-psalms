@@ -6,11 +6,7 @@
     <div class="chrome glass live-nav">
         <div class="nav">
             <a href="{{ route('songs.show', $v['slug']) }}" class="ib sm" aria-label="Back to the chart"><x-ui.icon name="chl" /></a>
-            <div class="tt"><b>{{ $v['title'] }}</b><span><span id="liveHere">0 here</span> · {{ $v['setlist'] ?? 'One song' }}@if ($v['total']) · song {{ $v['position'] + 1 }} of {{ $v['total'] }}@endif</span></div>
-            @if ($v['total'] > 1)
-                <button type="button" class="ib sm" aria-label="Previous song" x-on:click="$wire.song({{ ($v['position'] ?? 0) - 1 }})"><x-ui.icon name="chl" /></button>
-                <button type="button" class="ib sm" aria-label="Next song" x-on:click="$wire.song({{ ($v['position'] ?? 0) + 1 }})"><x-ui.icon name="chr" /></button>
-            @endif
+            <div class="tt"><b>{{ $v['title'] }}</b><span><span id="liveHere">0 following</span> · {{ $v['setlist'] ?? 'One song' }}</span></div>
             <span class="live"><span class="dot"></span>LIVE</span>
             <button type="button" class="txtbtn" style="color:var(--red);font-size:15px;font-weight:600;margin-left:4px" data-sheet="liveend">End</button>
         </div>
@@ -24,7 +20,14 @@
         @endforeach
     </div>
 
-    <x-ui.sheet name="liveend" title="Live" sub="{{ $v['title'] }}">
+    @php($endSub = $v['title'].($v['total'] ? ' · song '.($v['position'] + 1).' of '.$v['total'] : ''))
+    <x-ui.sheet name="liveend" title="Live" :sub="$endSub">
+        @if ($v['total'] > 1)
+            <div class="row" style="gap:10px;margin-top:8px">
+                <button type="button" class="btn" style="flex:1" @disabled($v['position'] === 0) x-on:click="$dispatch('close-sheet'); $wire.song({{ ($v['position'] ?? 0) - 1 }})"><x-ui.icon name="chl" />Previous song</button>
+                <button type="button" class="btn" style="flex:1" @disabled($v['position'] + 1 >= $v['total']) x-on:click="$dispatch('close-sheet'); $wire.song({{ ($v['position'] ?? 0) + 1 }})">Next song<x-ui.icon name="chr" /></button>
+            </div>
+        @endif
         <button type="button" class="btn" style="margin-top:8px" data-sheet="livehand" x-on:click="$dispatch('close-sheet')"><x-ui.icon name="user" />Hand over to someone</button>
         <button type="button" class="btn" style="margin-top:10px;color:var(--red)" wire:click="end"><x-ui.icon name="close" />End live mode for everyone</button>
     </x-ui.sheet>

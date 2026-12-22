@@ -1,7 +1,10 @@
 <div>
     <div class="lt">
         <div><div class="eyebrow">Split on the church PC</div><h1>Tracks</h1></div>
-        <button type="button" class="pill acc" data-sheet="new-split"><x-ui.icon name="plus" :size="18" />New split</button>
+        <div class="row">
+            @if ($canSplit)<a href="{{ route('splitter') }}" class="ib" aria-label="Split on this computer" title="Split on this computer"><x-ui.icon name="wave" /></a>@endif
+            <button type="button" class="pill acc" data-sheet="new-split"><x-ui.icon name="plus" :size="18" />New split</button>
+        </div>
     </div>
 
     @foreach ($splitting as $job)
@@ -43,7 +46,6 @@
     @endif
 
     <x-ui.section-header title="In line" :meta="count($waiting)" />
-    @if ($canSplit)<a href="{{ route('splitter') }}" class="pill" style="margin:0 0 10px;color:var(--acc)"><x-ui.icon name="wave" :size="17" />Split on this computer</a>@endif
     @forelse ($waiting as $w)
         <div class="q" wire:key="wait-{{ $w->id }}">
             <x-ui.art :title="$w->song->title" />
@@ -93,7 +95,7 @@
                 @if ($canSplit)<button type="button" role="tab" @class(['on' => $source === 'stems']) wire:click="setSource('stems')">I have stems</button>@endif
             </div>
             @if ($source === 'upload')
-                <label class="drop" style="width:100%;cursor:pointer;display:block">
+                <label class="drop" style="width:100%;cursor:pointer">
                     <div class="ic"><x-ui.icon name="upload" /></div>
                     <b>{{ $audio ? $audio->getClientOriginalName() : 'Choose an audio file' }}</b>
                     <span>MP3, WAV or M4A from your phone</span>

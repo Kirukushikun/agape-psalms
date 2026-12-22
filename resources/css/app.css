@@ -53,7 +53,8 @@
 
 * { box-sizing: border-box; }
 
-html, body { margin: 0; background: var(--bg); }
+/* The mockup uses the browser's normal line height; Tailwind's preflight sets 1.5, which made every row taller. */
+html, body { margin: 0; background: var(--bg); line-height: normal; }
 
 body {
     color: var(--t1);

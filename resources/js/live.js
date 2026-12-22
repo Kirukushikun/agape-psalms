@@ -44,7 +44,7 @@ export function initLive({ role, wire, index, session, stateUrl, liveUrl, home }
 
     function count() {
         const el = $('#liveHere');
-        if (el) el.textContent = `${Math.max(0, here - 1)} here`;
+        if (el) el.textContent = `${Math.max(0, here - 1)} following`;
     }
 
     const bye = (msg, to) => { window.toast(msg); setTimeout(() => location.assign(to), 1600); };
