@@ -72,7 +72,11 @@ Branch: `design/ui-v2-mockup` holds the mockup. Start the scaffold on its own br
 - *(actual: the editor JS is the mockup's, ported unchanged, rather than rewritten as Livewire. It is pure client-side interaction (drag, slice, long gestures) where server round trips would not work. The chord palette is still the mockup's fixed G set; making it follow the song's key is for Phase 2. The ChordPro tab is a stub: its button shows a toast.)*
 
 ## Step 6 — Setlists (04)
-- [ ] List of setlists, a setlist's songs, reorder.
+- [x] Upcoming / Past tabs (Past shows an empty state), the Sunday service card with date block, "Keep on this phone" switch, the four songs with art, key and a drag handle, "Add a song", and the Later cards.
+- [x] **Reordering works** with Livewire's `wire:sort` (drag the handle). The order is kept in the session by `App\Support\SampleSetlist`, so Step 7 (transitions re-resolve when the order changes) reads the same order.
+- [x] Song titles link to the setlist song screen (`/setlists/1/{position}`); "Later" cards link to stub positions.
+- `App\Livewire\Setlists\Index`, styles in `resources/css/setlists.css`.
+- *(actual: New setlist, the card's ⋯ and Add a song only show the "nothing saved" toast. The switch is component state only; real offline storage is Phase 4.)*
 
 ## Step 7 — Setlist song and transitions (04b)
 - [ ] Normal chart with the usual top actions.
@@ -131,4 +135,5 @@ Branch: `design/ui-v2-mockup` holds the mockup. Start the scaffold on its own br
 | 3 | Done, committed | 31 tests; Chrome run: 19 rows, search to 3, A-Z sheet scrolls to W, row opens the chart route. |
 | 4 | Done, committed | 42 tests; Chrome run: text size cycles, key up gives Ab, leader Joy gives Bb and closes the sheets, auto-scroll moves the page. Dock made more opaque so chart text does not show through. |
 | 5 | Done, committed | 43 tests; Chrome run through the editor: 12 lines and 3 markers load, tap Am gives `G - Am`, drag D onto a letter shows the slice and lands, Chorus/Verse/Intro drag in, verses renumber to 4, double-tap removes, chord line `G C D`, Save toast. No console errors. |
-| 6–Final | Not started | |
+| 6 | Done, committed | 48 tests; Chrome run: the handle drag moved a song, the order survived a reload, the switch and Past tab work, no console errors. |
+| 7–Final | Not started | |

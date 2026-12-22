@@ -27,7 +27,7 @@ Route::get('/songs/{song}', \App\Livewire\Songs\Show::class)->name('songs.show')
 Route::get('/songs/{song}/edit', \App\Http\Controllers\SongEditorController::class)->name('songs.edit');
 
 // 04 / 04b Setlists
-Route::view('/setlists', 'scaffold.stub', $stub('Setlists', '04', 'Step 6', 'Your team\'s setlists.', ['active' => 'setlists']))->name('setlists');
+Route::get('/setlists', \App\Livewire\Setlists\Index::class)->name('setlists');
 Route::view('/setlists/{setlist}/{position}', 'scaffold.stub', $stub('Setlist song', '04b', 'Step 7', 'Swipe between songs, add transitions.', ['tabs' => false]))->whereNumber('position')->name('setlists.show');
 
 // 05 / 06 Tracks
