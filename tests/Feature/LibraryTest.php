@@ -9,6 +9,12 @@ use Tests\TestCase;
 
 class LibraryTest extends TestCase
 {
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->signIn();
+    }
+
     public function test_it_lists_every_sample_song_grouped_by_letter(): void
     {
         $this->assertCount(19, SampleData::songs());

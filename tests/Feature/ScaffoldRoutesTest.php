@@ -7,10 +7,15 @@ use Tests\TestCase;
 
 class ScaffoldRoutesTest extends TestCase
 {
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->signIn();
+    }
+
     public static function routes(): array
     {
         return [
-            'sign in' => ['/sign-in', 'Sign in'],
             'invite' => ['/invite/abc123', 'Invite'],
             'library' => ['/', 'Library'],
             'song chart' => ['/songs/amazing-grace', 'Song chart'],
@@ -36,7 +41,7 @@ class ScaffoldRoutesTest extends TestCase
     public function test_only_main_screens_show_the_tab_bar(): void
     {
         $this->get('/')->assertSee('class="tabbar', false);
-        $this->get('/sign-in')->assertDontSee('class="tabbar', false);
+        $this->get('/invite/x')->assertDontSee('class="tabbar', false);
         $this->get('/songs/x')->assertDontSee('class="tabbar', false);
     }
 

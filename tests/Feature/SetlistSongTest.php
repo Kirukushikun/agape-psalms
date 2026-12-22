@@ -9,6 +9,12 @@ use Tests\TestCase;
 
 class SetlistSongTest extends TestCase
 {
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->signIn();
+    }
+
     private function at(int $position)
     {
         return Livewire::test(Show::class, ['setlist' => 1, 'position' => $position]);

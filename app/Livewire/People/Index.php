@@ -2,95 +2,116 @@
 
 namespace App\Livewire\People;
 
-use App\Support\SampleData;
-use Illuminate\Support\Str;
+use App\Enums\InviteStatus;
+use App\Enums\Role;
+use App\Models\Activity;
+use App\Models\Invite;
+use App\Models\User;
+use App\Services\Invites;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\Rule;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
 
 /**
  * People (Admin only, see docs/PLAN.md "Signing in"): add team members by name and send each an
- * invite link, change roles, reset a forgotten PIN. Scaffold: nothing is saved and anyone can open it;
- * the Admin-only policy arrives with auth in Phase 1.
+ * invite link, change roles, reset a forgotten PIN. Every action re-checks the policy, because
+ * Livewire actions can be called directly.
  */
 #[Layout('components.layouts.app', ['title' => 'People', 'tabs' => false])]
 class Index extends Component
 {
-    public const ROLES = ['Admin', 'Editor', 'Member'];
-
-    /** @var list<array{name:string, instrument:string, from:string, to:string, role:string}> */
-    public array $people = [];
-
-    /** @var list<array{name:string, role:string, link:string}> */
-    public array $pending = [];
-
     public string $name = '';
 
-    public string $role = 'Member';
+    public string $role = 'member';
 
-    /** The invite just made, shown in the sheet so the link can be copied. */
+    /** The link just made, shown in the sheet so it can be copied. The plain token is never stored. */
     public ?string $link = null;
+
+    /** Set when the link came from a PIN reset rather than a new invite. */
+    public ?string $resetFor = null;
 
     public function mount(): void
     {
-        $roles = ['Mark' => 'Admin', 'Ana' => 'Editor', 'Grace' => 'Editor'];
-        $this->people = array_map(fn ($p) => [
-            'name' => $p['name'], 'instrument' => $p['role'], 'from' => $p['from'], 'to' => $p['to'],
-            'role' => $roles[$p['name']] ?? 'Member',
-        ], SampleData::team());
+        Gate::authorize('manage-people');
     }
 
-    public function invite(): void
+    public function invite(Invites $invites): void
     {
+        Gate::authorize('manage-people');
+
         $this->validate([
             'name' => ['required', 'string', 'max:40'],
-            'role' => ['required', 'in:'.implode(',', self::ROLES)],
+            'role' => ['required', Rule::enum(Role::class)],
         ], ['name.required' => 'Type their name.']);
 
         $name = trim($this->name);
-        $taken = collect($this->people)->pluck('name')->merge(collect($this->pending)->pluck('name'))
-            ->contains(fn ($n) => Str::lower($n) === Str::lower($name));
-        if ($taken) {
+        if (User::whereRaw('lower(name) = ?', [mb_strtolower($name)])->exists()) {
             $this->addError('name', "{$name} is already on the list.");
 
             return;
         }
 
-        $this->link = url('/invite/'.Str::random(24));
-        $this->pending[] = ['name' => $name, 'role' => $this->role, 'link' => $this->link];
+        $made = $invites->invite($name, Role::from($this->role), auth()->user());
+        $this->link = route('invite', $made['token']);
+        $this->resetFor = null;
         $this->reset('name', 'role');
     }
 
     public function done(): void
     {
         $this->link = null;
+        $this->resetFor = null;
         $this->dispatch('close-sheet');
     }
 
-    public function cycleRole(int $index): void
+    public function setRole(int $id): void
     {
-        if (! isset($this->people[$index])) {
+        Gate::authorize('manage-people');
+
+        $user = User::findOrFail($id);
+        $next = $user->role->next();
+
+        // Never leave the team without an Admin.
+        if ($user->role === Role::Admin && User::where('role', Role::Admin)->where('active', true)->count() <= 1) {
+            $this->dispatch('toast', message: 'There must be at least one Admin.');
+
             return;
         }
-        $next = self::ROLES[(array_search($this->people[$index]['role'], self::ROLES, true) + 1) % count(self::ROLES)];
-        $this->people[$index]['role'] = $next;
+
+        $user->update(['role' => $next]);
+        Activity::record('role.changed', $user, ['to' => $next->value]);
     }
 
-    public function resetPin(int $index): void
+    public function resetPin(int $id, Invites $invites): void
     {
-        if (isset($this->people[$index])) {
-            $this->dispatch('toast', message: "{$this->people[$index]['name']} will choose a new PIN. Nothing is saved yet (scaffold).");
-        }
+        Gate::authorize('manage-people');
+
+        $user = User::findOrFail($id);
+        $made = $invites->resetPin($user, auth()->user());
+        $this->link = route('invite', $made['token']);
+        $this->resetFor = $user->name;
+        $this->dispatch('open-sheet', name: 'invite');
     }
 
-    public function cancelInvite(int $index): void
+    public function cancelInvite(int $id, Invites $invites): void
     {
-        if (isset($this->pending[$index])) {
-            array_splice($this->pending, $index, 1);
-        }
+        Gate::authorize('manage-people');
+
+        $invites->revoke(Invite::findOrFail($id), auth()->user());
     }
 
     public function render()
     {
-        return view('livewire.people.index');
+        $pending = Invite::with('user')
+            ->where('status', InviteStatus::Pending)->where('expires_at', '>', now())
+            ->latest()->get();
+
+        return view('livewire.people.index', [
+            'people' => User::where('active', true)->whereNotNull('pin_hash')->orderBy('name')->get(),
+            'pending' => $pending,
+            'roles' => Role::cases(),
+            'meId' => auth()->id(),
+        ]);
     }
 }

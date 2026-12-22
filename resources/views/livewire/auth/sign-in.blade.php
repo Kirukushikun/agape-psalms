@@ -16,10 +16,10 @@
                 return;
             }
             this.state = 'bad'; this.msgClass = 'bad';
-            this.msg = r.status === 'locked' ? 'Too many tries · wait 30 seconds'
+            this.msg = r.status === 'locked' ? `Too many tries · wait ${r.wait >= 120 ? Math.ceil(r.wait / 60) + ' minutes' : (r.wait || 30) + ' seconds'}`
                 : `Wrong PIN · ${r.left} ${r.left === 1 ? 'try' : 'tries'} left`;
             setTimeout(() => { this.pin = ''; this.state = ''; if (r.status !== 'locked') this.lock = false }, 450);
-            if (r.status === 'locked') setTimeout(async () => { await $wire.unlock(); this.reset() }, 3000);
+            if (r.status === 'locked') setTimeout(() => this.reset(), Math.min(r.wait || 30, 30) * 1000);
         }
      }"
      x-on:pin-key.window="key($event.detail.key)">
@@ -30,10 +30,10 @@
         <h2>Who's here?</h2>
         <p class="lede">Tap your name to sign in on this phone.</p>
         <div class="who">
-            @foreach ($team as $i => $p)
-                <button type="button" x-on:click="reset(); $wire.select({{ $i }})">
-                    <x-ui.avatar :name="$p['name']" :color="\App\Support\SampleData::gradient($p)" :size="54" />
-                    {{ $p['name'] }}<small>{{ $p['role'] }}</small>
+            @foreach ($team as $p)
+                <button type="button" wire:key="who-{{ $p->id }}" x-on:click="reset(); $wire.select({{ $p->id }})">
+                    <x-ui.avatar :name="$p->name" :color="$p->gradient()" :size="54" />
+                    {{ $p->name }}<small>{{ $p->instrument }}</small>
                 </button>
             @endforeach
         </div>
@@ -42,11 +42,10 @@
 
     <div class="auth {{ $who === null ? 'right' : '' }}">
         <button type="button" class="ib sm aback" aria-label="Back to names" x-on:click="reset(); $wire.back()"><x-ui.icon name="chl" /></button>
-        @if ($who !== null)
-            @php($p = $team[$who])
+        @if ($me)
             <div class="pinhead">
-                <x-ui.avatar :name="$p['name']" :color="\App\Support\SampleData::gradient($p)" :size="72" />
-                <h3>Hi {{ $p['name'] }}</h3>
+                <x-ui.avatar :name="$me->name" :color="$me->gradient()" :size="72" />
+                <h3>Hi {{ $me->name }}</h3>
                 <p>Enter your PIN</p>
             </div>
         @else

@@ -2,7 +2,8 @@
 
 namespace App\Livewire\Settings;
 
-use App\Support\SampleData;
+use App\Models\Activity;
+use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
 
@@ -33,11 +34,15 @@ class Index extends Component
 
     public function signOut(): void
     {
+        Activity::record('sign-out');
+        Auth::logout();
+        session()->invalidate();
+        session()->regenerateToken();
         $this->redirectRoute('sign-in');
     }
 
     public function render()
     {
-        return view('livewire.settings.index', ['me' => SampleData::team()[0] + ['role' => 'Editor']]);
+        return view('livewire.settings.index', ['me' => Auth::user()]);
     }
 }

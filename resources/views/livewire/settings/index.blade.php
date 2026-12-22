@@ -8,9 +8,9 @@
 
     <div class="card" style="margin-top:6px">
         <div class="top">
-            <x-ui.avatar :name="$me['name']" :color="\App\Support\SampleData::gradient($me)" :size="54" />
-            <div style="flex:1"><h2>{{ $me['name'] }}</h2><p>{{ $me['role'] }} · signed in on this phone</p></div>
-            <x-ui.role-badge role="Editor" />
+            <x-ui.avatar :name="$me->name" :color="$me->gradient()" :size="54" />
+            <div style="flex:1"><h2>{{ $me->name }}</h2><p>{{ $me->instrument }} · signed in on this phone</p></div>
+            <x-ui.role-badge :role="$me->role->label()" />
         </div>
         <div class="opt">
             <x-ui.icon name="user" style="color:var(--acc)" />
@@ -41,6 +41,7 @@
         </div>
     </div>
 
+    @can('manage-people')
     <x-ui.section-header title="Team" />
     <div class="card">
         <a class="opt" style="border-top:0;color:inherit;text-decoration:none" href="{{ route('people') }}">
@@ -49,6 +50,7 @@
             <x-ui.icon name="chr" style="color:var(--t3)" />
         </a>
     </div>
+    @endcan
 
     <div style="padding:24px 20px 40px">
         <button type="button" class="btn" style="color:var(--red);width:100%;height:48px;margin:0" wire:click="signOut">Sign out of this phone</button>

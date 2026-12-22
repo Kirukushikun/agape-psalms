@@ -2,69 +2,59 @@
 
 namespace App\Livewire\Auth;
 
-use App\Support\SampleData;
+use App\Models\User;
+use App\Services\PinSignIn;
+use Illuminate\Support\Collection;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
 
 /**
- * 00 Sign in. Scaffold: the demo PIN is 1234 and nothing is persisted. The PIN is typed
- * client-side and sent once, when complete, which is also how the real version will work.
+ * 00 Sign in. Tap your name, type your PIN. The PIN is typed client-side and sent once, when complete.
+ * Throttling lives in PinSignIn, keyed by person, so reloading the page does not reset the count.
  */
 #[Layout('components.layouts.app', ['title' => 'Sign in', 'tabs' => false])]
 class SignIn extends Component
 {
-    public const DEMO_PIN = '1234';
-
-    public const MAX_TRIES = 5;
-
     public ?int $who = null;
 
-    public int $tries = 0;
-
-    public function select(int $index): void
+    /** @return Collection<int, User> People who can sign in: active and with a PIN set. */
+    private function team(): Collection
     {
-        abort_unless(isset(SampleData::team()[$index]), 404);
+        return User::where('active', true)->whereNotNull('pin_hash')->orderBy('name')->get();
+    }
 
-        $this->who = $index;
-        $this->tries = 0;
+    public function select(int $id): void
+    {
+        abort_unless($this->team()->contains('id', $id), 404);
+
+        $this->who = $id;
     }
 
     public function back(): void
     {
         $this->who = null;
-        $this->tries = 0;
     }
 
-    /** @return array{status:string, left:int} */
-    public function attempt(string $pin): array
+    /** @return array{status:string, left:int, wait:int} */
+    public function attempt(string $pin, PinSignIn $signIn): array
     {
-        if ($this->who === null || $this->tries >= self::MAX_TRIES) {
-            return ['status' => 'locked', 'left' => 0];
+        $user = $this->who === null ? null : $this->team()->firstWhere('id', $this->who);
+        if (! $user) {
+            return ['status' => 'locked', 'left' => 0, 'wait' => 0];
         }
 
-        if (hash_equals(self::DEMO_PIN, $pin)) {
-            $this->tries = 0;
-
-            return ['status' => 'ok', 'left' => self::MAX_TRIES];
-        }
-
-        $left = self::MAX_TRIES - ++$this->tries;
-
-        return ['status' => $left > 0 ? 'bad' : 'locked', 'left' => $left];
-    }
-
-    public function unlock(): void
-    {
-        $this->tries = 0;
+        return $signIn->attempt($user, $pin);
     }
 
     public function enter(): void
     {
-        $this->redirectRoute('library');
+        $this->redirectIntended(route('library'));
     }
 
     public function render()
     {
-        return view('livewire.auth.sign-in', ['team' => SampleData::team()]);
+        $team = $this->team();
+
+        return view('livewire.auth.sign-in', ['team' => $team, 'me' => $team->firstWhere('id', $this->who)]);
     }
 }

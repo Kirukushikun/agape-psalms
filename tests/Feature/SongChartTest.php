@@ -9,6 +9,12 @@ use Tests\TestCase;
 
 class SongChartTest extends TestCase
 {
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->signIn();
+    }
+
     public function test_parse_splits_chords_over_text(): void
     {
         $this->assertSame([['G', 'Amazing '], ['G7', 'grace! How '], ['C', 'sweet']], Chords::parse('[G]Amazing [G7]grace! How [C]sweet'));

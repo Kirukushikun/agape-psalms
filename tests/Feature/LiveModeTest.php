@@ -6,6 +6,12 @@ use Tests\TestCase;
 
 class LiveModeTest extends TestCase
 {
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->signIn();
+    }
+
     public function test_operator_has_a_button_per_sung_section_with_repeats(): void
     {
         $r = $this->get('/live/operator')->assertOk()->assertSee('Morning Light')->assertSee('5 following')->assertSee('LIVE')->assertSee('End');

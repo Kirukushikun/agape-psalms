@@ -169,6 +169,7 @@ Each phase ends runnable and demoable. Don't start a phase before the previous o
 ### Phase 1 — Foundation
 - Layout, tokens, `auth` middleware, roles and policies, access log.
 - Invite and PIN sign-in with throttling, then "stay signed in". Tests for: wrong PIN, lockout, expired invite, remember-me, reset by a leader.
+- **Status: done (branch `build/phase-1`).** *(actual: Phase 0, the real-phone spike, is skipped: it needs physical devices and is still open. Migrations: `users` extended (name, role, instrument, avatar colours, `pin_hash`, `active`; email and password now nullable), `invites` (with `is_reset`), `activity` (the access log). `Role` and `InviteStatus` enums; services `PinSignIn` (5 wrong tries lock 30 s, 15 per hour lock the hour, per person) and `Invites` (single use, 7 days, only the token hash stored); gates `edit-songs` and `manage-people`; all screens except sign-in and invite sit behind `auth`; `/people` behind `can:manage-people`, and each People action re-checks. People and Settings now run on real data; `DatabaseSeeder` seeds the mockup team with PIN 1234 (refuses in production). Everything else is still scaffold sample data. Not done: deactivating a person, kicking out a signed-in person who becomes inactive, per-song policies (no songs table yet), and a PIN change screen.)*
 
 ### Phase 2 — Songbook core
 - Songs, sections and lines; the ChordPro parser with tests (round trip); transpose and capo.

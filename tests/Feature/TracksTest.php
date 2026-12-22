@@ -8,6 +8,12 @@ use Tests\TestCase;
 
 class TracksTest extends TestCase
 {
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->signIn();
+    }
+
     public function test_it_shows_the_queue_in_its_sections(): void
     {
         $this->get('/tracks')->assertOk()->assertSee('Splitting now')->assertSee('Be Thou My Vision')->assertSee('62%')

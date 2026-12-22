@@ -9,6 +9,12 @@ use Tests\TestCase;
 
 class SetlistsTest extends TestCase
 {
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->signIn();
+    }
+
     public function test_it_lists_sundays_four_songs_in_order(): void
     {
         $this->get('/setlists')->assertOk()->assertSee('Sunday service')->assertSeeInOrder(

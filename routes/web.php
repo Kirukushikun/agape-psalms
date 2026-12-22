@@ -1,5 +1,12 @@
 <?php
 
+use App\Http\Controllers\LiveController;
+use App\Http\Controllers\PracticeController;
+use App\Http\Controllers\SongEditorController;
+use App\Livewire\Auth\AcceptInvite;
+use App\Livewire\Auth\SignIn;
+use App\Livewire\Library\Index;
+use App\Livewire\Songs\Show;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -10,35 +17,39 @@ use Illuminate\Support\Facades\Route;
 | The mockup's screen switcher and demo PIN are mockup-only and are not ported.
 */
 
-// 00 / 00b: sign in and invite (no tab bar)
-Route::get('/sign-in', \App\Livewire\Auth\SignIn::class)->name('sign-in');
-Route::get('/invite/{token}', \App\Livewire\Auth\AcceptInvite::class)->name('invite');
+// 00 / 00b: sign in and invite (no tab bar). Signed-in people are sent to the library.
+Route::get('/sign-in', SignIn::class)->middleware('guest')->name('sign-in');
+Route::get('/invite/{token}', AcceptInvite::class)->name('invite');
 
-// 01 Library
-Route::get('/', \App\Livewire\Library\Index::class)->name('library');
+Route::middleware('auth')->group(function () {
 
-// 02 / 02b / 03 Songs
-Route::get('/songs/{song}', \App\Livewire\Songs\Show::class)->name('songs.show');
-Route::get('/songs/{song}/edit', \App\Http\Controllers\SongEditorController::class)->name('songs.edit');
+    // 01 Library
+    Route::get('/', Index::class)->name('library');
 
-// 04 / 04b Setlists
-Route::get('/setlists', \App\Livewire\Setlists\Index::class)->name('setlists');
-Route::get('/setlists/{setlist}/{position}', \App\Livewire\Setlists\Show::class)->whereNumber(['setlist', 'position'])->name('setlists.show');
+    // 02 / 02b / 03 Songs
+    Route::get('/songs/{song}', Show::class)->name('songs.show');
+    Route::get('/songs/{song}/edit', SongEditorController::class)->name('songs.edit');
 
-// 05 / 06 Tracks
-Route::get('/tracks', \App\Livewire\Tracks\Index::class)->name('tracks');
-Route::get('/tracks/new', \App\Livewire\Tracks\Index::class)->defaults('new', true)->name('tracks.new');
+    // 04 / 04b Setlists
+    Route::get('/setlists', App\Livewire\Setlists\Index::class)->name('setlists');
+    Route::get('/setlists/{setlist}/{position}', App\Livewire\Setlists\Show::class)->whereNumber(['setlist', 'position'])->name('setlists.show');
 
-// 07 Practice
-Route::get('/songs/{song}/practice', \App\Http\Controllers\PracticeController::class)->name('practice');
+    // 05 / 06 Tracks
+    Route::get('/tracks', App\Livewire\Tracks\Index::class)->name('tracks');
+    Route::get('/tracks/new', App\Livewire\Tracks\Index::class)->defaults('new', true)->name('tracks.new');
 
-// 08 / 09 Live (operator and follower are separate doors, so each gets its own lock later)
-Route::get('/live/operator', [\App\Http\Controllers\LiveController::class, 'operator'])->name('live.operator');
-Route::get('/live/follower', [\App\Http\Controllers\LiveController::class, 'follower'])->name('live.follower');
+    // 07 Practice
+    Route::get('/songs/{song}/practice', PracticeController::class)->name('practice');
 
-// Auxiliary (Step 13)
-Route::get('/settings', \App\Livewire\Settings\Index::class)->name('settings');
-Route::get('/people', \App\Livewire\People\Index::class)->name('people');
+    // 08 / 09 Live (operator and follower are separate doors, so each gets its own lock later)
+    Route::get('/live/operator', [LiveController::class, 'operator'])->name('live.operator');
+    Route::get('/live/follower', [LiveController::class, 'follower'])->name('live.follower');
+
+    // Auxiliary (Step 13)
+    Route::get('/settings', App\Livewire\Settings\Index::class)->name('settings');
+    Route::get('/people', App\Livewire\People\Index::class)->middleware('can:manage-people')->name('people');
+
+});
 
 // Scaffold-only: the shared component gallery (Step 1). Never exposed in production.
 if (! app()->isProduction()) {

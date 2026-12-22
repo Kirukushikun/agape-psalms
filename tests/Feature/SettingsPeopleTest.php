@@ -2,17 +2,37 @@
 
 namespace Tests\Feature;
 
+use App\Enums\InviteStatus;
+use App\Enums\Role;
 use App\Livewire\People\Index as People;
 use App\Livewire\Settings\Index as Settings;
+use App\Models\Invite;
+use App\Models\User;
 use Livewire\Livewire;
 use Tests\TestCase;
 
 class SettingsPeopleTest extends TestCase
 {
+    private User $me;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->me = $this->signIn();
+    }
+
     public function test_settings_shows_who_you_are_and_signs_out(): void
     {
-        $this->get('/settings')->assertOk()->assertSee('Ana')->assertSee('Text size')->assertSee('People')->assertSee('Sign out of this phone');
+        $this->get('/settings')->assertOk()->assertSee('Tester')->assertSee('Text size')->assertSee('People')->assertSee('Sign out of this phone');
         Livewire::test(Settings::class)->call('signOut')->assertRedirect(route('sign-in'));
+        $this->assertGuest();
+        $this->get('/')->assertRedirect('/sign-in');
+    }
+
+    public function test_members_do_not_see_the_people_link(): void
+    {
+        $this->signIn(Role::Member);
+        $this->get('/settings')->assertOk()->assertDontSee('Invite, roles and PIN resets');
     }
 
     public function test_settings_defaults_are_bounded(): void
@@ -23,34 +43,91 @@ class SettingsPeopleTest extends TestCase
 
     public function test_people_lists_the_team_with_roles(): void
     {
-        $this->get('/people')->assertOk()->assertSee('Leaders only')->assertSee('Mark')->assertSee('Admin')->assertSee('Editor')->assertSee('Member');
+        User::factory()->role(Role::Editor)->create(['name' => 'Ana', 'instrument' => 'Vocals']);
+
+        $this->get('/people')->assertOk()->assertSee('Team')->assertSee('Ana')->assertSee('Vocals')->assertSee('Editor')->assertSee('Tester (you)');
     }
 
-    public function test_inviting_someone_makes_a_single_use_looking_link_and_lists_them(): void
+    public function test_inviting_someone_makes_a_link_that_works_and_lists_them(): void
     {
-        $c = Livewire::test(People::class)->set('name', 'Daniel')->set('role', 'Editor')->call('invite')->assertHasNoErrors();
-        $this->assertMatchesRegularExpression('#/invite/[A-Za-z0-9]{24}$#', $c->get('link'));
-        $c->assertSee('Invite ready')->assertSee('Daniel')->assertSee('waiting to make a PIN')->assertCount('pending', 1);
-        $c->call('done')->assertSet('link', null)->assertDispatched('close-sheet');
+        $c = Livewire::test(People::class)->set('name', 'Ruth')->set('role', 'editor')->call('invite');
+
+        $link = $c->get('link');
+        $this->assertStringContainsString('/invite/', $link);
+        $c->assertSee('Invite ready');
+
+        $ruth = User::where('name', 'Ruth')->first();
+        $this->assertSame(Role::Editor, $ruth->role);
+        $this->assertNull($ruth->pin_hash);
+        $this->assertSame($this->me->id, $ruth->invites()->first()->created_by);
+        $c->call('done')->assertSet('link', null)->assertSee('Invited')->assertSee('Ruth');
+
+        // and the link really opens an invite for Ruth
+        auth()->logout();
+        $this->get($link)->assertOk()->assertSee('Hi Ruth');
     }
 
     public function test_a_name_is_required_and_cannot_repeat(): void
     {
-        Livewire::test(People::class)->call('invite')->assertHasErrors(['name' => 'required'])->assertSee('Type their name.');
-        Livewire::test(People::class)->set('name', 'ana')->call('invite')->assertSee('ana is already on the list.')->assertCount('pending', 0);
-        Livewire::test(People::class)->set('name', 'Daniel')->call('invite')->set('name', 'DANIEL')->call('invite')->assertCount('pending', 1);
+        User::factory()->create(['name' => 'Ana']);
+
+        Livewire::test(People::class)->set('name', '')->call('invite')->assertHasErrors(['name' => 'required'])
+            ->set('name', 'ana')->call('invite')->assertHasErrors('name')->assertSee('already on the list')
+            ->set('name', 'Zed')->set('role', 'god')->call('invite')->assertHasErrors('role');
+        $this->assertSame(0, Invite::count());
     }
 
-    public function test_roles_cycle_and_pins_reset(): void
+    public function test_roles_cycle_but_the_last_admin_stays(): void
     {
-        Livewire::test(People::class)
-            ->assertSet('people.1.role', 'Member')->call('cycleRole', 1)->assertSet('people.1.role', 'Admin')
-            ->call('cycleRole', 1)->assertSet('people.1.role', 'Editor')->call('cycleRole', 99)
-            ->call('resetPin', 1)->assertDispatched('toast');
+        $ana = User::factory()->role(Role::Member)->create(['name' => 'Ana']);
+        $c = Livewire::test(People::class)->call('setRole', $ana->id);
+        $this->assertSame(Role::Admin, $ana->fresh()->role);   // member → admin
+
+        $c->call('setRole', $ana->id);
+        $this->assertSame(Role::Editor, $ana->fresh()->role);  // admin → editor: another admin (me) remains
+
+        $c->call('setRole', $this->me->id);                    // I am now the only admin
+        $this->assertSame(Role::Admin, $this->me->fresh()->role);
     }
 
-    public function test_an_invite_can_be_cancelled(): void
+    public function test_resetting_a_pin_clears_it_and_shows_a_new_link(): void
     {
-        Livewire::test(People::class)->set('name', 'Daniel')->call('invite')->call('cancelInvite', 0)->assertCount('pending', 0);
+        $ana = User::factory()->create(['name' => 'Ana']);
+
+        $c = Livewire::test(People::class)->call('resetPin', $ana->id)->assertSee('New PIN for Ana')->assertDispatched('open-sheet');
+        $this->assertNull($ana->fresh()->pin_hash);
+        $this->assertStringContainsString('/invite/', $c->get('link'));
+        $this->assertDatabaseHas('activity', ['action' => 'pin.reset', 'subject_id' => $ana->id]);
+    }
+
+    public function test_an_invite_can_be_cancelled_and_the_unused_person_goes_with_it(): void
+    {
+        $c = Livewire::test(People::class)->set('name', 'Zed')->call('invite');
+        $invite = Invite::first();
+
+        $c->call('cancelInvite', $invite->id)->assertDontSee('Zed');
+        $this->assertNull(User::where('name', 'Zed')->first());   // never had a PIN, so they go, and their invite with them
+        $this->assertDatabaseHas('activity', ['action' => 'invite.revoked']);
+
+        // someone resetting a PIN stays on the team when the reset is cancelled
+        $ana = User::factory()->create(['name' => 'Ana']);
+        $c->call('resetPin', $ana->id);
+        $c->call('cancelInvite', Invite::where('user_id', $ana->id)->first()->id);
+        $this->assertNotNull(User::where('name', 'Ana')->first());
+        $this->assertSame(InviteStatus::Revoked, Invite::where('user_id', $ana->id)->first()->status);
+    }
+
+    public function test_only_admins_reach_people_and_every_action_re_checks(): void
+    {
+        $ana = User::factory()->create(['name' => 'Ana']);
+        $this->signIn(Role::Editor);
+        $this->get('/people')->assertForbidden();
+
+        // Livewire actions can be called directly, so the component refuses too
+        Livewire::test(People::class)->assertForbidden();
+
+        $this->signIn(Role::Member);
+        $this->get('/people')->assertForbidden();
+        $this->assertSame(Role::Member, $ana->fresh()->role);
     }
 }
