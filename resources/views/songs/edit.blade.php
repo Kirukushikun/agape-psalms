@@ -1,5 +1,5 @@
 <x-layouts.app title="Chart editor" :tabs="false">
-    <div id="edPhone">
+    <div id="edPhone" data-watch="{{ \App\Support\Revisions::attr(['song:'.$song->id]) }}" data-watch-home="{{ route('library') }}" data-watch-editing>
         <div class="scroll edScroll" style="padding-top:calc(66px + env(safe-area-inset-top));padding-bottom:410px">
             <div style="padding:14px 20px 4px">
                 <div class="seg">
@@ -34,6 +34,7 @@
               .catch(() => { window.toast('Could not save. Check your connection and try again.'); return false });
             const ed = ChordEditor.makeEditor(root, { sections: true, onSave: (lines, marks) => { pending = send(lines, marks) } });
             ed.load(@json($lines), @json($marks));
+            window.editorDirty = () => ed.isDirty();   // the "changed by someone else" banner asks before throwing edits away
 
             document.getElementById('edDone').addEventListener('click', async () => {
                 if (ed.isDirty()) ed.save();

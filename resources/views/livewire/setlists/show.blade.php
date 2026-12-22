@@ -1,4 +1,5 @@
 <div x-data="setlistSwipe" data-base="/setlists/{{ $setlist->id }}"
+     data-watch="{{ \App\Support\Revisions::attr($watch) }}" data-watch-home="{{ route('setlists') }}"
      x-on:pointerdown="down($event)" x-on:pointermove="move($event)" x-on:pointerup="up()" x-on:pointercancel="up()"
      style="touch-action:pan-y">
 

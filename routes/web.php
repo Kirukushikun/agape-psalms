@@ -45,6 +45,9 @@ Route::middleware(['auth', 'active'])->group(function () {
     Route::get('/setlists', App\Livewire\Setlists\Index::class)->name('setlists');
     Route::get('/setlists/{setlist}/{position}', App\Livewire\Setlists\Show::class)->whereNumber(['setlist', 'position'])->name('setlists.show');
 
+    // What changed since a page was drawn (phones that missed the live notice ask here)
+    Route::get('/changes', App\Http\Controllers\ChangesController::class)->name('changes');
+
     Route::get('/setlists/{setlist}/offline.json', [OfflineController::class, 'setlist'])->whereNumber('setlist')->name('setlists.offline');
 
     // 05 / 06 Tracks

@@ -134,6 +134,25 @@ svg.i {
     font-size: 14px; font-weight: 600; z-index: 100; box-shadow: 0 8px 30px rgba(0, 0, 0, .5);
 }
 
+/* "Grace updated Sunday service": offered, never forced. Sits above the tab bar, under toasts. */
+.chgbar {
+    position: fixed; left: 50%; bottom: calc(80px + env(safe-area-inset-bottom)); transform: translateX(-50%);
+    width: min(400px, calc(100% - 24px)); z-index: 90; display: flex; align-items: center; gap: 10px;
+    padding: 9px 8px 9px 16px; border-radius: 18px; border: 1px solid var(--line); background: var(--s3); box-shadow: 0 10px 34px rgba(0, 0, 0, .55);
+    animation: chgIn .28s cubic-bezier(.2, .9, .25, 1);
+}
+/* the chart editor's chord pad fills the bottom of the screen: the notice goes under the header instead */
+body:has([data-watch-editing]) .chgbar { bottom: auto; top: calc(62px + env(safe-area-inset-top)); animation-name: chgInTop; }
+@keyframes chgInTop { from { opacity: 0; transform: translate(-50%, -12px); } }
+.chgbar[hidden] { display: none; }
+.chgtx { flex: 1; min-width: 0; font-size: 13.5px; line-height: 1.3; color: var(--t1); }
+.chgtx b { display: block; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chgtx small { display: block; margin-top: 2px; font-size: 12px; color: var(--t3); }
+.chgbtn { height: 34px; padding: 0 14px; border-radius: 12px; background: var(--acc); color: var(--accInk); font-weight: 700; font-size: 13.5px; flex: none; cursor: pointer; }
+.chgx { width: 30px; height: 34px; background: none; color: var(--t3); font-size: 20px; line-height: 1; flex: none; cursor: pointer; }
+@keyframes chgIn { from { opacity: 0; transform: translate(-50%, 12px); } }
+@media (prefers-reduced-motion: reduce) { .chgbar { animation: none; } }
+
 /* Shown while the phone has no signal. */
 .offbar {
     position: fixed; left: 50%; top: calc(8px + env(safe-area-inset-top)); transform: translateX(-50%);

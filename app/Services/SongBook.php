@@ -6,6 +6,7 @@ use App\Enums\SectionType;
 use App\Models\Song;
 use App\Models\SongRequest;
 use App\Models\User;
+use App\Support\Revisions;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -52,6 +53,7 @@ class SongBook
             $song->update(['lyrics' => ChordPro::plain(array_map(fn ($s) => ['lines' => $s['lines']], $sections))]);
             $song->touch();   // phones keeping a setlist compare this to know their copy is old
         });
+        Revisions::bump('song', $song->id, $song->title);
     }
 
     /**

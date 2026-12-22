@@ -8,6 +8,7 @@ use App\Models\SetlistSong;
 use App\Models\SetlistTransition;
 use App\Models\Song;
 use App\Models\User;
+use App\Support\Revisions;
 use Illuminate\Support\Facades\DB;
 
 /** Setlists: their songs in order, the key each is played in, and the transitions between them. */
@@ -21,16 +22,26 @@ class Setlists
             return null;
         }
 
-        return $setlist->items()->create(['song_id' => $song->id, 'position' => ($setlist->items()->max('position') ?? -1) + 1]);
+        $item = $setlist->items()->create(['song_id' => $song->id, 'position' => ($setlist->items()->max('position') ?? -1) + 1]);
+        $this->changed($setlist);
+
+        return $item;
+    }
+
+    /** Tell the phones this setlist is different now (see Revisions). */
+    private function changed(Setlist $setlist): void
+    {
+        Revisions::bump('setlist', $setlist->id, $setlist->name);
     }
 
     public function removeSong(SetlistSong $item): void
     {
-        DB::transaction(function () use ($item) {
-            $setlist = $item->setlist;
+        $setlist = $item->setlist;
+        DB::transaction(function () use ($item, $setlist) {
             $item->delete();   // its transition goes with it
             $this->renumber($setlist);
         });
+        $this->changed($setlist);
     }
 
     /** Move an item to a 0-based position. */
@@ -48,11 +59,13 @@ class Setlists
                 SetlistSong::where('id', $id)->update(['position' => $pos]);
             }
         });
+        $this->changed($setlist);
     }
 
     public function setKey(SetlistSong $item, string $key): void
     {
         $item->update(['key_override' => $key === $item->song->key ? null : $key]);
+        $this->changed($item->setlist);
     }
 
     /** Pick who leads a song: the setlist plays it in their key, and their key is marked used. */
@@ -60,6 +73,7 @@ class Setlists
     {
         if (! $leader) {
             $item->update(['leader_user_id' => null, 'key_override' => null]);
+            $this->changed($item->setlist);
 
             return;
         }
@@ -67,6 +81,7 @@ class Setlists
         $lk = LeaderKey::where('song_id', $item->song_id)->where('user_id', $leader->id)->firstOrFail();
         $item->update(['leader_user_id' => $leader->id, 'key_override' => $lk->key === $item->song->key ? null : $lk->key]);
         $lk->update(['last_used_at' => now()]);
+        $this->changed($item->setlist);
     }
 
     /**
@@ -113,6 +128,7 @@ class Setlists
             'written_for_song_id' => $nextSong['song_id'],
             'written_for_key' => $nextSong['key'],
         ]);
+        $this->changed($from->setlist);
 
         return true;
     }
@@ -120,6 +136,7 @@ class Setlists
     public function removeTransition(SetlistSong $from): void
     {
         $from->transition()->delete();
+        $this->changed($from->setlist);
     }
 
     /** The saved recipe in the shape the resolver reads, or null. */

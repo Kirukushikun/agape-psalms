@@ -7,6 +7,7 @@ use App\Models\SetlistSong;
 use App\Models\Song;
 use App\Models\User;
 use App\Services\Setlists;
+use App\Support\Revisions;
 use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Url;
@@ -98,6 +99,7 @@ class Index extends Component
             ? tap(Setlist::findOrFail($this->editing))->update(['name' => trim($data['name']), 'service_date' => $data['date'], 'leader_user_id' => $leader])
             : Setlist::create(['name' => trim($data['name']), 'service_date' => $data['date'], 'created_by' => auth()->id(), 'leader_user_id' => $leader]);
 
+        Revisions::bump('setlist', $setlist->id, $setlist->name);
         $this->open = $setlist->id;
         $this->tab = $setlist->service_date->isBefore(today()) ? 'past' : 'upcoming';
         $this->dispatch('close-sheet');
@@ -109,7 +111,9 @@ class Index extends Component
     {
         Gate::authorize('edit-setlists');
 
-        Setlist::findOrFail($this->editing)->delete();
+        $setlist = Setlist::findOrFail($this->editing);
+        $setlist->delete();
+        Revisions::bump('setlist', $setlist->id, $setlist->name, gone: true);
         $this->open = null;
         $this->editing = null;
         $this->dispatch('close-sheet');

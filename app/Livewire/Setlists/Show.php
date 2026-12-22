@@ -10,6 +10,7 @@ use App\Models\UserSongSetting;
 use App\Services\Chords;
 use App\Services\Setlists;
 use App\Services\TransitionResolver as Resolver;
+use App\Support\Revisions;
 use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
@@ -91,6 +92,7 @@ class Show extends Component
         $item = $this->item($this->i);
         app(Setlists::class)->setKey($item, Chords::shiftKey($item->key(), $by));
         $item->update(['leader_user_id' => null]);   // a hand-picked key is no longer a leader's key
+        Revisions::bump('setlist', $this->setlist->id, $this->setlist->name);   // after both writes, so a phone that refreshes at once sees both
     }
 
     public function capoUp(): void
@@ -249,6 +251,7 @@ class Show extends Component
             'last' => Resolver::lastChord($song),
             'leaders' => LeaderKey::with('user')->where('song_id', $song['song_id'])->get()->sortBy(fn ($l) => $l->user->name)->values(),
             'leaderId' => $item?->leader_user_id,
+            'watch' => array_merge(['setlist:'.$this->setlist->id], array_map(fn ($s) => 'song:'.$s['song_id'], $songs)),
         ]);
     }
 }

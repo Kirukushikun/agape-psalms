@@ -10,6 +10,7 @@ use App\Services\Chords;
 use App\Services\Live;
 use App\Services\Setlists;
 use App\Services\SongBook;
+use App\Support\Revisions;
 use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
@@ -126,6 +127,7 @@ class Show extends Component
         $count = $this->song->sections()->count();
         $order = array_values(array_filter($this->arr, fn ($i) => is_int($i) && $i >= 0 && $i < $count));
         $this->song->update(['arrangement' => $order === range(0, $count - 1) ? null : $order]);   // the chart's own order needs no arrangement
+        Revisions::bump('song', $this->song->id, $this->song->title);
         $this->dispatch('close-sheet');
         $this->dispatch('toast', message: 'Sung order saved');
     }
@@ -145,6 +147,7 @@ class Show extends Component
         Gate::authorize('edit-songs');
 
         $this->song->delete();
+        Revisions::bump('song', $this->song->id, $this->song->title, gone: true);
 
         return $this->redirectRoute('library', navigate: false);
     }

@@ -1,7 +1,7 @@
 @php
     $dateBox = fn ($d) => ['dow' => strtoupper($d->format('D')), 'day' => $d->format('j'), 'mon' => strtoupper($d->format('M'))];
 @endphp
-<div>
+<div data-watch="{{ \App\Support\Revisions::attr(['setlist:*']) }}" data-watch-home="{{ route('setlists') }}">
     <div class="lt">
         <div><div class="eyebrow"><span class="wm" role="img" aria-label="Agape Psalms" style="height:12px;opacity:.85"></span></div><h1>Setlists</h1></div>
         @can('edit-setlists')

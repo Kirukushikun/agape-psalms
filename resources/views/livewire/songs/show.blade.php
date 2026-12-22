@@ -15,7 +15,8 @@
             if (this.scrolling) this.raf = requestAnimationFrame(step); else { cancelAnimationFrame(this.raf); document.querySelectorAll('.ln.now').forEach((l) => l.classList.remove('now')); }
         }
      }"
-     x-on:wheel.window="scrolling = false" x-on:touchstart.window.passive="scrolling = false">
+     x-on:wheel.window="scrolling = false" x-on:touchstart.window.passive="scrolling = false"
+     data-watch="{{ \App\Support\Revisions::attr(['song:'.$song->id]) }}" data-watch-home="{{ route('library') }}">
 
     <div class="chrome glass">
         <div class="nav">

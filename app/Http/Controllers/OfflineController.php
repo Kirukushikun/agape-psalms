@@ -27,7 +27,7 @@ class OfflineController extends Controller
         $urls[] = route('library', [], false);
 
         $version = sha1(json_encode([
-            $setlist->name, $setlist->service_date->toDateString(),
+            $setlist->name, $setlist->service_date->toDateString(), $setlist->leader_user_id,
             $items->map(fn ($it) => [
                 $it->id, $it->position, $it->key_override, $it->leader_user_id,
                 $it->song->updated_at?->timestamp, $it->transition?->updated_at?->timestamp,
