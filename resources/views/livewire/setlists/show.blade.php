@@ -4,7 +4,7 @@
 
     <div class="chrome glass slchrome">
         <div class="nav">
-            <a href="{{ route('setlists', ['s' => $setlist->id]) }}" class="ib sm" aria-label="Back to setlist"><x-ui.icon name="chl" /></a>
+            <a href="{{ route('setlists', ['s' => $setlist->id]) }}" wire:navigate class="ib sm" aria-label="Back to setlist"><x-ui.icon name="chl" /></a>
             <div class="tt"></div>
             @can('lead-live')
                 <form method="post" action="{{ route('live.start') }}" style="display:contents">@csrf<input type="hidden" name="song" value="{{ $song['slug'] }}"><input type="hidden" name="setlist" value="{{ $setlist->id }}"><button type="submit" class="golive"><span class="dot"></span>Go live</button></form>
