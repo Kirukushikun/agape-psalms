@@ -50,10 +50,72 @@
             <x-ui.icon name="chr" style="color:var(--t3)" />
         </a>
     </div>
+
+    <x-ui.section-header title="Backup" />
+    <div class="card">
+        {{-- a plain link: the file is built when it is asked for. `download` keeps it out of wire:navigate and prerendering --}}
+        <a class="opt" style="border-top:0;color:inherit;text-decoration:none" href="{{ route('backup.download') }}" download>
+            <x-ui.icon name="cloud" style="color:var(--acc)" />
+            <div class="tx"><b>Download a backup</b><span>{{ $songCount }} {{ \Illuminate\Support\Str::plural('song', $songCount) }} and {{ $setlistCount }} {{ \Illuminate\Support\Str::plural('setlist', $setlistCount) }}, in one file</span></div>
+            <x-ui.icon name="chr" style="color:var(--t3)" />
+        </a>
+        <label class="opt" for="backupFile" style="cursor:pointer" wire:target="file">
+            <x-ui.icon name="upload" style="color:var(--acc)" />
+            <div class="tx"><b>Restore from a backup</b><span wire:loading.remove wire:target="file">Choose the file you downloaded. Nothing changes until you confirm.</span><span wire:loading wire:target="file" style="display:none">Reading the file…</span></div>
+            <x-ui.icon name="chr" style="color:var(--t3)" />
+            <input id="backupFile" type="file" accept=".json,application/json" wire:model="file" hidden x-on:click="$el.value = ''">
+        </label>
+        <p style="margin:0;padding:10px 16px 14px;font-size:12.5px;line-height:1.45;color:var(--t3)">Charts, keys, sung orders, setlists, leaders and transitions. Practice tracks are audio and are not included.</p>
+    </div>
     @endcan
 
     <div style="padding:24px 20px 40px">
         <button type="button" class="btn" style="color:var(--red);width:100%;height:48px;margin:0" x-data x-on:click="window.apOffline?.clear()" wire:click="signOut">Sign out of this phone</button>
         <p style="text-align:center;font-size:12.5px;color:var(--t3);margin:12px 0 0">Nothing here is saved yet (scaffold).</p>
     </div>
+    @can('manage-people')
+    <x-ui.sheet name="restore" title="Restore backup" :sub="$preview && $preview['made'] ? 'made '.\Illuminate\Support\Carbon::parse($preview['made'])->format('j M Y') : null">
+        @if ($preview)
+            <div class="card" style="margin:12px 0 0">
+                <div class="opt" style="border-top:0">
+                    <x-ui.icon name="music" style="color:var(--acc)" />
+                    <div class="tx"><b>{{ $preview['songs'] }} {{ \Illuminate\Support\Str::plural('song', $preview['songs']) }}</b><span>{{ $preview['songs_new'] }} new · {{ $preview['songs_here'] }} already here</span></div>
+                </div>
+                <div class="opt">
+                    <x-ui.icon name="list" style="color:var(--acc)" />
+                    <div class="tx"><b>{{ $preview['setlists'] }} {{ \Illuminate\Support\Str::plural('setlist', $preview['setlists']) }}</b><span>{{ $preview['setlists_new'] }} new · {{ $preview['setlists_here'] }} already here</span></div>
+                </div>
+            </div>
+
+            <div class="seg" style="margin:14px 0 8px" role="tablist">
+                <button type="button" role="tab" @class(['on' => $mode === 'add']) wire:click="$set('mode', 'add')">Add what's missing</button>
+                <button type="button" role="tab" @class(['on' => $mode === 'replace']) wire:click="$set('mode', 'replace')">Replace matching</button>
+            </div>
+            <p style="margin:0 0 6px;font-size:13.5px;line-height:1.45;color:var(--t2)">
+                @if ($mode === 'add')
+                    Songs and setlists you already have stay exactly as they are. Only the ones that are missing are added.
+                @else
+                    A song with the same address, and a setlist with the same name and date, take the backup's version. Your edits to those are lost.
+                @endif
+                Nothing is ever deleted.
+            </p>
+            @if ($preview['people_missing'])
+                <p style="margin:0 0 6px;font-size:12.5px;line-height:1.45;color:var(--t3)">{{ $preview['people_missing'] }} {{ \Illuminate\Support\Str::plural('person', $preview['people_missing']) }} named in the file {{ $preview['people_missing'] === 1 ? 'is' : 'are' }} not on this team, so their leader keys and leader names are left out.</p>
+            @endif
+
+            {{-- two buttons, not one with a changing wire:confirm: Livewire keeps a confirm it has seen, so going back to "Add" would still ask --}}
+            @if ($mode === 'replace')
+                <button type="button" class="anext" style="width:100%" wire:key="restore-replace" wire:click="restore" wire:loading.attr="disabled" wire:target="restore"
+                    wire:confirm="Replace the songs and setlists that match? Your changes to those will be lost.">
+                    <span wire:loading.remove wire:target="restore">Restore and replace</span><span wire:loading wire:target="restore" style="display:none">Restoring…</span>
+                </button>
+            @else
+                <button type="button" class="anext" style="width:100%" wire:key="restore-add" wire:click="restore" wire:loading.attr="disabled" wire:target="restore">
+                    <span wire:loading.remove wire:target="restore">Restore</span><span wire:loading wire:target="restore" style="display:none">Restoring…</span>
+                </button>
+            @endif
+            <button type="button" class="btn" style="width:100%;margin:8px 0 0" wire:click="cancelRestore">Cancel</button>
+        @endif
+    </x-ui.sheet>
+    @endcan
 </div>

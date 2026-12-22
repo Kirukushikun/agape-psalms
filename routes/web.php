@@ -45,6 +45,9 @@ Route::middleware(['auth', 'active'])->group(function () {
     Route::get('/setlists', App\Livewire\Setlists\Index::class)->name('setlists');
     Route::get('/setlists/{setlist}/{position}', App\Livewire\Setlists\Show::class)->whereNumber(['setlist', 'position'])->name('setlists.show');
 
+    // The backup file (admins)
+    Route::get('/backup/download', [App\Http\Controllers\BackupController::class, 'download'])->name('backup.download');
+
     // What changed since a page was drawn (phones that missed the live notice ask here)
     Route::get('/changes', App\Http\Controllers\ChangesController::class)->name('changes');
 

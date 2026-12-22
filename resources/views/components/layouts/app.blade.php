@@ -25,7 +25,7 @@
             "where": { "and": [
                 { "href_matches": "/*" },
                 { "not": { "or": [
-                    { "href_matches": "/tracks*" }, { "href_matches": "/live*" }, { "href_matches": "/songs/*/export*" },
+                    { "href_matches": "/tracks*" }, { "href_matches": "/live*" }, { "href_matches": "/songs/*/export*" }, { "href_matches": "/backup/*" },
                     { "href_matches": "/setlists/*/offline.json*" }, { "href_matches": "/sign-in*" }, { "href_matches": "/welcome*" }
                 ] } },
                 { "not": { "selector_matches": "[download], [target], [data-no-prerender], [wire\\:navigate]" } }

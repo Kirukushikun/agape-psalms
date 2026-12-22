@@ -39,7 +39,7 @@ class SongBook
      *
      * @param  list<array{type: SectionType|string, lines: list<string>}>  $sections
      */
-    public function replaceChart(Song $song, array $sections): void
+    public function replaceChart(Song $song, array $sections, bool $announce = true): void
     {
         DB::transaction(function () use ($song, $sections) {
             $song->sections()->delete();   // lines go with them (cascade)
@@ -53,7 +53,9 @@ class SongBook
             $song->update(['lyrics' => ChordPro::plain(array_map(fn ($s) => ['lines' => $s['lines']], $sections))]);
             $song->touch();   // phones keeping a setlist compare this to know their copy is old
         });
-        Revisions::bump('song', $song->id, $song->title);
+        if ($announce) {
+            Revisions::bump('song', $song->id, $song->title);
+        }
     }
 
     /**
