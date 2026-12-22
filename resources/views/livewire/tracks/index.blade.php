@@ -32,7 +32,7 @@
                     <span class="tag red"><span class="dot"></span>Failed</span>
                 </div>
                 <p>{{ $f->failed_reason }}</p>
-                @if ($canSplit || $f->requested_by === auth()->id())
+                @if ($canManage || $f->requested_by === auth()->id())
                     <div class="acts">
                         <label class="btn acc" style="cursor:pointer"><x-ui.icon name="upload" />Upload file
                             <input type="file" accept="audio/*" hidden wire:model="replacement" wire:click="chooseFor({{ $f->id }})" x-on:livewire-upload-finish="$wire.replaceAudio()">

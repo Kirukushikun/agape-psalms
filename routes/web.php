@@ -52,7 +52,7 @@ Route::middleware('auth')->group(function () {
 
     Route::get('/songs/{song}/tracks/{stem}', [StemController::class, 'show'])->name('tracks.stem');
 
-    // The splitting PC (Editors and Admins)
+    // The splitting PC (Admins only)
     Route::get('/tracks/splitter', [SplitterController::class, 'page'])->middleware('can:split-songs')->name('splitter');
 
     Route::middleware('can:split-songs')->prefix('/tracks/splitter')->name('splitter.')->group(function () {
@@ -68,7 +68,7 @@ Route::middleware('auth')->group(function () {
 
     // 07 Practice
     Route::get('/songs/{song}/practice', [PracticeController::class, 'show'])->name('practice');
-    Route::put('/songs/{song}/practice', [PracticeController::class, 'save'])->middleware('can:edit-songs')->name('practice.save');
+    Route::put('/songs/{song}/practice', [PracticeController::class, 'save'])->middleware('can:manage-tracks')->name('practice.save');
 
     // 08 / 09 Live: /live sends each person to the right door (operator and follower are separate on purpose)
     Route::get('/live', [LiveController::class, 'enter'])->name('live');

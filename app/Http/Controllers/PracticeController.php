@@ -36,7 +36,7 @@ class PracticeController extends Controller
                     'id' => $s->value, 'name' => $s->label(), 'icon' => $s->icon(), 'color' => $s->color(),
                     'url' => route('tracks.stem', [$song, $s->value]),
                 ], Stem::cases()),
-                'save' => Gate::allows('edit-songs') ? route('practice.save', $song) : null,
+                'save' => Gate::allows('manage-tracks') ? route('practice.save', $song) : null,
                 'csrf' => csrf_token(),
             ],
         ]);

@@ -1,4 +1,4 @@
-// The splitting page (Editors and Admins, on a capable PC): takes the next waiting request, gets its audio,
+// The splitting page (Admins, on a capable PC): takes the next waiting request, gets its audio,
 // splits it with HT-Demucs in a worker, sends the six stems to the server and marks the request ready.
 // It carries on to the next request until stopped. Heartbeats keep the claim alive.
 import workerUrl from './splitter.worker.js?url';

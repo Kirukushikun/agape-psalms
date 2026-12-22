@@ -46,7 +46,7 @@
     <div class="card">
         <a class="opt" style="border-top:0;color:inherit;text-decoration:none" href="{{ route('people') }}">
             <x-ui.icon name="user" style="color:var(--acc)" />
-            <div class="tx"><b>People</b><span>Invite, roles and PIN resets · leaders only</span></div>
+            <div class="tx"><b>People</b><span>Invite, roles and PIN resets · admins only</span></div>
             <x-ui.icon name="chr" style="color:var(--t3)" />
         </a>
     </div>

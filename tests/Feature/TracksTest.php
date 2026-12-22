@@ -116,6 +116,21 @@ class TracksTest extends TestCase
         $this->assertSame(RequestStatus::Failed, $r->fresh()->status);
     }
 
+    public function test_leaders_manage_anyones_request_and_editors_do_not(): void
+    {
+        $this->signIn(Role::Admin);
+        $r = $this->request();
+        $r->update(['status' => RequestStatus::Failed, 'failed_reason' => 'no']);
+
+        $this->signIn(Role::Editor);
+        Livewire::test(Index::class)->assertDontSee('Try again')->call('retry', $r->id)->assertForbidden();
+        $this->assertSame(RequestStatus::Failed, $r->fresh()->status);
+
+        $this->signIn(Role::Leader);
+        Livewire::test(Index::class)->assertSee('Try again')->call('retry', $r->id);
+        $this->assertSame(RequestStatus::Pending, $r->fresh()->status);
+    }
+
     public function test_stems_made_elsewhere_are_attached_and_the_request_is_ready_at_six(): void
     {
         $this->signIn();
@@ -151,7 +166,7 @@ class TracksTest extends TestCase
 
     public function test_the_splitter_runs_a_request_from_claim_to_ready(): void
     {
-        $this->signIn(Role::Editor);
+        $this->signIn(Role::Admin);
         $r = $this->request();
         $this->postJson(route('splitter.claim'))->assertOk()->assertJsonPath('id', $r->id)->assertJsonPath('title', 'Doxology');
         $this->postJson(route('splitter.heartbeat', $r), ['progress' => 40])->assertOk();
@@ -169,7 +184,7 @@ class TracksTest extends TestCase
 
     public function test_claiming_takes_the_oldest_and_nothing_when_empty(): void
     {
-        $this->signIn(Role::Editor);
+        $this->signIn(Role::Admin);
         $this->postJson(route('splitter.claim'))->assertNoContent();
         $a = $this->request('Alpha');
         $this->request('Bravo');
@@ -180,10 +195,10 @@ class TracksTest extends TestCase
 
     public function test_only_the_claimer_can_change_a_request(): void
     {
-        $one = $this->signIn(Role::Editor);
+        $one = $this->signIn(Role::Admin);
         $r = $this->request();
         $this->postJson(route('splitter.claim'));
-        $this->signIn(Role::Editor);
+        $this->signIn(Role::Admin);
         $this->postJson(route('splitter.heartbeat', $r), ['progress' => 5])->assertStatus(409);
         $this->postJson(route('splitter.complete', $r))->assertStatus(409);
         $this->postJson(route('splitter.fail', $r), ['reason' => 'x'])->assertStatus(409);
@@ -192,7 +207,7 @@ class TracksTest extends TestCase
 
     public function test_fail_and_release(): void
     {
-        $this->signIn(Role::Editor);
+        $this->signIn(Role::Admin);
         $r = $this->request();
         $this->postJson(route('splitter.claim'));
         $this->postJson(route('splitter.fail', $r), ['reason' => 'No audio found'])->assertOk();
@@ -207,19 +222,21 @@ class TracksTest extends TestCase
 
     public function test_a_quiet_claim_goes_back_in_line(): void
     {
-        $this->signIn(Role::Editor);
+        $this->signIn(Role::Admin);
         $r = $this->request();
         $this->postJson(route('splitter.claim'));
         $r->update(['claimed_at' => now()->subMinutes(6)]);
         $this->postJson(route('splitter.claim'))->assertJsonPath('id', $r->id);   // given back, then taken again
     }
 
-    public function test_the_splitter_is_for_editors_and_audio_only_for_the_claimer(): void
+    public function test_the_splitter_is_for_admins_and_audio_only_for_the_claimer(): void
     {
-        $this->signIn(Role::Member);
-        $this->postJson(route('splitter.claim'))->assertForbidden();
+        foreach ([Role::Member, Role::Editor, Role::Leader] as $role) {
+            $this->signIn($role);
+            $this->postJson(route('splitter.claim'))->assertForbidden();
+        }
 
-        $this->signIn(Role::Editor);
+        $this->signIn(Role::Admin);
         $r = $this->request('Up', 'upload');
         $r->update(['source_path' => 'sources/1.mp3']);
         Storage::disk('local')->put('sources/1.mp3', 'x');
@@ -228,25 +245,29 @@ class TracksTest extends TestCase
         $this->get(route('splitter.audio', $r))->assertOk();
     }
 
-    public function test_the_splitting_page_is_for_editors_and_is_isolated(): void
+    public function test_the_splitting_page_is_for_admins_and_is_isolated(): void
     {
-        $this->signIn(Role::Member);
-        $this->get('/tracks/splitter')->assertForbidden();
-        $this->signIn(Role::Editor);
+        foreach ([Role::Member, Role::Editor, Role::Leader] as $role) {
+            $this->signIn($role);
+            $this->get('/tracks/splitter')->assertForbidden();
+            Livewire::test(Index::class)->assertDontSee(route('splitter'));
+        }
+        $this->signIn(Role::Admin);
+        Livewire::test(Index::class)->assertSee(route('splitter'));
         $this->get('/tracks/splitter')->assertOk()->assertSee('Start splitting')
             ->assertHeader('Cross-Origin-Opener-Policy', 'same-origin')->assertHeader('Cross-Origin-Embedder-Policy', 'credentialless');
     }
 
     public function test_a_claim_names_where_to_get_the_audio(): void
     {
-        $this->signIn(Role::Editor);
+        $this->signIn(Role::Admin);
         $r = $this->request('Linked', 'link');
         $this->postJson(route('splitter.claim'))->assertJsonPath('youtube', route('splitter.youtube', $r))->assertJsonPath('audio', null);
     }
 
     public function test_the_youtube_route_streams_the_audio_and_cleans_up(): void
     {
-        $this->signIn(Role::Editor);
+        $this->signIn(Role::Admin);
         $r = $this->request('Linked', 'link');
         $this->postJson(route('splitter.youtube', $r))->assertNotFound();   // not claimed yet
         $this->postJson(route('splitter.claim'));
@@ -265,7 +286,7 @@ class TracksTest extends TestCase
 
     public function test_the_youtube_route_explains_a_refusal(): void
     {
-        $this->signIn(Role::Editor);
+        $this->signIn(Role::Admin);
         $r = $this->request('Linked', 'link');
         $this->postJson(route('splitter.claim'));
         Process::fake(['*' => Process::result('', "ERROR: Sign in to confirm you're not a bot", 1)]);

@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 /**
- * What a splitting PC talks to (Editors and Admins, signed in). The engine that does the splitting is
+ * What a splitting PC talks to (Admins, signed in). The engine that does the splitting is
  * outside this app: it claims a request, fetches the audio, sends back six stems, then says it is done.
  *
  *   POST claim            -> the next waiting request, or 204

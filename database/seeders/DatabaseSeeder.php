@@ -19,7 +19,7 @@ class DatabaseSeeder extends Seeder
             return;
         }
 
-        $roles = ['Mark' => Role::Admin, 'Ana' => Role::Editor, 'Grace' => Role::Editor];
+        $roles = ['Mark' => Role::Admin, 'Ana' => Role::Editor, 'Grace' => Role::Leader];
 
         foreach (SampleData::team() as $p) {
             User::updateOrCreate(['name' => $p['name']], [

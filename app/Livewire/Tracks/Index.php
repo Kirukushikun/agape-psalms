@@ -14,7 +14,7 @@ use Livewire\WithFileUploads;
 
 /**
  * 05 Tracks and 06 New split: the queue for the church PC, on the database. Anyone may ask for a song;
- * Editors and Admins retry and re-upload.
+ * Leaders and Admins retry and re-upload anyone's request; Admins run the splitter.
  */
 #[Layout('components.layouts.app', ['title' => 'Tracks', 'tabs' => true, 'active' => 'tracks'])]
 class Index extends Component
@@ -127,6 +127,7 @@ class Index extends Component
             ]),
             'stems' => Stem::cases(),
             'canSplit' => Gate::allows('split-songs'),
+            'canManage' => Gate::allows('manage-tracks'),
         ]);
     }
 }

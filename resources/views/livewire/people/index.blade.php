@@ -31,7 +31,7 @@
             </div>
         @endforeach
     </div>
-    <p style="padding:12px 20px 40px;font-size:12.5px;color:var(--t3);line-height:1.5">Admin manages people. Editor edits songs and setlists. Member views, practises and follows live. Tap a role to change it; the arrow resets a forgotten PIN.</p>
+    <p style="padding:12px 20px 40px;font-size:12.5px;color:var(--t3);line-height:1.5">Admin runs the splitter and manages people. Leader also manages practice tracks and practice lyrics. Editor edits songs and setlists and leads live. Member views, practises and follows live. Tap a role to change it; the arrow resets a forgotten PIN.</p>
 
     <x-ui.sheet name="invite" title="Invite someone" sub="They pick their own PIN">
         @if ($link)

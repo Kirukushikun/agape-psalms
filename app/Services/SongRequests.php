@@ -212,8 +212,8 @@ class SongRequests
 
     private function canManage(SongRequest $req, User $by): void
     {
-        if ($req->requested_by !== $by->id && ! $by->role->canEditSongs()) {
-            throw new AuthorizationException('Only who asked, or an editor, can do that.');
+        if ($req->requested_by !== $by->id && ! $by->role->canManageTracks()) {
+            throw new AuthorizationException('Only who asked, or a leader, can do that.');
         }
     }
 

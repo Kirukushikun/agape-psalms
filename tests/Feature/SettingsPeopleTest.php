@@ -84,7 +84,9 @@ class SettingsPeopleTest extends TestCase
         $this->assertSame(Role::Admin, $ana->fresh()->role);   // member → admin
 
         $c->call('setRole', $ana->id);
-        $this->assertSame(Role::Editor, $ana->fresh()->role);  // admin → editor: another admin (me) remains
+        $this->assertSame(Role::Leader, $ana->fresh()->role);  // admin → leader: another admin (me) remains
+        $c->call('setRole', $ana->id);
+        $this->assertSame(Role::Editor, $ana->fresh()->role);  // leader → editor
 
         $c->call('setRole', $this->me->id);                    // I am now the only admin
         $this->assertSame(Role::Admin, $this->me->fresh()->role);

@@ -69,10 +69,15 @@ class PracticeTest extends TestCase
         $this->putJson(route('practice.save', $this->song), ['lines' => [['text' => 'x', 't' => 1]], 'marks' => [['type' => 'nope', 'at' => 0]]])->assertUnprocessable();
         $this->putJson(route('practice.save', $this->song), ['lines' => [], 'marks' => [['type' => 'verse', 'at' => 5]]])->assertUnprocessable();
 
-        $this->signIn(Role::Member);
-        $this->putJson(route('practice.save', $this->song), ['lines' => [], 'marks' => []])->assertForbidden();
         $this->withStems();
-        $this->get('/songs/amazing-grace/practice')->assertOk()->assertDontSee('id="lyEdit"', false);
+        foreach ([Role::Member, Role::Editor] as $role) {     // editors edit charts, not practice lyrics
+            $this->signIn($role);
+            $this->putJson(route('practice.save', $this->song), ['lines' => [], 'marks' => []])->assertForbidden();
+            $this->get('/songs/amazing-grace/practice')->assertOk()->assertDontSee('id="lyEdit"', false);
+        }
+        $this->signIn(Role::Leader);
+        $this->putJson(route('practice.save', $this->song), ['lines' => [], 'marks' => []])->assertOk();
+        $this->get('/songs/amazing-grace/practice')->assertSee('id="lyEdit"', false);
     }
 
     public function test_the_song_menu_links_to_requesting_tracks(): void
