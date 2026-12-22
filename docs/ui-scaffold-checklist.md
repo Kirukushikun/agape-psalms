@@ -41,9 +41,11 @@ Branch: `design/ui-v2-mockup` holds the mockup. Start the scaffold on its own br
 - *(actual: the interactive parts of the chord editor (drag, slice, stacking), the seek drag and the real transport are not shared components yet. They are built with their screens in Steps 5, 9 and 11, so nothing is promoted before it has behaviour.)*
 
 ## Step 2 — Sign in and invite (00, 00b)
-- [ ] Names grid, PIN pad, dots, wrong-PIN message ("Wrong PIN · N tries left").
-- [ ] Invite: make a PIN, confirm it, mismatch message, "You're in".
-- [ ] Stub sign-in accepts the demo PIN, with no real session.
+- [x] Names grid, PIN pad, dots, wrong-PIN message ("Wrong PIN · N tries left"), lockout after 5 ("Too many tries · wait 30 seconds").
+- [x] Invite: make a PIN (4 to 6 digits), confirm it, mismatch message and restart, "You're in".
+- [x] Stub sign-in accepts the demo PIN `1234`, with no real session.
+- Built as two Livewire components (`App\Livewire\Auth\SignIn`, `AcceptInvite`). The PIN is typed client-side (Alpine) and sent once when complete, which is how the real version will work too. Sample team lives in `App\Support\SampleData` (becomes the seeder). Styles in `resources/css/auth.css`.
+- *(actual: after a right PIN, or "Open the songbook" on the invite, the app goes to the Library; the mockup only reset the screen. Lockout is a counter on the component, not a real rate limiter; that arrives in Phase 1.)*
 
 ## Step 3 — Library (01)
 - [ ] Song list, A–Z jump rail, search, group by title or artist.
@@ -118,4 +120,5 @@ Branch: `design/ui-v2-mockup` holds the mockup. Start the scaffold on its own br
 |---|---|---|
 | 0 | Done, staged for review | Dropped the Bunny font (system stack from the mockup) and the Vite font plugin. Checked at 390x844 in Chrome, no console errors. |
 | 1 | Done, staged for review | Gallery page checked at 390x844 in Chrome: toast, sheet (Esc closes), PIN dots, slider fill and the segmented control all work, no console errors. |
-| 2–Final | Not started | |
+| 2 | Done, committed | Tested with Livewire tests and a Chrome run at 390x844: wrong PIN, success redirect, invite mismatch and done. No console errors. |
+| 3–Final | Not started | |

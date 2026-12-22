@@ -1,0 +1,55 @@
+/* Sign in and invite (Step 2), from the v2 mockup. */
+/* sign in: names, PIN pad */
+.auth{position:absolute;inset:0;padding:66px 22px 34px;display:flex;flex-direction:column;transition:transform .35s cubic-bezier(.2,.8,.2,1),opacity .3s}
+.auth.away{transform:translateX(-30%);opacity:0;pointer-events:none}
+.auth.right{transform:translateX(30%);opacity:0;pointer-events:none}
+.abg{position:absolute;inset:0;background:radial-gradient(120% 50% at 50% -8%,rgba(201,243,106,.16),transparent 60%),var(--bg)}
+.brand{display:flex;align-items:center;gap:10px;font-size:15px;font-weight:700;color:var(--t2)}
+.auth h2{margin:22px 0 4px;font-size:30px;font-weight:800;letter-spacing:-.03em}
+.auth .lede{margin:0;font-size:15px;color:var(--t2)}
+.who{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:18px}
+.who button{display:flex;flex-direction:column;align-items:center;gap:8px;padding:14px 4px 12px;border-radius:20px;background:var(--s1);border:1px solid var(--line);font-size:14px;font-weight:650;transition:background .15s,transform .1s}
+.who button:active{transform:scale(.96)}
+.who button:hover{background:var(--s2)}
+.who button small{display:block;font-size:11px;font-weight:600;color:var(--t3);margin-top:-5px}
+.afoot{margin-top:auto;text-align:center;font-size:12.5px;color:var(--t3);line-height:1.5}
+.afoot b{color:var(--t2);font-weight:600}
+.pinhead{display:flex;flex-direction:column;align-items:center;text-align:center;margin-top:16px}
+.pinhead .bav{width:72px;height:72px;font-size:22px;box-shadow:0 0 0 3px var(--bg),0 0 0 4.5px rgba(255,255,255,.12)}
+.pinhead h3{margin:14px 0 2px;font-size:24px;font-weight:800;letter-spacing:-.02em}
+.pinhead p{margin:0;font-size:14px;color:var(--t2)}
+.dots{display:flex;justify-content:center;gap:14px;height:18px;margin:26px 0 6px}
+.dots i{width:14px;height:14px;border-radius:50%;border:2px solid rgba(255,255,255,.28);transition:background .12s,border-color .12s,transform .12s}
+.dots i.f{background:var(--t1);border-color:var(--t1);transform:scale(1.05)}
+.dots.ok i{background:var(--acc);border-color:var(--acc);box-shadow:0 0 10px rgba(201,243,106,.6)}
+.dots.bad{animation:shake .4s}
+.dots.bad i{border-color:var(--red)}
+.pmsg{height:18px;text-align:center;font-size:13px;font-weight:600;color:var(--t3)}
+.pmsg.bad{color:var(--red)}
+.pmsg.ok{color:var(--acc)}
+.pad{display:grid;grid-template-columns:repeat(3,72px);justify-content:center;gap:14px 26px;margin-top:14px}
+.pad button{width:72px;height:72px;border-radius:50%;background:var(--s2);font-size:28px;font-weight:600;display:grid;place-items:center;line-height:1;transition:background .1s,transform .08s}
+.pad button small{display:block;font-size:9px;font-weight:700;letter-spacing:.14em;color:var(--t3);margin-top:-6px}
+.pad button:active{background:var(--s3);transform:scale(.94)}
+.pad button.ghost2{background:none;font-size:14px;color:var(--t2);font-weight:600}
+.pad button.ghost2 svg{width:24px;height:24px}
+.pad button:disabled{opacity:.3}
+.aback{position:absolute;top:58px;left:14px}
+.invite{margin-top:18px;border-radius:22px;padding:14px;background:var(--s1);border:1px solid var(--line2);display:flex;gap:12px;align-items:center}
+.invite .bav{width:44px;height:44px;font-size:14px}
+.invite b{display:block;font-size:15px}
+.invite div span{display:block;font-size:12.5px;color:var(--t3);margin-top:2px}
+.role{display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:7px;background:rgba(201,243,106,.12);color:var(--acc);font-size:11.5px;font-weight:700;margin-left:auto;flex:none}
+.anext{height:52px;border-radius:16px;background:var(--acc);color:var(--accInk);font-weight:800;font-size:16px;margin-top:18px;transition:opacity .2s}
+.anext:disabled{opacity:.25}
+.done{display:flex;flex-direction:column;align-items:center;text-align:center;margin:auto 0}
+.done .ck{width:84px;height:84px;border-radius:50%;background:var(--acc);color:var(--accInk);display:grid;place-items:center;box-shadow:0 0 0 10px rgba(201,243,106,.1),0 16px 40px -10px rgba(201,243,106,.6);animation:pop .4s cubic-bezier(.2,1.4,.4,1)}
+.done .ck svg{width:40px;height:40px;stroke-width:2.6}
+@keyframes pop{from{transform:scale(.4);opacity:0}}
+.done h3{margin:22px 0 6px;font-size:26px;font-weight:800;letter-spacing:-.02em}
+.done p{margin:0;font-size:14.5px;color:var(--t2);line-height:1.5;max-width:280px}
+
+
+.authwrap{position:relative;height:100dvh;min-height:640px;overflow:hidden}
+.auth{overflow-y:auto}
+.auth .anext{flex:none}

@@ -16,8 +16,8 @@ $stub = fn (string $title, string $screen, string $step, string $note, array $ex
 ];
 
 // 00 / 00b: sign in and invite (no tab bar)
-Route::view('/sign-in', 'scaffold.stub', $stub('Sign in', '00', 'Step 2', 'Names grid, then the PIN pad.', ['tabs' => false]))->name('sign-in');
-Route::view('/invite/{token}', 'scaffold.stub', $stub('Invite', '00b', 'Step 2', 'Make a PIN, confirm it, then "You\'re in".', ['tabs' => false]))->name('invite');
+Route::get('/sign-in', \App\Livewire\Auth\SignIn::class)->name('sign-in');
+Route::get('/invite/{token}', \App\Livewire\Auth\AcceptInvite::class)->name('invite');
 
 // 01 Library
 Route::view('/', 'scaffold.stub', $stub('Library', '01', 'Step 3', 'Songs, A-Z jump and search.', ['active' => 'library']))->name('library');
