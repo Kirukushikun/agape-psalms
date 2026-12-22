@@ -7,12 +7,18 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
-#[Fillable(['slug', 'title', 'artist', 'key', 'tempo_bpm', 'time_signature', 'lyrics', 'arrangement', 'practice', 'created_by'])]
+#[Fillable(['slug', 'title', 'artist', 'key', 'tempo_bpm', 'time_signature', 'lyrics', 'arrangement', 'practice', 'created_by', 'listed'])]
 class Song extends Model
 {
     protected function casts(): array
     {
-        return ['arrangement' => 'array', 'practice' => 'array'];
+        return ['arrangement' => 'array', 'practice' => 'array', 'listed' => 'boolean'];
+    }
+
+    /** Songs of the Library: not the ones that exist only to hold split tracks. */
+    public function scopeListed($query)
+    {
+        return $query->where('songs.listed', true);
     }
 
     public function getRouteKeyName(): string

@@ -40,6 +40,8 @@ class SplitterController extends Controller
             'audio' => $req->source_path ? route('splitter.audio', $req) : null,
             'youtube' => $req->link ? route('splitter.youtube', $req) : null,
             'stems' => array_map(fn (Stem $s) => $s->value, Stem::cases()),
+            // Timed lyrics are looked up for a song with no chart and no practice lyrics yet; one that has either is left alone.
+            'lyrics' => $req->song->practice === null && blank($req->song->lyrics) ? route('practice.save', $req->song) : null,
         ]);
     }
 

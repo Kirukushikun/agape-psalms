@@ -57,25 +57,36 @@ class SongBook
     public function create(array $meta, array $sections, ?User $by = null): Song
     {
         return DB::transaction(function () use ($meta, $sections, $by) {
+            $held = Song::where('listed', false)->whereRaw('lower(title) = ?', [mb_strtolower(trim($meta['title']))])->first();
             $key = $meta['key'] ?? null;
             if (! $key || Chords::index($key) === null) {
                 $key = ChordPro::guessKey(array_map(fn ($s) => ['lines' => $s['lines']], $sections)) ?? 'G';
             }
             $tempo = isset($meta['tempo']) && ctype_digit((string) $meta['tempo']) ? (int) $meta['tempo'] : null;
 
-            $song = Song::create([
-                'slug' => $this->slugFor($meta['title']),
+            $fields = [
                 'title' => $meta['title'],
                 'artist' => $meta['artist'] ?? '',
                 'key' => $key,
                 'tempo_bpm' => $tempo,
                 'time_signature' => $meta['time'] ?? null,
-                'created_by' => $by?->id,
-            ]);
+                'listed' => true,
+            ];
+            // a song that only holds split tracks becomes this Library song, tracks and all
+            $song = $held ? tap($held)->update($fields) : Song::create($fields + ['slug' => $this->slugFor($meta['title']), 'created_by' => $by?->id]);
             $this->replaceChart($song, $sections);
 
             return $song;
         });
+    }
+
+    /** A song that only holds split tracks: title and artist, no chart, not in the Library. */
+    public function createUnlisted(string $title, string $artist, ?User $by = null): Song
+    {
+        return Song::create([
+            'slug' => $this->slugFor($title), 'title' => $title, 'artist' => $artist,
+            'key' => 'G', 'listed' => false, 'created_by' => $by?->id,
+        ]);
     }
 
     /** Export as ChordPro text. */

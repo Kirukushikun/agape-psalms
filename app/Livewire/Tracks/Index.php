@@ -90,6 +90,20 @@ class Index extends Component
         $requests->retry(SongRequest::findOrFail($id), auth()->user());
     }
 
+    /** Remove a request and its tracks (its song too, when the song only held the tracks). */
+    public function remove(int $id, SongRequests $requests): void
+    {
+        $req = SongRequest::with('song')->findOrFail($id);
+        try {
+            $requests->delete($req, auth()->user());
+        } catch (\DomainException $e) {
+            $this->dispatch('toast', message: $e->getMessage());
+
+            return;
+        }
+        $this->dispatch('toast', message: "Deleted {$req->song->title}");
+    }
+
     public function chooseFor(int $id): void
     {
         $this->replacing = $id;

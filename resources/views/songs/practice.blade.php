@@ -4,9 +4,13 @@
         <div class="ploading" id="pLoad" role="status"><b>Loading tracks</b><span id="pLoadN">0 of 6</span></div>
         <div class="pr">
             <div class="nav">
-                <a href="{{ route('songs.show', $song) }}" class="ib sm" style="background:rgba(255,255,255,.08)" aria-label="Close"><x-ui.icon name="chd" /></a>
+                <a href="{{ route('tracks') }}" class="ib sm" style="background:rgba(255,255,255,.08)" aria-label="Back to Tracks"><x-ui.icon name="chd" /></a>
                 <div class="tt"><b>{{ $song->title }}</b><span>Practice</span></div>
-                <a href="{{ route('songs.show', $song) }}" class="pill" style="height:36px;background:rgba(255,255,255,.08)"><x-ui.icon name="doc" :size="17" />Chart</a>
+                @if ($song->listed)
+                    <a href="{{ route('songs.show', $song) }}" class="pill" style="height:36px;background:rgba(255,255,255,.08)"><x-ui.icon name="doc" :size="17" />Chart</a>
+                @else
+                    <span style="width:60px"></span>
+                @endif
             </div>
 
             <div class="met" id="met" aria-hidden="true">

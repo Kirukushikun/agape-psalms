@@ -52,6 +52,49 @@ class TracksTest extends TestCase
             ->assertSee('Ready')->assertSee('6 stems')->assertSee(route('practice', $c->song), false);
     }
 
+    public function test_a_split_does_not_put_a_song_in_the_library(): void
+    {
+        $this->signIn(Role::Editor);
+        $req = $this->request('Hidden One');
+        $this->assertFalse($req->song->listed);
+        $this->get('/')->assertDontSee('Hidden One');
+        $this->get(route('songs.show', $req->song))->assertNotFound();
+
+        // writing it in the Library later adopts the same song, tracks and all
+        $this->allStems($req->song);
+        $song = app(SongBook::class)->create(['title' => 'Hidden One'], [['type' => 'verse', 'lines' => ['La la']]], auth()->user());
+        $this->assertSame($req->song_id, $song->id);
+        $this->assertTrue($song->fresh()->listed);
+        $this->assertSame(6, $song->tracks()->count());
+    }
+
+    public function test_deleting_a_ready_request_removes_tracks_and_a_hidden_song(): void
+    {
+        $this->signIn(Role::Leader);
+        $req = $this->request('Gone');
+        $this->allStems($req->song);
+        Livewire::test(Index::class)->call('remove', $req->id)->assertDispatched('toast');
+        $this->assertSame(0, SongRequest::count());
+        $this->assertSame(0, Song::where('title', 'Gone')->count());
+        $this->assertSame([], Storage::disk('local')->allFiles('tracks'));
+    }
+
+    public function test_deleting_keeps_a_library_song_and_refuses_a_splitting_one(): void
+    {
+        $this->signIn(Role::Leader);
+        $song = app(SongBook::class)->create(['title' => 'Kept'], [['type' => 'verse', 'lines' => ['x']]], auth()->user());
+        $req = $this->request('Kept');
+        $this->allStems($song);
+        Livewire::test(Index::class)->call('remove', $req->id);
+        $this->assertNotNull(Song::find($song->id));
+        $this->assertSame(0, $song->tracks()->count());
+
+        $busy = $this->request('Busy');
+        app(SongRequests::class)->claim(auth()->user());
+        Livewire::test(Index::class)->call('remove', $busy->id);
+        $this->assertNotNull(SongRequest::find($busy->id));
+    }
+
     public function test_new_split_route_opens_the_sheet(): void
     {
         $this->signIn();
@@ -324,6 +367,21 @@ class TracksTest extends TestCase
         $this->signIn(Role::Admin);
         $r = $this->request('Linked', 'link');
         $this->postJson(route('splitter.claim'))->assertJsonPath('youtube', route('splitter.youtube', $r))->assertJsonPath('audio', null);
+    }
+
+    public function test_a_claim_asks_for_lyrics_only_for_a_song_with_no_chart_and_no_practice_lyrics(): void
+    {
+        $this->signIn(Role::Admin);
+        $r = $this->request('Bare');
+        $this->postJson(route('splitter.claim'))->assertJsonPath('lyrics', route('practice.save', $r->song));
+
+        $this->postJson(route('splitter.release', $r));
+        $r->song->update(['practice' => ['marks' => [], 'lines' => [['text' => 'Hi', 't' => 1.0]]]]);
+        $this->postJson(route('splitter.claim'))->assertJsonPath('lyrics', null);
+
+        $this->postJson(route('splitter.release', $r));
+        $r->song->update(['practice' => null, 'lyrics' => 'Praise God from whom all blessings flow']);
+        $this->postJson(route('splitter.claim'))->assertJsonPath('lyrics', null);
     }
 
     public function test_the_youtube_route_streams_the_audio_and_cleans_up(): void

@@ -1,7 +1,8 @@
 // The splitter on the Tracks page (Admins, on a capable PC). One song at a time: a new split starts straight away on
 // this computer, and "Split now" on the first song in line starts that one; the rest wait. Each song: get its audio,
 // split it with HT-Demucs in a worker, send the six stems to the server and mark the request ready, with the three
-// stages drawn on the page. Heartbeats keep the claim alive.
+// stages drawn on the page. Heartbeats keep the claim alive. Timed lyrics come from LRCLIB and are saved as the
+// song's practice lyrics when it has no chart of its own.
 
 const $ = (s, root = document) => root.querySelector(s);
 const xsrf = () => decodeURIComponent(document.cookie.match(/(?:^|; )XSRF-TOKEN=([^;]+)/)?.[1] ?? '');
@@ -14,6 +15,49 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 // The three stages, from the overall progress (0 to 1): 1 get the audio, 2 split, 3 compress and save.
 // The server draws the same stages from the saved progress (components/tracks/stages.blade.php).
 const STAGE_ENDS = [0.05, 0.77, 1];
+
+// ---- lyrics: LRCLIB (lrclib.net), a free, open library whose lyrics are mostly timed line by line. Only the
+// song's name, artist and length are sent.
+// Video titles carry extras like "(Official Video)" or "Artist - Song"; this pulls out the song.
+function guess(title, artist) {
+  let track = title
+    .replace(/\s*[([][^)\]]*\b(official|video|audio|lyrics?|visuali[sz]er|hd|4k|remaster(ed)?|mv|m\/v)\b[^)\]]*[)\]]/gi, '')
+    .replace(/\s+\|.*$/, '')
+    .replace(/\b(official (music )?video|lyrics? video)\b/gi, '').trim();
+  let who = (artist || '').replace(/\s*-\s*topic$/i, '').replace(/vevo$/i, '').trim();
+  const dash = track.match(/^(.+?)\s+[-–—]\s+(.+)$/);
+  if (dash) [, who, track] = dash;
+  track = track.replace(/\s+(ft\.?|feat\.?|featuring)\s.*$/i, '').trim();
+  return `${track} ${who}`.trim();
+}
+function parseLrc(text) {
+  const out = [];
+  for (const row of text.split(/\r?\n/)) {
+    const words = row.replace(/\[[^\]]*\]/g, '').trim();
+    if (!words) continue;   // a gap in the singing
+    for (const m of row.matchAll(/\[(\d+):(\d+(?:\.\d+)?)\]/g)) out.push({ text: words.slice(0, 600), t: +m[1] * 60 + +m[2] });
+  }
+  return out.sort((a, b) => a.t - b.t);
+}
+// The lines to keep with the song, or null. The closest in length wins; timed lyrics only count if the version is
+// within 45 s of this one, otherwise untimed lyrics are spread evenly over the recording.
+async function lookUpLyrics(query, seconds) {
+  try {
+    const res = await fetch(`https://lrclib.net/api/search?q=${encodeURIComponent(query)}`);
+    if (!res.ok) return null;
+    const off = (x) => Math.abs(x.duration - seconds);
+    const usable = (await res.json()).filter((x) => !x.instrumental && (x.syncedLyrics || x.plainLyrics)).sort((a, b) => off(a) - off(b));
+    const timed = usable.find((x) => x.syncedLyrics && off(x) <= 45), pick = timed || usable[0];
+    if (!pick) return null;
+    let lines = timed ? parseLrc(timed.syncedLyrics) : [];
+    if (!lines.length) {
+      const words = (pick.plainLyrics || parseLrc(pick.syncedLyrics || '').map((l) => l.text).join('\n')).split(/\r?\n/).map((l) => l.trim().slice(0, 600)).filter(Boolean);
+      lines = words.map((text, i) => ({ text, t: Math.round(i * seconds / words.length * 10) / 10 }));
+      return lines.length ? { lines: lines.slice(0, 400), timed: false } : null;
+    }
+    return { lines: lines.slice(0, 400), timed: true };
+  } catch { return null; }
+}
 
 let current = null;   // the splitter of the page that is open
 let wired = false;
@@ -95,7 +139,7 @@ function makeSplitter(wire, threads) {
       const d = await res.json().catch(() => null);
       throw new Error(d?.message ?? `Couldn't get the audio (${res.status}).`);
     }
-    if (!j.audio) { j.title = decodeURIComponent(res.headers.get('X-Title') || j.title); if (card) $('[data-title]', card).textContent = j.title; }
+    if (!j.audio) { j.name = decodeURIComponent(res.headers.get('X-Title') || j.name); j.title = j.name + (j.by ? ` · ${j.by}` : ''); if (card) $('[data-title]', card).textContent = j.title; }
     const bytes = await readAll(res, 'Getting the audio');
     try { return await decode(bytes); } catch { throw new Error('That file isn\'t audio this browser can read. Upload an MP3, WAV or M4A instead.'); }
   }
@@ -159,12 +203,15 @@ function makeSplitter(wire, threads) {
     try {
       const audio = await getAudio(j);
       if (audio.left.length > MAX_MINUTES * 60 * RATE) throw new Error(`Songs longer than ${MAX_MINUTES} minutes are too big to split in the browser.`);
+      // Looks the lyrics up while the song splits, so they are usually ready first.
+      const lyricsAsk = j.lyrics ? lookUpLyrics(guess(j.name, j.by), audio.seconds) : Promise.resolve(null);
       await splitAndUpload(j, audio);
       clearInterval(beat);   // no heartbeat may land after the request is complete
       const done = await api(`${j.base}/complete`, { method: 'POST' });
       if (!done.ok) throw new Error((await done.json().catch(() => null))?.message ?? 'Couldn\'t finish the song.');
       paint('Ready. It is on the Tracks screen now.', 1);
-      window.toast?.(`${j.title} is ready.`);
+      const note = await saveLyrics(j, await lyricsAsk);
+      window.toast?.(`${j.title} is ready.${note}`);
       await sleep(2500);
     } catch (e) {
       if (ctl.signal.aborted) { await api(`${j.base}/release`, { method: 'POST' }).catch(() => {}); window.toast?.('Stopped. The song is back in line.'); }
@@ -178,6 +225,17 @@ function makeSplitter(wire, threads) {
       clearInterval(beat); dropWorker(); dropCard(); job = null;
       wire.set('localId', null);
     }
+  }
+
+  // A bonus: the song is already ready, so a failure here only means no lyrics.
+  async function saveLyrics(j, found) {
+    if (!j.lyrics) return '';
+    if (!found) return ' No lyrics found for it.';
+    try {
+      const r = await api(j.lyrics, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ lines: found.lines, marks: [] }) });
+      if (!r.ok) return ' The lyrics could not be saved.';
+    } catch { return ' The lyrics could not be saved.'; }
+    return found.timed ? ' Timed lyrics added.' : ' Lyrics added, spread evenly over the song (not timed).';
   }
 
   function stop() { ctl?.abort(); }
@@ -194,7 +252,7 @@ function makeSplitter(wire, threads) {
       if (res.status === 204) { window.toast?.('That song is no longer waiting.'); return; }
       if (!res.ok) { window.toast?.(res.status === 401 || res.status === 419 ? 'Your session ended. Reload the page and sign in.' : `The server said ${res.status}.`); return; }
       const j = await res.json();
-      j.base = `/tracks/splitter/${j.id}`; j.title = j.title + (j.artist ? ` · ${j.artist}` : '');
+      j.base = `/tracks/splitter/${j.id}`; j.name = j.title; j.by = j.artist; j.title = j.title + (j.artist ? ` · ${j.artist}` : '');
       await work(j);
     } finally {
       on = false;

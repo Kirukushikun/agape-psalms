@@ -40,6 +40,7 @@
                             <input type="file" accept="audio/*" hidden wire:model="replacement" wire:click="chooseFor({{ $f->id }})" x-on:livewire-upload-finish="$wire.replaceAudio()">
                         </label>
                         <button type="button" class="btn" wire:click="retry({{ $f->id }})"><x-ui.icon name="retry" />Try again</button>
+                        <button type="button" class="btn" wire:click="remove({{ $f->id }})" wire:confirm="Delete {{ $f->song->title }}? This can't be undone."><x-ui.icon name="trash" />Delete</button>
                     </div>
                 @endif
             </div>
@@ -59,6 +60,7 @@
                 @else
                     <span class="tag"><x-ui.icon name="clock" :size="13" />Waiting</span>
                 @endif
+                @if ($canManage || $w->requested_by === auth()->id())<button type="button" class="ib sm" aria-label="Delete" wire:click="remove({{ $w->id }})" wire:confirm="Delete {{ $w->song->title }} and its tracks? This can't be undone."><x-ui.icon name="trash" :size="17" /></button>@endif
             </div>
         </div>
     @empty
@@ -71,7 +73,10 @@
             <x-ui.art :title="$r['request']->song->title" />
             <div class="m" @style(['border:0' => $loop->last])>
                 <div class="tx"><b>{{ $r['request']->song->title }}</b><span>{{ $r['count'] }} stems · {{ \Illuminate\Support\Number::fileSize($r['size'], 0) }}</span></div>
-                <a href="{{ route('practice', $r['request']->song) }}" class="pill" style="height:32px;color:var(--acc)">Practice</a>
+                <span style="display:flex;align-items:center;gap:6px">
+                    <a href="{{ route('practice', $r['request']->song) }}" class="pill" style="height:32px;color:var(--acc)">Practice</a>
+                    @if ($canManage || $r['request']->requested_by === auth()->id())<button type="button" class="ib sm" aria-label="Delete" wire:click="remove({{ $r['request']->id }})" wire:confirm="Delete {{ $r['request']->song->title }} and its tracks? This can't be undone."><x-ui.icon name="trash" :size="17" /></button>@endif
+                </span>
             </div>
         </div>
     @endforeach

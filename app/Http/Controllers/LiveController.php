@@ -54,7 +54,7 @@ class LiveController extends Controller
         ]);
 
         $setlist = isset($data['setlist']) ? Setlist::find($data['setlist']) : null;
-        $song = Song::where('slug', $data['song'])->firstOrFail();
+        $song = Song::listed()->where('slug', $data['song'])->firstOrFail();
         // only a song that is in that setlist can be played "from" it
         if ($setlist && ! $setlist->items()->where('song_id', $song->id)->exists()) {
             $setlist = null;

@@ -34,7 +34,8 @@ class SongRequests
     public function __construct(private SongBook $book) {}
 
     /**
-     * Ask for a song's tracks. Creates the song (an empty chart) if the library does not have it yet.
+     * Ask for a song's tracks. A song the Library does not have is made unlisted: it only holds the tracks
+     * (no chart, no lyrics, not in the Library, setlists or live). Writing it in the Library later adopts it.
      *
      * @return array{0: SongRequest, 1: bool} the request, and whether it is new
      */
@@ -42,7 +43,7 @@ class SongRequests
     {
         return DB::transaction(function () use ($by, $title, $artist, $source, $link, $audio) {
             $song = Song::whereRaw('lower(title) = ?', [mb_strtolower(trim($title))])->first()
-                ?? $this->book->create(['title' => trim($title), 'artist' => trim($artist)], [], $by);
+                ?? $this->book->createUnlisted(trim($title), trim($artist), $by);
 
             if ($existing = $song->request) {
                 return [$existing, false];
@@ -82,6 +83,40 @@ class SongRequests
             return;
         }
         $req->update(['status' => RequestStatus::Pending, 'failed_reason' => null, 'claimed_by' => null, 'claimed_at' => null, 'progress' => 0]);
+    }
+
+    /**
+     * Delete a request and the tracks it made. Not while a PC is splitting it (Stop it first). A song that only
+     * held the tracks goes with them; a Library song stays, without its tracks.
+     */
+    public function delete(SongRequest $req, User $by): void
+    {
+        $this->canManage($req, $by);
+        $req->refresh();
+        if ($req->status === RequestStatus::Splitting) {
+            throw new \DomainException('This song is being split right now. Stop it first.');
+        }
+
+        DB::transaction(function () use ($req, $by) {
+            $song = $req->song;
+            Activity::record('request.deleted', $req, ['song' => $song->title], $by->id);
+            $this->purgeFiles($song);
+            $song->tracks()->delete();
+            $req->delete();
+            if (! $song->listed) {
+                $song->delete();
+            }
+        });
+    }
+
+    /** Remove a song's stem files and the source audio from the disk. */
+    public function purgeFiles(Song $song): void
+    {
+        $disk = Storage::disk(self::DISK);
+        $disk->deleteDirectory("tracks/{$song->id}");
+        if ($song->request?->source_path) {
+            $disk->delete($song->request->source_path);
+        }
     }
 
     // ---- the splitting PC --------------------------------------------------------------------

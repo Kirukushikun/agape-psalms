@@ -25,7 +25,7 @@ class Index extends Component
 
     public function openMenu(string $slug): void
     {
-        $this->menu = Song::where('slug', $slug)->value('slug');
+        $this->menu = Song::listed()->where('slug', $slug)->value('slug');
         $this->picking = false;
         if ($this->menu) {
             $this->dispatch('open-sheet', name: 'rowmenu');
@@ -41,7 +41,7 @@ class Index extends Component
     public function addToSetlist(int $setlistId, Setlists $setlists): void
     {
         Gate::authorize('edit-setlists');
-        $song = Song::where('slug', $this->menu)->firstOrFail();
+        $song = Song::listed()->where('slug', $this->menu)->firstOrFail();
         $setlist = Setlist::findOrFail($setlistId);
         $added = $setlists->addSong($setlist, $song);
         $this->reset('menu', 'picking');
@@ -52,7 +52,8 @@ class Index extends Component
     public function deleteSong(): void
     {
         Gate::authorize('edit-songs');
-        $song = Song::where('slug', $this->menu)->firstOrFail();
+        $song = Song::listed()->where('slug', $this->menu)->firstOrFail();
+        app(\App\Services\SongRequests::class)->purgeFiles($song);
         $song->delete();
         $this->reset('menu', 'picking');
         $this->dispatch('close-sheet');
@@ -62,9 +63,9 @@ class Index extends Component
     public function render()
     {
         $q = trim($this->q);
-        $total = Song::count();
+        $total = Song::listed()->count();
 
-        $query = Song::query()->select('id', 'slug', 'title', 'artist');
+        $query = Song::listed()->select('id', 'slug', 'title', 'artist');
         if ($q !== '') {
             $like = '%'.str_replace(['\\', '%', '_'], ['\\\\', '\%', '\_'], mb_strtolower($q)).'%';
             // Lyrics are searched without punctuation or line breaks, so "grace how" finds "grace! How".
@@ -91,10 +92,10 @@ class Index extends Component
         }
         ksort($groups);
 
-        $letters = Song::pluck('title')
+        $letters = Song::listed()->pluck('title')
             ->map(fn ($n) => Str::upper(Str::substr(ltrim($n, " \"'("), 0, 1)))->unique()->values()->all();
 
-        $open = $this->menu ? Song::firstWhere('slug', $this->menu) : null;
+        $open = $this->menu ? Song::listed()->firstWhere('slug', $this->menu) : null;
 
         return view('livewire.library.index', [
             'open' => $open,
