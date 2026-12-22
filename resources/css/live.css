@@ -47,5 +47,8 @@
 /* one line under the title, as in the mockup; a long setlist name is cut, never wrapped */
 .live-nav .tt > span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
 /* a song with few sections keeps buttons the mockup's size instead of one bar-wide button */
-.sdock{justify-content:center}.sc{max-width:64px}
+/* Section buttons: all the same width (they were only as wide as their letters). A long song scrolls
+   sideways instead of crushing the letters; "safe" keeps the first button reachable. */
+.sdock{justify-content:safe center;overflow-x:auto;scrollbar-width:none}.sdock::-webkit-scrollbar{display:none}
+.sc{flex:0 1 52px;width:52px;min-width:40px}   /* width, not just flex-basis: the dock sizes itself from it */
 .live-nav .tt > span span{display:inline}

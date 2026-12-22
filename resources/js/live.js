@@ -28,6 +28,7 @@ export function initLive({ role, wire, index, session, stateUrl, liveUrl, home }
             $$('#opDock .sc').forEach((b) => {
                 const j = +b.dataset.i;
                 b.className = 'sc' + (j === cur ? ' on' : j < cur ? ' done' : j === cur + 1 ? ' nx' : '');
+                if (j === cur) b.scrollIntoView({ inline: 'center', block: 'nearest' });   // a long song's dock scrolls sideways
             });
         } else {
             const name = secs()[cur]?.dataset.name;
