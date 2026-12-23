@@ -46,8 +46,8 @@
                 <p class="wl-fine">Works on iPhone, Android and computer. No app store needed.</p>
             </div>
             <div class="wl-stage" aria-hidden="true">
-                <figure class="wl-phone back"><img src="/img/screens/chart.jpg" alt="" width="390" height="844"></figure>
-                <figure class="wl-phone front"><img src="/img/screens/library.jpg" alt="" width="390" height="844"></figure>
+                <x-wl.phone class="back" src="/img/screens/chart.jpg" :lazy="false" />
+                <x-wl.phone class="front" src="/img/screens/library.jpg" :lazy="false" />
                 <div class="wl-chip c1"><span class="dot"></span>Live · Sunday service</div>
                 <div class="wl-chip c2"><b>G</b> → <b>A</b> &nbsp;transposed</div>
             </div>
@@ -78,7 +78,18 @@
                     <li><svg class="i"><use href="#check"/></svg>Each leader's key remembered for every song</li>
                 </ul>
             </div>
-            <figure class="wl-phone solo"><img src="/img/screens/chart.jpg" alt="A song chart with chords above the lyrics and key and capo controls" width="390" height="844" loading="lazy"></figure>
+            <div class="wl-chart wl-ui" data-transpose aria-label="A song chart whose chords change as the key changes" role="img">
+                <div class="whd">
+                    <div class="wttl"><b>Amazing Grace</b><span>John Newton · 3/4 · 72 bpm</span></div>
+                    <div class="wkey"><svg class="i"><use href="#minus"/></svg><span>Key <b data-key>G</b></span><svg class="i"><use href="#plus"/></svg></div>
+                </div>
+                <div class="wsec">Verse 1</div>
+                <p class="wln"><span class="wch" data-c="G">A</span>mazing <span class="wch" data-c="G7">grace!</span> How <span class="wch" data-c="C">sweet</span> the <span class="wch" data-c="G">sound</span></p>
+                <p class="wln">That <span class="wch" data-c="G">saved</span> a <span class="wch" data-c="Em">wretch</span> like <span class="wch" data-c="D">me!</span></p>
+                <p class="wln">I <span class="wch" data-c="G">once</span> was <span class="wch" data-c="G7">lost,</span> but <span class="wch" data-c="C">now</span> am <span class="wch" data-c="G">found,</span></p>
+                <p class="wln">Was <span class="wch" data-c="Em">blind,</span> but <span class="wch" data-c="D">now</span> I <span class="wch" data-c="G">see.</span></p>
+                <div class="wft"><span class="wwho"><i style="--c:#7CC4FF">AN</i>Ana leads in <b data-key>G</b></span><span class="wcapo">Capo 0</span></div>
+            </div>
         </div>
     </section>
 
@@ -96,8 +107,8 @@
                 </ul>
             </div>
             <div class="wl-pair">
-                <figure class="wl-phone"><img src="/img/screens/setlists.jpg" alt="The setlists screen" width="390" height="844" loading="lazy"></figure>
-                <figure class="wl-phone lift"><img src="/img/screens/setlist-song.jpg" alt="A song inside a setlist" width="390" height="844" loading="lazy"></figure>
+                <x-wl.phone src="/img/screens/setlists.jpg" alt="The setlists screen" />
+                <x-wl.phone class="lift" src="/img/screens/setlist-song.jpg" alt="A song inside a setlist" />
             </div>
         </div>
     </section>
@@ -109,14 +120,6 @@
                 <div class="wl-eye"><svg class="i"><use href="#wave"/></svg>Practice</div>
                 <h2>Hear your part. Mute the rest.</h2>
                 <p>Every song can come with six separate tracks. Turn up the bass, solo the vocals, slow it down without changing the pitch, and loop the bridge until it's in your hands.</p>
-                <div class="wl-stems">
-                    <span style="--c:#C9F36A"><svg class="i"><use href="#mic"/></svg>Vocals</span>
-                    <span style="--c:#7CC4FF"><svg class="i"><use href="#drum"/></svg>Drums</span>
-                    <span style="--c:#B49CFF"><svg class="i"><use href="#bass"/></svg>Bass</span>
-                    <span style="--c:#FFC46B"><svg class="i"><use href="#guitar"/></svg>Guitar</span>
-                    <span style="--c:#6BF0C8"><svg class="i"><use href="#piano"/></svg>Piano</span>
-                    <span style="--c:#FF8F8F"><svg class="i"><use href="#spark"/></svg>Other</span>
-                </div>
                 <ul class="wl-list">
                     <li><svg class="i"><use href="#check"/></svg>Speed and key change, independently</li>
                     <li><svg class="i"><use href="#check"/></svg>Loop any section, with a click track</li>
@@ -124,7 +127,33 @@
                     <li><svg class="i"><use href="#check"/></svg>Request tracks from your phone; the church computer splits the song for you</li>
                 </ul>
             </div>
-            <figure class="wl-phone solo"><img src="/img/screens/practice.jpg" alt="The practice player with stem mixer and section loop" width="390" height="844" loading="lazy"></figure>
+            <div class="wl-deck" aria-label="The practice player: lyrics that light up line by line, a mixer for the six parts, and a section loop" role="img">
+                <div class="wl-lyr wl-ui" data-lyrics>
+                    <div class="wsec">Verse 1</div>
+                    <p class="wln on"><span class="wch" data-c="G">A</span>mazing <span class="wch" data-c="G7">grace!</span> How <span class="wch" data-c="C">sweet</span> the <span class="wch" data-c="G">sound</span></p>
+                    <p class="wln">That <span class="wch" data-c="G">saved</span> a <span class="wch" data-c="Em">wretch</span> like <span class="wch" data-c="D">me!</span></p>
+                    <p class="wln">I <span class="wch" data-c="G">once</span> was <span class="wch" data-c="G7">lost,</span> but <span class="wch" data-c="C">now</span> am <span class="wch" data-c="G">found,</span></p>
+                    <p class="wln">Was <span class="wch" data-c="Em">blind,</span> but <span class="wch" data-c="D">now</span> I <span class="wch" data-c="G">see.</span></p>
+                </div>
+                <div class="wl-mix wl-ui">
+                    <div class="whd"><b>Stems</b><span>Reset</span></div>
+                    <div class="wrow" style="--c:#C9F36A;--v:74%"><span class="wic"><svg class="i"><use href="#mic"/></svg></span><span class="wn">Vocals</span><span class="wsl"><i></i></span><span class="wms">M</span><span class="wms">S</span></div>
+                    <div class="wrow mute" style="--c:#7CC4FF;--v:60%"><span class="wic"><svg class="i"><use href="#drum"/></svg></span><span class="wn">Drums</span><span class="wsl"><i></i></span><span class="wms on">M</span><span class="wms">S</span></div>
+                    <div class="wrow" style="--c:#B49CFF;--v:88%"><span class="wic"><svg class="i"><use href="#bass"/></svg></span><span class="wn">Bass</span><span class="wsl"><i></i></span><span class="wms">M</span><span class="wms">S</span></div>
+                    <div class="wrow" style="--c:#FFC46B;--v:52%"><span class="wic"><svg class="i"><use href="#guitar"/></svg></span><span class="wn">Guitar</span><span class="wsl"><i></i></span><span class="wms">M</span><span class="wms">S</span></div>
+                    <div class="wrow" style="--c:#6BF0C8;--v:66%"><span class="wic"><svg class="i"><use href="#piano"/></svg></span><span class="wn">Piano</span><span class="wsl"><i></i></span><span class="wms">M</span><span class="wms">S</span></div>
+                    <div class="wrow" style="--c:#FF8F8F;--v:40%"><span class="wic"><svg class="i"><use href="#spark"/></svg></span><span class="wn">Other</span><span class="wsl"><i></i></span><span class="wms">M</span><span class="wms">S</span></div>
+                </div>
+                <div class="wl-tp wl-ui">
+                    <div class="wsegs"><span class="on"><i></i></span><span></span><span></span></div>
+                    <div class="wlbl"><span>V1</span><span>V2</span><span>V3</span></div>
+                    <div class="wctl">
+                        <span class="wsp">Speed <b>85%</b></span>
+                        <span class="wplay"><svg class="i"><use href="#play"/></svg></span>
+                        <span class="wlp"><svg class="i"><use href="#loop"/></svg>Verse 1</span>
+                    </div>
+                </div>
+            </div>
         </div>
     </section>
 
@@ -134,10 +163,30 @@
             <div class="wl-eye"><svg class="i"><use href="#spark"/></svg>Live mode</div>
             <h2>One leader. The whole band on the same verse.</h2>
             <p class="wl-sub">The leader taps the next section and every phone on stage moves with them. No shouting "bridge!" over the drums.</p>
-            <div class="wl-live">
-                <figure class="wl-phone"><img src="/img/screens/live-leader.jpg" alt="The leader's live screen" width="390" height="844" loading="lazy"><figcaption>Leader</figcaption></figure>
+            <div class="wl-live" data-live aria-label="The leader moves to the next verse and the band's screen follows" role="img">
+                <div class="wl-lv wl-ui">
+                    <div class="wtop"><span class="wrole">Leader</span><span class="wbadge"><i></i>Live</span></div>
+                    <div class="whd"><b>Holy, Holy, Holy</b><span>6 following · Sunday service</span></div>
+                    <div class="wbody">
+                        <div class="wsc on"><div class="wsec">Verse 1</div><p class="wln"><span class="wch" data-c="D">Holy,</span> holy, <span class="wch" data-c="Bm">holy!</span> <span class="wch" data-c="G">Lord</span> God <span class="wch" data-c="D">Almighty!</span></p></div>
+                        <div class="wsc"><div class="wsec">Verse 2</div><p class="wln"><span class="wch" data-c="D">Holy,</span> holy, <span class="wch" data-c="Bm">holy!</span> <span class="wch" data-c="G">All</span> the <span class="wch" data-c="D">saints</span> adore Thee,</p></div>
+                        <div class="wsc"><div class="wsec">Verse 3</div><p class="wln"><span class="wch" data-c="D">Holy,</span> holy, <span class="wch" data-c="Bm">holy!</span> <span class="wch" data-c="G">Though</span> the <span class="wch" data-c="D">darkness</span> hide Thee,</p></div>
+                        <div class="wsc"><div class="wsec">Verse 4</div><p class="wln"><span class="wch" data-c="D">Holy,</span> holy, <span class="wch" data-c="Bm">holy!</span> <span class="wch" data-c="G">Merciful</span> and <span class="wch" data-c="D">mighty!</span></p></div>
+                    </div>
+                    <div class="wdock"><span class="on">V1</span><span>V2</span><span>V3</span><span>V4</span></div>
+                </div>
                 <div class="wl-sync" aria-hidden="true"><span></span><span></span><span></span></div>
-                <figure class="wl-phone"><img src="/img/screens/live-band.jpg" alt="A band member following along" width="390" height="844" loading="lazy"><figcaption>Band</figcaption></figure>
+                <div class="wl-lv wl-ui band">
+                    <div class="wtop"><span class="wrole">Band</span><span class="wbadge"><i></i>Live</span></div>
+                    <div class="whd"><b>Holy, Holy, Holy</b><span>Sunday service · song 2 of 4</span></div>
+                    <div class="wbody">
+                        <div class="wsc on"><div class="wsec">Verse 1</div><p class="wln"><span class="wch" data-c="D">Holy,</span> holy, <span class="wch" data-c="Bm">holy!</span> <span class="wch" data-c="G">Lord</span> God <span class="wch" data-c="D">Almighty!</span></p></div>
+                        <div class="wsc"><div class="wsec">Verse 2</div><p class="wln"><span class="wch" data-c="D">Holy,</span> holy, <span class="wch" data-c="Bm">holy!</span> <span class="wch" data-c="G">All</span> the <span class="wch" data-c="D">saints</span> adore Thee,</p></div>
+                        <div class="wsc"><div class="wsec">Verse 3</div><p class="wln"><span class="wch" data-c="D">Holy,</span> holy, <span class="wch" data-c="Bm">holy!</span> <span class="wch" data-c="G">Though</span> the <span class="wch" data-c="D">darkness</span> hide Thee,</p></div>
+                        <div class="wsc"><div class="wsec">Verse 4</div><p class="wln"><span class="wch" data-c="D">Holy,</span> holy, <span class="wch" data-c="Bm">holy!</span> <span class="wch" data-c="G">Merciful</span> and <span class="wch" data-c="D">mighty!</span></p></div>
+                    </div>
+                    <div class="wfol"><i>MA</i><span><b>Following Mark</b><small>Now on <em data-now>Verse 1</em></small></span><span class="wleave">Leave</span></div>
+                </div>
             </div>
         </div>
     </section>

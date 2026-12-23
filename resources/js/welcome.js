@@ -64,11 +64,73 @@ document.addEventListener('DOMContentLoaded', () => {
     document.querySelector(`.wl-step[data-os="${os}"]`)?.classList.add('me');
 
     // Fade sections in as they scroll into view.
-    const items = document.querySelectorAll('.wl-feat .wl-copy, .wl-phone.solo, .wl-pair, .wl-live, .wl-card, .wl-panel');
+    const items = document.querySelectorAll('.wl-feat .wl-copy, .wl-chart, .wl-deck, .wl-pair, .wl-live, .wl-card, .wl-panel');
     if ('IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
         const io = new IntersectionObserver((entries) => entries.forEach((en) => {
             if (en.isIntersecting) { en.target.classList.add('in'); io.unobserve(en.target); }
         }), { rootMargin: '0px 0px -8% 0px' });
         items.forEach((el) => { el.classList.add('wl-reveal'); io.observe(el); });
     }
+
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        lightLyrics();
+        cycleKeys();
+        followLeader();
+    }
 });
+
+// Practice card: the sung line lights up, one after another (in time with the loop bar's 9.6s sweep).
+function lightLyrics() {
+    const lines = [...document.querySelectorAll('[data-lyrics] .wln')];
+    if (!lines.length) return;
+    let at = 0;
+    setInterval(() => {
+        at = (at + 1) % lines.length;
+        lines.forEach((l, i) => { l.classList.toggle('on', i === at); l.classList.toggle('past', i < at); });
+    }, 2400);
+}
+
+// Songbook card: the key steps up and every chord follows.
+const SHARP = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+const FLAT = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'];
+const pitch = (n) => Math.max(SHARP.indexOf(n), FLAT.indexOf(n));
+
+function transpose(chord, by, flats) {
+    return chord.replace(/[A-G][#b]?/g, (n) => (flats ? FLAT : SHARP)[(pitch(n) + by + 12) % 12]);
+}
+
+function cycleKeys() {
+    const card = document.querySelector('[data-transpose]');
+    if (!card) return;
+    const chords = [...card.querySelectorAll('.wch')];
+    chords.forEach((c) => { c.dataset.o = c.dataset.c; });
+    const keys = ['G', 'A', 'Bb', 'C', 'D', 'G'];
+    let at = 0;
+    setInterval(() => {
+        at = (at + 1) % (keys.length - 1);
+        const key = keys[at], by = pitch(key) - pitch('G'), flats = /b/.test(key) || key === 'F';
+        card.classList.add('flip');
+        setTimeout(() => {
+            chords.forEach((c) => { c.dataset.c = transpose(c.dataset.o, by, flats); });
+            card.querySelectorAll('[data-key]').forEach((k) => { k.textContent = key; });
+            card.classList.remove('flip');
+        }, 250);
+    }, 2800);
+}
+
+// Live card: the leader taps the next verse; a moment later the band's screen is on it too.
+function followLeader() {
+    const box = document.querySelector('[data-live]');
+    if (!box) return;
+    const [lead, band] = box.querySelectorAll('.wl-lv');
+    const dock = [...lead.querySelectorAll('.wdock span')];
+    const mark = (card, at) => card.querySelectorAll('.wsc').forEach((s, i) => s.classList.toggle('on', i === at));
+    const now = box.querySelector('[data-now]');
+    let at = 0;
+    setInterval(() => {
+        at = (at + 1) % dock.length;
+        dock.forEach((d, i) => d.classList.toggle('on', i === at));
+        mark(lead, at);
+        setTimeout(() => { mark(band, at); now.textContent = 'Verse ' + (at + 1); }, 450);
+    }, 3000);
+}
