@@ -82,7 +82,7 @@ class SongBook
             ];
             $song = Song::create($fields + ['slug' => $this->slugFor($meta['title']), 'created_by' => $by?->id]);
             // tracks already split under this title point at the new song (a reference only)
-            SongRequest::whereNull('song_id')->whereRaw('lower(title) = ?', [mb_strtolower(trim($meta['title']))])->update(['song_id' => $song->id]);
+            SongRequest::doesntHave('songs')->whereRaw('lower(title) = ?', [mb_strtolower(trim($meta['title']))])->get()->each(fn ($r) => $r->songs()->attach($song->id));
             $this->replaceChart($song, $sections);
 
             return $song;

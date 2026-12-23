@@ -150,8 +150,8 @@ class Show extends Component
         Gate::authorize('reference-tracks');
 
         $req = SongRequest::findOrFail($requestId);
-        $linked = $req->song_id === $this->song->id;
-        $req->update(['song_id' => $linked ? null : $this->song->id]);
+        $linked = $req->songs()->whereKey($this->song->id)->exists();
+        $req->songs()->toggle($this->song->id);
         $this->dispatch('toast', message: $linked ? "Removed {$req->title} from this chart" : "{$req->title} is now a reference for this chart");
     }
 
@@ -211,9 +211,9 @@ class Show extends Component
 
         $chart = app(SongBook::class)->chart($this->song);
 
-        $ready = $this->song->references()->where('status', RequestStatus::Ready)->withCount('tracks')->orderBy('title')->get();
+        $ready = $this->song->references()->where('song_requests.status', RequestStatus::Ready)->withCount('tracks')->orderBy('title')->get();
         $pool = Gate::allows('reference-tracks')
-            ? SongRequest::with('song:id,title')->where('status', '!=', RequestStatus::Failed)->orderBy('title')->get()
+            ? SongRequest::with('songs:id,title')->where('status', '!=', RequestStatus::Failed)->orderBy('title')->get()
             : collect();
 
         return view('livewire.songs.show', [

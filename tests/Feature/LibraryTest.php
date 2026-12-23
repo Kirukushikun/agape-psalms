@@ -111,7 +111,7 @@ class LibraryTest extends TestCase
         Livewire::test(Index::class)->assertDontSee('Has practice tracks');
 
         $song = Song::first();
-        \App\Models\SongRequest::create(['title' => 'T', 'requested_by' => auth()->id(), 'source' => 'link', 'status' => 'pending', 'song_id' => $song->id]);
+        \App\Models\SongRequest::create(['title' => 'T', 'requested_by' => auth()->id(), 'source' => 'link', 'status' => 'pending'])->songs()->attach($song->id);
         Livewire::test(Index::class)->assertDontSee('Has practice tracks');   // not ready yet
 
         \App\Models\SongRequest::query()->update(['status' => 'ready']);

@@ -21,7 +21,8 @@ class PracticeTest extends TestCase
         $this->seed(\Database\Seeders\DemoSeeder::class);
         $this->signIn();
         $this->song = Song::where('slug', 'amazing-grace')->firstOrFail();
-        $this->track = SongRequest::create(['song_id' => $this->song->id, 'title' => $this->song->title, 'requested_by' => auth()->id(), 'source' => 'upload', 'status' => 'ready']);
+        $this->track = SongRequest::create(['title' => $this->song->title, 'requested_by' => auth()->id(), 'source' => 'upload', 'status' => 'ready']);
+        $this->track->songs()->attach($this->song->id);
     }
 
     private function withStems(): void
@@ -96,5 +97,24 @@ class PracticeTest extends TestCase
     public function test_the_song_menu_links_to_requesting_tracks(): void
     {
         $this->get('/songs/amazing-grace')->assertSee(route('tracks.new', ['title' => $this->song->title]), false);
+    }
+
+    public function test_the_chart_button_goes_straight_to_one_chart_and_asks_first_when_there_are_two(): void
+    {
+        $this->withStems();
+        $one = $this->get("/tracks/{$this->track->id}/practice");
+        $one->assertSee('href="'.route('songs.show', $this->song).'"', false)->assertDontSee('data-sheet="charts"', false);
+
+        $other = Song::where('slug', '!=', 'amazing-grace')->firstOrFail();
+        $this->track->songs()->attach($other->id);
+        $two = $this->get("/tracks/{$this->track->id}/practice");
+        $two->assertSee('data-sheet="charts"', false)->assertSee($other->title)->assertSee(route('songs.show', $other), false);
+    }
+
+    public function test_giving_a_reference_adds_a_chart_without_taking_the_track_from_another(): void
+    {
+        $other = Song::where('slug', '!=', 'amazing-grace')->firstOrFail();
+        \Livewire\Livewire::test(\App\Livewire\Songs\Show::class, ['song' => $other])->call('toggleReference', $this->track->id);
+        $this->assertSame(2, $this->track->songs()->count());
     }
 }

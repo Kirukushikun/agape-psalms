@@ -131,8 +131,8 @@
             <div class="lead">
                 @forelse ($pool as $t)
                     <button type="button" wire:key="ref-{{ $t->id }}" wire:click="toggleReference({{ $t->id }})">
-                        <span class="av" style="background:{{ $t->song_id === $song->id ? 'var(--acc)' : '#33333B' }};color:{{ $t->song_id === $song->id ? 'var(--accInk)' : 'inherit' }}"><x-ui.icon name="{{ $t->song_id === $song->id ? 'check' : 'wave' }}" :size="18" /></span>
-                        <span class="tx"><b>{{ $t->title }}</b><span>{{ $t->status->value === 'ready' ? 'Ready' : 'Not ready yet' }} @if ($t->song_id && $t->song_id !== $song->id) · now linked to {{ $t->song->title }}@endif</span></span>
+                        <span class="av" style="background:{{ $t->songs->contains('id', $song->id) ? 'var(--acc)' : '#33333B' }};color:{{ $t->songs->contains('id', $song->id) ? 'var(--accInk)' : 'inherit' }}"><x-ui.icon name="{{ $t->songs->contains('id', $song->id) ? 'check' : 'wave' }}" :size="18" /></span>
+                        <span class="tx"><b>{{ $t->title }}</b><span>{{ $t->status->value === 'ready' ? 'Ready' : 'Not ready yet' }} @if ($t->songs->where('id', '!=', $song->id)->isNotEmpty()) · also on {{ $t->songs->where('id', '!=', $song->id)->pluck('title')->implode(', ') }}@endif</span></span>
                     </button>
                 @empty
                     <x-ui.empty icon="wave" title="No tracks yet" text="Request practice tracks first, then link them here." />

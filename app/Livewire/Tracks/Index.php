@@ -93,7 +93,7 @@ class Index extends Component
     /** Remove a track: its request and stems. A song that points at it is untouched. */
     public function remove(int $id, SongRequests $requests): void
     {
-        $req = SongRequest::with('song')->findOrFail($id);
+        $req = SongRequest::findOrFail($id);
         try {
             $requests->delete($req, auth()->user());
         } catch (\DomainException $e) {

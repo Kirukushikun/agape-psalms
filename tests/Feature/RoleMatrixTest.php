@@ -70,7 +70,8 @@ class RoleMatrixTest extends TestCase
     {
         $slug = 'amazing-grace';
         $setlist = Setlist::first();
-        $req = SongRequest::create(['song_id' => Song::firstWhere('slug', $slug)->id, 'title' => 'Amazing Grace', 'status' => 'failed', 'source' => 'upload']);
+        $req = SongRequest::create(['title' => 'Amazing Grace', 'status' => 'failed', 'source' => 'upload']);
+        $req->songs()->attach(Song::firstWhere('slug', $slug)->id);
 
         // guest, member, editor, leader, admin
         $routes = [
@@ -108,7 +109,8 @@ class RoleMatrixTest extends TestCase
     {
         $this->as(Role::Admin);
         $song = Song::firstWhere('slug', 'amazing-grace');
-        $req = SongRequest::create(['song_id' => $song->id, 'title' => 'T', 'requested_by' => User::first()->id, 'status' => 'pending', 'source' => 'upload']);
+        $req = SongRequest::create(['title' => 'T', 'requested_by' => User::first()->id, 'status' => 'pending', 'source' => 'upload']);
+        $req->songs()->attach($song->id);
 
         foreach ([
             fn () => $this->postJson("/tracks/splitter/{$req->id}/heartbeat"),
@@ -179,7 +181,7 @@ class RoleMatrixTest extends TestCase
         $owner = User::factory()->role(Role::Member)->create();
         $song = Song::firstWhere('slug', 'amazing-grace');
         foreach ([Role::Member, Role::Editor, Role::Leader, Role::Admin] as $role) {
-            $req = SongRequest::updateOrCreate(['song_id' => $song->id], ['title' => 'T', 'requested_by' => $owner->id, 'status' => 'failed', 'failed_reason' => 'x', 'source' => 'upload']);
+            $req = SongRequest::updateOrCreate(['title' => 'T'], [ 'requested_by' => $owner->id, 'status' => 'failed', 'failed_reason' => 'x', 'source' => 'upload']);
             $this->as($role);
             $c = Livewire::test(Tracks::class)->call('retry', $req->id);
             $role->canManageTracks() ? $c->assertOk() : $c->assertForbidden();

@@ -40,7 +40,8 @@ class ScaffoldRoutesTest extends TestCase
     public function test_every_mockup_screen_has_a_route(string $url, string $title): void
     {
         if ($title === 'Practice') {   // the player needs a track with all six stems
-            $req = SongRequest::create(['song_id' => Song::where('slug', 'amazing-grace')->value('id'), 'title' => 'Amazing Grace', 'status' => 'ready', 'source' => 'upload']);
+            $req = SongRequest::create(['title' => 'Amazing Grace', 'status' => 'ready', 'source' => 'upload']);
+            $req->songs()->attach(Song::where('slug', 'amazing-grace')->value('id'));
             foreach (Stem::cases() as $s) {
                 Track::create(['song_request_id' => $req->id, 'stem' => $s, 'path' => 'x', 'size' => 1]);
             }

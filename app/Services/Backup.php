@@ -93,11 +93,11 @@ class Backup
         $disk = Storage::disk(SongRequests::DISK);
         $order = array_map(fn (Stem $s) => $s->value, Stem::cases());
 
-        return SongRequest::with(['song', 'tracks'])->where('status', RequestStatus::Ready)->orderBy('id')->get()
+        return SongRequest::with(['songs', 'tracks'])->where('status', RequestStatus::Ready)->orderBy('id')->get()
             ->filter(fn (SongRequest $r) => $r->tracks->count() === count($order) && $r->tracks->every(fn ($t) => $disk->exists($t->path)))
             ->map(fn (SongRequest $r) => [
                 'meta' => [
-                    'title' => $r->title, 'artist' => $r->artist, 'song' => $r->song?->slug, 'source' => $r->source, 'link' => $r->link,
+                    'title' => $r->title, 'artist' => $r->artist, 'song' => $r->songs->first()?->slug, 'songs' => $r->songs->pluck('slug')->all(), 'source' => $r->source, 'link' => $r->link,
                     'detected_key' => $r->detected_key, 'tempo_bpm' => $r->tempo_bpm, 'beat_offset' => $r->beat_offset,
                     'chords' => $r->chords, 'practice' => $r->practice,
                 ],
@@ -280,7 +280,7 @@ class Backup
         // practice tracks count only when the audio really came with the file (a zip)
         $sets = $hasAudio ? ($data['tracks'] ?? []) : [];
         $bySlug = Song::pluck('id', 'slug');
-        $setsHere = count(array_filter($sets, fn ($t) => ($r = $this->findRequest($t, isset($t['song']) ? ($bySlug[$t['song']] ?? null) : null)) && $r->tracks()->count() === count(Stem::cases())));
+        $setsHere = count(array_filter($sets, fn ($t) => ($r = $this->findRequest($t, $this->songIdsOf($t, $bySlug))) && $r->tracks()->count() === count(Stem::cases())));
         $bytes = array_sum(array_map(fn ($t) => array_sum(array_column($t['stems'], 'size')), $sets));
 
         return [
@@ -432,8 +432,8 @@ class Backup
     private function restoreTracks(array $sets, \ZipArchive $zip, bool $replace, ?User $by, array $bySlug, array &$out, array &$staged, array &$fresh): void
     {
         foreach ($sets as $t) {
-            $songId = isset($t['song']) ? ($bySlug[$t['song']] ?? null) : null;
-            $req = $this->findRequest($t, $songId);
+            $songIds = $this->songIdsOf($t, $bySlug);
+            $req = $this->findRequest($t, $songIds);
             $whole = $req && $req->tracks()->count() === count(Stem::cases());
             if ($whole && ! $replace) {
                 $out['tracks_kept']++;
@@ -451,9 +451,12 @@ class Backup
                 $req->update($fields);
                 $out['tracks_replaced']++;
             } else {
-                $req = SongRequest::create($fields + ['song_id' => $songId, 'requested_by' => $by?->id]);
+                $req = SongRequest::create($fields + ['requested_by' => $by?->id]);
                 $fresh[] = "tracks/r{$req->id}";
                 $out['tracks_added']++;
+            }
+            if ($songIds) {
+                $req->songs()->syncWithoutDetaching($songIds);
             }
 
             foreach ($t['stems'] as $s) {
@@ -487,11 +490,17 @@ class Backup
         return $bytes;
     }
 
-    /** The request these tracks belong to: the song's own, else one with the same title that no song claims. */
-    private function findRequest(array $t, ?int $songId): ?SongRequest
+    /** The ids of the songs a track set is given to ("songs", or the older single "song"). @return list<int> */
+    private function songIdsOf(array $t, $bySlug): array
     {
-        return ($songId ? SongRequest::firstWhere('song_id', $songId) : null)
-            ?? SongRequest::whereNull('song_id')->whereRaw('lower(title) = ?', [mb_strtolower($t['title'])])->first();
+        return collect($t['songs'] ?? (isset($t['song']) ? [$t['song']] : []))->map(fn ($slug) => $bySlug[$slug] ?? null)->filter()->unique()->values()->all();
+    }
+
+    /** The request these tracks belong to: the song's own, else one with the same title that no song claims. */
+    private function findRequest(array $t, array $songIds): ?SongRequest
+    {
+        return ($songIds ? SongRequest::whereHas('songs', fn ($q) => $q->whereIn('songs.id', $songIds))->whereRaw('lower(title) = ?', [mb_strtolower($t['title'])])->first() : null)
+            ?? SongRequest::doesntHave('songs')->whereRaw('lower(title) = ?', [mb_strtolower($t['title'])])->first();
     }
 
     // ---- helpers ------------------------------------------------------------------------------------

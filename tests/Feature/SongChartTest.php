@@ -143,7 +143,10 @@ class SongChartTest extends TestCase
 
     private function track(string $title, ?int $songId = null, string $status = 'ready'): \App\Models\SongRequest
     {
-        return \App\Models\SongRequest::create(['title' => $title, 'artist' => 'X', 'requested_by' => auth()->id(), 'source' => 'link', 'status' => $status, 'song_id' => $songId]);
+        $r = \App\Models\SongRequest::create(['title' => $title, 'artist' => 'X', 'requested_by' => auth()->id(), 'source' => 'link', 'status' => $status]);
+        $songId && $r->songs()->attach($songId);
+
+        return $r;
     }
 
     public function test_an_admin_can_point_a_chart_at_several_tracks_and_unlink_one(): void
@@ -155,12 +158,12 @@ class SongChartTest extends TestCase
         $lw = Livewire::test(Show::class, ['song' => $song])
             ->call('toggleReference', $a->id)
             ->call('toggleReference', $b->id);
-        $this->assertSame($song->id, $a->fresh()->song_id);
+        $this->assertTrue($a->songs()->whereKey($song->id)->exists());
         $this->assertSame(2, $song->references()->count());
         $lw->assertSee('Studio version')->assertSee('Live version');
 
         $lw->call('toggleReference', $a->id);
-        $this->assertNull($a->fresh()->song_id);
+        $this->assertFalse($a->songs()->whereKey($song->id)->exists());
         $this->assertSame(1, $song->references()->count());
     }
 

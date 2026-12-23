@@ -6,7 +6,10 @@
             <div class="nav">
                 <a href="{{ route('tracks') }}" class="ib sm" style="background:rgba(255,255,255,.08)" aria-label="Back to Tracks"><x-ui.icon name="chl" /></a>
                 <div class="tt"><b>{{ $track->title }}</b><span>Practice</span></div>
-                @if ($song)
+                @if ($songs->count() > 1)
+                    {{-- the track is given to several charts: ask which, in case one of them is a wrong reference --}}
+                    <button type="button" class="pill" style="height:36px;background:rgba(255,255,255,.08)" data-sheet="charts"><x-ui.icon name="doc" :size="17" />Chart</button>
+                @elseif ($song)
                     <a href="{{ route('songs.show', $song) }}" class="pill" style="height:36px;background:rgba(255,255,255,.08)"><x-ui.icon name="doc" :size="17" />Chart</a>
                 @else
                     <span style="width:60px"></span>
@@ -48,6 +51,20 @@
                 <button type="button" class="t" id="pCount" aria-label="Count-in" aria-pressed="false"><x-ui.icon name="clock" /></button>
             </div>
         </div>
+
+        @if ($songs->count() > 1)
+            <x-ui.sheet name="charts" title="Chart" sub="This track is given to {{ $songs->count() }} charts">
+                <div class="lead">
+                    @foreach ($songs as $c)
+                        <a href="{{ route('songs.show', $c) }}" style="display:flex;align-items:center;gap:14px;padding:12px 14px;border-bottom:1px solid var(--line);color:inherit;text-decoration:none">
+                            <span class="av" style="background:#33333B"><x-ui.icon name="doc" :size="18" /></span>
+                            <span class="tx"><b>{{ $c->title }}</b><span>{{ $c->artist }} · key {{ $c->key }}</span></span>
+                            <x-ui.icon name="chr" class="ch" />
+                        </a>
+                    @endforeach
+                </div>
+            </x-ui.sheet>
+        @endif
 
         <div class="pedit" id="pEdit">
             <div class="scroll edScroll"><div class="edl edList"></div></div>

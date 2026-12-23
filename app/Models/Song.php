@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 #[Fillable(['slug', 'title', 'artist', 'key', 'tempo_bpm', 'time_signature', 'lyrics', 'arrangement', 'created_by'])]
@@ -30,8 +31,8 @@ class Song extends Model
     }
 
     /** The practice tracks this chart points at. One song can have several (other versions). */
-    public function references(): HasMany
+    public function references(): BelongsToMany
     {
-        return $this->hasMany(SongRequest::class);
+        return $this->belongsToMany(SongRequest::class, 'song_request_song')->withTimestamps();
     }
 }

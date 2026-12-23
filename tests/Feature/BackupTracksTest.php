@@ -37,11 +37,14 @@ class BackupTracksTest extends TestCase
     private function ready(string $title, ?Song $song = null, string $fill = 'a'): SongRequest
     {
         $r = SongRequest::create([
-            'song_id' => $song?->id, 'title' => $title, 'artist' => 'Some Band', 'source' => 'link', 'link' => 'https://example.test/x',
+            'title' => $title, 'artist' => 'Some Band', 'source' => 'link', 'link' => 'https://example.test/x',
             'status' => RequestStatus::Ready, 'progress' => 100, 'detected_key' => 'G', 'tempo_bpm' => 92, 'beat_offset' => 0.25,
             'chords' => [['s' => 0, 'e' => 2.5, 'c' => 'G'], ['s' => 2.5, 'e' => 5, 'c' => 'D']],
             'practice' => ['lines' => [['text' => '[G]Hello there', 't' => 1.5]], 'marks' => [['type' => 'verse', 'at' => 0, 't' => null]]],
         ]);
+        if ($song) {
+            $r->songs()->attach($song->id);
+        }
         foreach (Stem::cases() as $s) {
             $bytes = str_repeat($fill.substr($s->value, 0, 1), 400).random_bytes(64);
             Storage::disk('local')->put("tracks/r{$r->id}/{$s->value}", $bytes);
@@ -162,7 +165,7 @@ class BackupTracksTest extends TestCase
         $done = $this->restoreFrom($path);
 
         $this->assertSame(1, $done['tracks_added']);
-        $new = SongRequest::firstWhere('song_id', $song->id);
+        $new = SongRequest::whereHas('songs', fn ($q) => $q->whereKey($song->id))->first();
         $this->assertSame(RequestStatus::Ready, $new->status);
         $this->assertSame('[G]Hello there', $new->practice['lines'][0]['text']);
         $this->assertSame([['s' => 0, 'e' => 2.5, 'c' => 'G'], ['s' => 2.5, 'e' => 5, 'c' => 'D']], $new->chords);
@@ -185,7 +188,7 @@ class BackupTracksTest extends TestCase
         $this->restoreFrom($path);
 
         $new = SongRequest::firstWhere('title', 'Turn it up');
-        $this->assertNull($new->song_id);
+        $this->assertSame(0, $new->songs()->count());
         unlink($path);
     }
 
@@ -399,7 +402,7 @@ class BackupTracksTest extends TestCase
         $this->assertSame(0, SongRequest::count());   // only a preview so far
 
         $c->call('restore')->assertDispatched('toast')->assertDispatched('close-sheet');
-        $this->assertSame(1, SongRequest::where('song_id', $song->id)->count());
+        $this->assertSame(1, SongRequest::whereHas('songs', fn ($q) => $q->whereKey($song->id))->count());
         $this->assertSame(6, Track::count());
     }
 

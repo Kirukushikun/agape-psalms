@@ -23,7 +23,8 @@ class PracticeController extends Controller
 
         // The practice lyrics are the track's own. They start as a copy of the song's chart if a song is linked
         // (no times: the player spreads them over the recording), otherwise empty.
-        $song = $songRequest->song;
+        $songs = $songRequest->songs;
+        $song = $songs->first();
         $chart = $song ? $book->toFlat($book->chart($song)) : ['marks' => [], 'lines' => []];
         $flat = $songRequest->practice ?? [
             'marks' => array_map(fn ($m) => ['type' => $m['type'], 'at' => $m['at'], 't' => null], $chart['marks']),
@@ -31,7 +32,7 @@ class PracticeController extends Controller
         ];
 
         return view('songs.practice', [
-            'song' => $song, 'track' => $songRequest,
+            'song' => $song, 'songs' => $songs, 'track' => $songRequest,
             'cfg' => [
                 'title' => $songRequest->title, 'url' => route('practice', $songRequest, false), 'key' => $songRequest->detected_key ?? $song?->key ?? 'G', 'bpm' => $songRequest->tempo_bpm ?? $song?->tempo_bpm, 'time' => $song?->time_signature,
                 'beatOffset' => $songRequest->beat_offset ?? 0, 'chords' => $songRequest->chords ?? [],

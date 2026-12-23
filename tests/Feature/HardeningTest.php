@@ -67,10 +67,11 @@ class HardeningTest extends TestCase
         $this->seed(\Database\Seeders\DemoSeeder::class);
         $this->signIn(Role::Admin);
         $song = Song::firstWhere('slug', 'amazing-grace');
-        $track = \App\Models\SongRequest::create(['song_id' => $song->id, 'title' => 'Amazing Grace', 'status' => 'ready', 'source' => 'upload']);
+        $track = \App\Models\SongRequest::create(['title' => 'Amazing Grace', 'status' => 'ready', 'source' => 'upload']);
+        $track->songs()->attach($song->id);
         $song->delete();
         $this->assertNotNull($track->fresh());   // a track outlives its song
-        $this->assertNull($track->fresh()->song_id);
+        $this->assertSame(0, $track->fresh()->songs()->count());
 
         foreach (['', '/export', '/edit'] as $tail) {
             $this->get("/songs/amazing-grace$tail")->assertNotFound();

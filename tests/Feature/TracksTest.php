@@ -57,20 +57,20 @@ class TracksTest extends TestCase
     {
         $this->signIn(Role::Editor);
         $req = $this->request('Hidden One');
-        $this->assertNull($req->song_id);
+        $this->assertSame(0, $req->songs()->count());
         $this->assertSame(0, Song::count());
 
         // a song written later with the same title is linked to the track
         $song = app(SongBook::class)->create(['title' => 'Hidden One'], [['type' => 'verse', 'lines' => ['La la']]], auth()->user());
-        $this->assertSame($song->id, $req->fresh()->song_id);
+        $this->assertSame([$song->id], $req->songs()->pluck('songs.id')->all());
         // and asking for a song's tracks points the track at that song
         $other = app(SongBook::class)->create(['title' => 'Has Song'], [['type' => 'verse', 'lines' => ['x']]]);
-        $this->assertSame($other->id, $this->request('Has Song')->song_id);
+        $this->assertSame([$other->id], $this->request('Has Song')->songs()->pluck('songs.id')->all());
 
         // deleting the song leaves the track
         $this->allStems($req);
         $song->delete();
-        $this->assertNull($req->fresh()->song_id);
+        $this->assertSame(0, $req->fresh()->songs()->count());
         $this->assertSame(6, $req->fresh()->tracks()->count());
     }
 

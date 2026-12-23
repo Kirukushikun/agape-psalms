@@ -47,9 +47,12 @@ class SongRequests
 
             $song = Song::whereRaw('lower(title) = ?', [mb_strtolower($title)])->first();
             $req = SongRequest::create([
-                'song_id' => $song?->id, 'title' => $title, 'artist' => trim($artist) !== '' ? trim($artist) : ($song?->artist ?? ''),
+                'title' => $title, 'artist' => trim($artist) !== '' ? trim($artist) : ($song?->artist ?? ''),
                 'requested_by' => $by->id, 'source' => $source, 'link' => $source === 'link' ? $link : null,
             ]);
+            if ($song) {
+                $req->songs()->attach($song->id);
+            }
             if ($audio) {
                 $req->update(['source_path' => $audio->storeAs('sources', $req->id.'.'.$this->ext($audio), self::DISK)]);
             }
