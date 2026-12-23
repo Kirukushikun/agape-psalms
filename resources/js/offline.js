@@ -7,10 +7,14 @@
 
 const PAGES = 'ap-pages-v1';
 const KEY = 'ap.saved';
+const ALL = 'ap.all';           // the whole-library download from Settings
+const STATIC = 'ap-static-v1';
+const TRACKS = 'ap-tracks-v1';  // practice-track audio, served by the service worker
 const STALE_MS = 12 * 60 * 60 * 1000;
 
 const read = () => { try { return JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (_) { return {}; } };
 const write = (v) => localStorage.setItem(KEY, JSON.stringify(v));
+const readAll = () => { try { return JSON.parse(localStorage.getItem(ALL) || 'null'); } catch (_) { return null; } };
 const supported = () => 'caches' in window && 'serviceWorker' in navigator;
 
 async function manifest(id) {
@@ -39,8 +43,96 @@ async function store(urls) {
     return failed;
 }
 
+/** Fetch urls into a cache, a few at a time. `skip` urls already there are left alone. Returns the urls that failed. */
+async function fill(cacheName, urls, { skip = false, onStep = () => {}, redirects = false } = {}) {
+    const cache = await caches.open(cacheName);
+    const failed = [];
+    let next = 0;
+    const worker = async () => {
+        while (next < urls.length) {
+            const u = urls[next++];
+            try {
+                if (!(skip && await cache.match(u))) {
+                    const r = await fetch(u, { credentials: 'same-origin' });
+                    if (!r.ok || (!redirects && r.redirected)) throw new Error('bad');
+                    await cache.put(u, r);
+                }
+            } catch (_) { failed.push(u); }
+            onStep();
+        }
+    };
+    await Promise.all([worker(), worker(), worker()]);
+    return failed;
+}
+
+const everything = {
+    /** What is kept on this phone: null, or { at, version, songs, setlists, tracks, bytes, withTracks }. */
+    state: () => { const a = readAll(); return a ? { ...a, urls: undefined } : null; },
+
+    /** A summary of what a download would hold (it needs a connection). */
+    async preview() {
+        const r = await fetch('/offline/everything.json', { headers: { Accept: 'application/json' }, credentials: 'same-origin' });
+        if (!r.ok) throw new Error('manifest');
+        return r.json();
+    },
+
+    /** Download everything. onProgress gets { done, total, what }. Safe to run again: it only fetches what changed. */
+    async download({ withTracks = false, onProgress = () => {} } = {}) {
+        if (!supported()) throw new Error('unsupported');
+        const m = await everything.preview();
+        const stems = withTracks ? m.stems.map((x) => x.url) : [];
+        const total = m.pages.length + m.assets.length + stems.length;
+        let done = 0;
+        const step = (what) => () => onProgress({ done: ++done, total, what });
+
+        const failedPages = await fill(PAGES, m.pages, { onStep: step('pages') });
+        if (failedPages.length === m.pages.length) throw new Error('nothing saved');
+        await fill(STATIC, m.assets, { skip: true, onStep: step('files') });
+        const failedStems = await fill(TRACKS, stems, { skip: true, onStep: step('tracks') });
+
+        // forget pages and audio that are no longer in the library, and audio if it was turned off
+        const pages = await caches.open(PAGES);
+        const mine = new Set(m.pages);
+        const keep = new Set(Object.values(read()).flatMap((x) => x.urls));
+        for (const old of readAll()?.urls ?? []) { if (!mine.has(old) && !keep.has(old)) await pages.delete(old); }
+        const tracks = await caches.open(TRACKS);
+        const want = new Set(stems);
+        for (const req of await tracks.keys()) { if (!want.has(new URL(req.url).pathname)) await tracks.delete(req); }
+
+        navigator.storage?.persist?.();
+        const state = {
+            at: Date.now(), version: m.version, songs: m.songs, setlists: m.setlists, tracks: withTracks ? m.tracks : 0, bytes: withTracks ? m.bytes : 0,
+            withTracks, urls: m.pages.filter((u) => !failedPages.includes(u)), failed: failedPages.length + failedStems.length,
+        };
+        localStorage.setItem(ALL, JSON.stringify(state));
+        return { ...state, urls: undefined };
+    },
+
+    /** Take it all off this phone (a setlist kept separately stays). */
+    async remove() {
+        const all = readAll();
+        localStorage.removeItem(ALL);
+        if (!supported()) return;
+        await caches.delete(TRACKS);
+        const keep = new Set(Object.values(read()).flatMap((x) => x.urls));
+        const pages = await caches.open(PAGES);
+        for (const u of all?.urls ?? []) { if (!keep.has(u)) await pages.delete(u); }
+    },
+
+    /** Online and idle: if the library changed (or it is a day old), bring the download up to date. */
+    async refresh() {
+        const a = readAll();
+        if (!a || !supported() || !navigator.onLine) return;
+        try {
+            const m = await everything.preview();
+            if (m.version !== a.version || Date.now() - a.at > 24 * 60 * 60 * 1000) await everything.download({ withTracks: a.withTracks });
+        } catch (e) { if (e.status === 403 || e.status === 401) await everything.remove(); }
+    },
+};
+
 const api = {
     supported,
+    all: everything,
 
     isSaved: (id) => !!read()[id],
 
@@ -63,7 +155,7 @@ const api = {
         write(all);
         if (!mine || !supported()) return;
         // keep pages another saved setlist still needs (the library page, a shared song)
-        const keep = new Set(Object.values(all).flatMap((s) => s.urls));
+        const keep = new Set([...Object.values(all).flatMap((s) => s.urls), ...(readAll()?.urls ?? [])]);
         const cache = await caches.open(PAGES);
         await Promise.all(mine.urls.filter((u) => !keep.has(u)).map((u) => cache.delete(u)));
     },
@@ -71,6 +163,7 @@ const api = {
     /** Online and idle: bring saved setlists up to date, and forget ones that no longer exist. */
     async refresh() {
         if (!supported() || !navigator.onLine) return;
+        await everything.refresh();
         for (const [id, s] of Object.entries(read())) {
             try {
                 const m = await manifest(id);
@@ -92,7 +185,8 @@ const api = {
     /** Forget everything kept on this phone. */
     async clear() {
         localStorage.removeItem(KEY);
-        if ('caches' in window) await caches.delete(PAGES);
+        localStorage.removeItem(ALL);
+        if ('caches' in window) { await caches.delete(PAGES); await caches.delete(TRACKS); }
     },
 };
 
@@ -110,7 +204,7 @@ if ('serviceWorker' in navigator) {
 }
 
 // Offline: say so, and don't let a button that needs the server fail silently.
-const bar = Object.assign(document.createElement('div'), { className: 'offbar', textContent: 'Offline · saved setlists only', hidden: true });
+const bar = Object.assign(document.createElement('div'), { className: 'offbar', textContent: 'Offline · saved pages only', hidden: true });
 bar.setAttribute('role', 'status');
 const sync = () => { bar.hidden = navigator.onLine; };
 window.addEventListener('online', sync);

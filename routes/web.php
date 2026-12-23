@@ -52,6 +52,7 @@ Route::middleware(['auth', 'active'])->group(function () {
     // What changed since a page was drawn (phones that missed the live notice ask here)
     Route::get('/changes', App\Http\Controllers\ChangesController::class)->name('changes');
 
+    Route::get('/offline/everything.json', [OfflineController::class, 'everything'])->name('offline.everything');
     Route::get('/setlists/{setlist}/offline.json', [OfflineController::class, 'setlist'])->whereNumber('setlist')->name('setlists.offline');
 
     // 05 / 06 Tracks

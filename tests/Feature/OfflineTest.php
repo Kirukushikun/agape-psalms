@@ -120,4 +120,55 @@ class OfflineTest extends TestCase
         $this->assertStringContainsString("register('/sw.js')", $js);
         $this->assertStringContainsString("document.querySelector('.authwrap')) api.clear()", $js);
     }
+
+    private function readyTrack(): \App\Models\SongRequest
+    {
+        $r = \App\Models\SongRequest::create(['title' => 'Offline One', 'requested_by' => auth()->id(), 'source' => 'upload', 'status' => 'ready']);
+        foreach (\App\Enums\Stem::cases() as $stem) {
+            \App\Models\Track::create(['song_request_id' => $r->id, 'stem' => $stem, 'path' => 'x', 'size' => 1000]);
+        }
+
+        return $r;
+    }
+
+    public function test_offline_mode_lists_every_page_the_practice_pages_and_the_audio(): void
+    {
+        $r = $this->readyTrack();
+        $m = $this->getJson(route('offline.everything'))->assertOk()->assertHeader('Cache-Control', 'no-store, private')->json();
+
+        $this->assertSame(\App\Models\Song::count(), $m['songs']);
+        $this->assertSame(\App\Models\Setlist::count(), $m['setlists']);
+        $this->assertSame(1, $m['tracks']);
+        $this->assertSame(6000, $m['bytes']);
+        $this->assertCount(6, $m['stems']);
+        $this->assertContains("/tracks/{$r->id}/stems/vocals", array_column($m['stems'], 'url'));
+        foreach (['/', '/setlists', '/songs/amazing-grace', "/tracks/{$r->id}/practice", "/setlists/{$this->sunday->id}/1"] as $page) {
+            $this->assertContains($page, $m['pages']);
+        }
+        foreach ($m['pages'] as $url) {
+            $this->assertStringStartsWith('/', $url);   // relative: works on any host
+        }
+    }
+
+    public function test_the_offline_version_changes_when_a_song_or_a_track_changes(): void
+    {
+        $before = $this->getJson(route('offline.everything'))->json('version');
+        $this->assertSame($before, $this->getJson(route('offline.everything'))->json('version'));
+
+        $this->travel(5)->minutes();
+        Song::first()->touch();
+        $afterSong = $this->getJson(route('offline.everything'))->json('version');
+        $this->assertNotSame($before, $afterSong);
+
+        $this->readyTrack();
+        $this->assertNotSame($afterSong, $this->getJson(route('offline.everything'))->json('version'));
+    }
+
+    public function test_offline_mode_is_for_signed_in_people_and_settings_offers_it(): void
+    {
+        $this->get(route('settings'))->assertOk()->assertSee('Offline mode')->assertSee('Include practice tracks');
+
+        auth()->logout();
+        $this->getJson(route('offline.everything'))->assertUnauthorized();
+    }
 }

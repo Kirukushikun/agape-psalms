@@ -41,6 +41,61 @@
         </div>
     </div>
 
+    <x-ui.section-header title="Offline mode" />
+    {{-- wire:ignore: this is all on the phone (caches and local storage), Livewire has nothing to redraw --}}
+    <div class="card" wire:ignore x-data="{
+        ok: !!window.apOffline?.supported?.(), st: null, info: null, withTracks: false, busy: false, p: 0, what: '', err: '', stale: false,
+        size(b) { return b > 1048576 ? (b / 1048576).toFixed(0) + ' MB' : Math.max(1, Math.round(b / 1024)) + ' KB'; },
+        when(t) { return new Date(t).toLocaleString([], { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }); },
+        async look() {
+            this.st = window.apOffline?.all.state() ?? null;
+            if (this.st) this.withTracks = this.st.withTracks;
+            try { this.info = await window.apOffline.all.preview(); this.stale = !!this.st && this.st.version !== this.info.version; } catch (_) { this.info = null; }
+        },
+        async go() {
+            this.busy = true; this.err = ''; this.p = 0;
+            try {
+                await window.apOffline.all.download({ withTracks: this.withTracks, onProgress: (x) => { this.p = Math.round(x.done / x.total * 100); this.what = x.what; } });
+                window.toast('Everything is saved on this phone');
+            } catch (_) { this.err = navigator.onLine ? 'Something went wrong. Try again.' : 'You need a connection to download.'; }
+            this.busy = false; await this.look();
+        },
+        async drop() { await window.apOffline.all.remove(); this.withTracks = false; window.toast('Removed from this phone'); await this.look(); },
+    }" x-init="ok && look()">
+        <template x-if="!ok">
+            <div class="opt" style="border-top:0"><x-ui.icon name="cloud" style="color:var(--t3)" /><div class="tx"><b>Offline mode</b><span>This browser can't keep files for offline use.</span></div></div>
+        </template>
+        <template x-if="ok">
+            <div>
+                <div class="opt" style="border-top:0">
+                    <x-ui.icon name="cloud" style="color:var(--acc)" />
+                    <div class="tx">
+                        <b x-text="st ? 'Saved on this phone' : 'Use the app without signal'"></b>
+                        <span x-show="!st && !busy">Download every chart, setlist and practice page so they open offline.</span>
+                        <span x-show="st && !busy"><span x-text="'Last updated ' + (st ? when(st.at) : '')"></span><span x-show="stale" style="color:var(--acc)"> · newer songs are available</span></span>
+                        <span x-show="busy" x-text="'Downloading ' + what + ' · ' + p + '%'"></span>
+                    </div>
+                    <button type="button" class="pill" :class="{ acc: !st || stale }" :disabled="busy" x-on:click="go()" x-text="busy ? '…' : (st ? 'Update' : 'Download')"></button>
+                </div>
+                <div x-show="busy" style="height:4px;margin:0 16px 12px;border-radius:2px;background:rgba(255,255,255,.08);overflow:hidden"><div style="height:100%;background:var(--acc);transition:width .2s" :style="'width:' + p + '%'"></div></div>
+                <div class="opt" x-show="st" style="display:none">
+                    <x-ui.icon name="doc" style="color:var(--acc)" />
+                    <div class="tx"><b>What's kept</b><span x-text="st ? st.songs + ' songs · ' + st.setlists + ' setlists' + (st.tracks ? ' · ' + st.tracks + ' practice tracks (' + size(st.bytes) + ')' : ' · no practice audio') : ''"></span></div>
+                </div>
+                <label class="opt" x-show="info && info.tracks > 0" style="cursor:pointer;display:none">
+                    <x-ui.icon name="wave" style="color:var(--acc)" />
+                    <div class="tx"><b>Include practice tracks</b><span x-text="info ? 'The audio of ' + info.tracks + ' songs, about ' + size(info.bytes) + '. Use Wi-Fi.' : ''"></span></div>
+                    <input type="checkbox" x-model="withTracks" :disabled="busy" style="width:22px;height:22px;accent-color:var(--acc)">
+                </label>
+                <button type="button" class="opt" x-show="st" style="display:none;width:100%;text-align:left;color:var(--red)" x-on:click="drop()" data-confirm-ok="Remove" data-confirm="Remove everything saved on this phone? You can download it again later.">
+                    <x-ui.icon name="trash" style="color:var(--red)" />
+                    <div class="tx"><b>Remove from this phone</b><span>Frees the space. Your songs on the server are untouched.</span></div>
+                </button>
+                <p x-show="err" x-text="err" style="margin:0;padding:0 16px 12px;font-size:13px;color:var(--red)"></p>
+            </div>
+        </template>
+    </div>
+
     @can('manage-people')
     <x-ui.section-header title="Team" />
     <div class="card">
