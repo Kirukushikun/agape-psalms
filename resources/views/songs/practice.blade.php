@@ -45,6 +45,7 @@
                 <button type="button" class="t" id="pPrev" aria-label="Back 15 seconds"><x-ui.icon name="back15" /></button>
                 <button type="button" class="play" id="pPlay" aria-label="Play"><x-ui.icon name="play" /></button>
                 <button type="button" class="t" id="pNext" aria-label="Forward 15 seconds"><x-ui.icon name="fwd15" /></button>
+                <button type="button" class="t" id="pCount" aria-label="Count-in" aria-pressed="false"><x-ui.icon name="clock" /></button>
             </div>
         </div>
 

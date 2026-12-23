@@ -169,12 +169,39 @@ export function initPractice(cfg) {
   sk.addEventListener('pointerup', up); sk.addEventListener('pointercancel', up);
   sk.addEventListener('click', (e) => { if (sk.dataset.dragged) return; const b = e.target.closest('.sgm'); if (!b) return; seekTo(secStart(+b.dataset.k)); });
 
+  // ---- count-in: a bar of clicks at the song's tempo (and the chosen speed) before it starts -------------
+  const BEATS = parseInt(cfg.time, 10) || 4;
+  let countTimer = 0;
+  const countOn = () => $('#pCount').classList.contains('on');
+  function click(at, accent) {
+    const o = E.ctx.createOscillator(), g = E.ctx.createGain();
+    o.frequency.value = accent ? 1500 : 1000;
+    g.gain.setValueAtTime(0.0001, at); g.gain.exponentialRampToValueAtTime(0.3, at + 0.002); g.gain.exponentialRampToValueAtTime(0.001, at + 0.05);
+    o.connect(g).connect(E.ctx.destination); o.start(at); o.stop(at + 0.06);
+  }
+  function countIn(then) {
+    const spb = 60 / (BPM * pSpeed / 100), t0 = E.ctx.currentTime + 0.08;
+    for (let b = 0; b < BEATS; b++) click(t0 + b * spb, b === 0);
+    countTimer = setTimeout(() => { countTimer = 0; then(); }, (0.08 + BEATS * spb) * 1000);
+  }
+  $('#pCount').onclick = (e) => {
+    if (!BPM) return toast('This track has no tempo yet, so there is nothing to count in.');
+    const on = e.currentTarget.classList.toggle('on');
+    e.currentTarget.setAttribute('aria-pressed', on);
+    try { localStorage.setItem('count-in', on ? '1' : '0'); } catch (_) {}
+    toast(on ? `Count-in on: ${BEATS} clicks before it starts` : 'Count-in off');
+  };
+  try { if (BPM && localStorage.getItem('count-in') === '1') { $('#pCount').classList.add('on'); $('#pCount').setAttribute('aria-pressed', 'true'); } } catch (_) {}
+
   // ---- transport ---------------------------------------------------------------------------------------
   function setPlay(on) {
     if (on && !ready) return;
+    clearTimeout(countTimer); countTimer = 0;
     if (on) {
       E.ctx.resume();
-      pPlaying = true; startSources(pPos);
+      if (countOn() && BPM && !pEdOpen()) {
+        countIn(() => { pPlaying = true; startSources(pPos); pepUI(); });   // not playing yet: the button already shows pause so a tap cancels
+      } else { pPlaying = true; startSources(pPos); }
     } else {
       if (pPlaying) pPos = position();
       pPlaying = false; stopSources();
@@ -183,7 +210,7 @@ export function initPractice(cfg) {
     $('#pPlay').setAttribute('aria-label', on ? 'Pause' : 'Play');
     pepUI();
   }
-  $('#pPlay').onclick = () => setPlay(!pPlaying);
+  $('#pPlay').onclick = () => setPlay(!pPlaying && !countTimer);
   $('#pLoopBtn').onclick = (e) => { e.currentTarget.classList.toggle('on'); rebase(); seekUpdate(); };
   $('#pPrev').onclick = () => seekTo(pPos - 15);
   $('#pNext').onclick = () => seekTo(pPos + 15);
