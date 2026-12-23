@@ -118,7 +118,7 @@
             @foreach ($versions as $v)
                 <a href="{{ route('practice', $v) }}" wire:key="ver-{{ $v->id }}" style="display:flex;align-items:center;gap:14px;padding:12px 14px;border-bottom:1px solid var(--line);color:inherit;text-decoration:none">
                     <span class="av" style="background:#33333B"><x-ui.icon name="wave" :size="18" /></span>
-                    <span class="tx"><b>{{ $v->title }}</b><span>{{ $v->artist ?: 'Practice track' }} · {{ $v->tracks_count }} stems @if ($v->detected_key) · {{ $v->detected_key }}@endif @if ($v->tempo_bpm) · {{ $v->tempo_bpm }} BPM @endif</span></span>
+                    <span class="tx"><b>{{ $v->title }}</b><span>{{ $v->artist ?: 'Practice track' }} @if ($v->detected_key) · {{ $v->detected_key }}@endif @if ($v->tempo_bpm) · {{ $v->tempo_bpm }} BPM @endif</span></span>
                     <x-ui.icon name="chr" class="ch" />
                 </a>
             @endforeach
