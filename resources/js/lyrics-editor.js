@@ -7,7 +7,7 @@
 //  - Enter splits a line (each chord stays with its half), Backspace at the start joins it to the one above
 //  - a line that is removed takes its chords with it, and the editor says so and offers Undo
 // The pure helpers are exported so they can be tested without a page.
-import { toEL, fromEL, STYPE } from './chord-editor';
+import { toEL, fromEL, STYPE, STYPES } from './chord-editor';
 
 /** The line `L` ({ text, ch }) with its text changed to `next`: where every chord ends up. */
 export function remapEdit(L, next) {
@@ -99,14 +99,76 @@ export function makeLyricsEditor(root, { onChange } = {}) {
     }
     function hide() { clearTimeout(bannerTimer); burst = null; banner.classList.remove('show'); }
 
+    // ---- the section header: tap it to change the section, copy it, add a line to it ----------------
+    let openK = null;
+    const sectionEnd = (k) => { const nx = S.MK.find((m, j) => j > k && m.at > S.MK[k].at); return nx ? nx.at : S.EL.length; };
+    // new lines get a time between the last line of the section and whatever comes next (practice lyrics)
+    const timesFor = (after, n) => {
+        const prev = S.EL[after - 1]?.t;
+        if (prev == null) return Array(n).fill(undefined);
+        const nt = S.EL[after]?.t ?? prev + 4 * (n + 1);
+        return Array.from({ length: n }, (_, i) => Math.round((prev + (nt - prev) * (i + 1) / (n + 1)) * 10) / 10);
+    };
+    const hasTimes = () => S.EL.some((L) => L.t != null);
+    function panel(k) {
+        const m = S.MK[k];
+        const box = el('div', 'lxa');
+        const types = el('div', 'lxs');
+        STYPES.forEach(([key, name, color]) => {
+            const b = el('button', key === m.type ? 'on' : '', name);
+            b.type = 'button';
+            b.style.setProperty('--c', color);
+            b.onclick = () => { m.type = key; delete m.name; openK = null; markDirty(); render(); };
+            types.append(b);
+        });
+        const acts = el('div', 'lxb');
+        const act = (text, fn) => { const b = el('button', '', text); b.type = 'button'; b.onclick = fn; acts.append(b); };
+        act('Add a line', () => {
+            const end = sectionEnd(k);
+            const [t] = timesFor(end, 1);
+            S.MK.forEach((x, j) => { if (j > k && x.at >= end) x.at += 1; });
+            S.EL.splice(end, 0, { text: '', ch: {}, t });
+            openK = null; markDirty(); render(); focusLine(end, 0);
+        });
+        act('Copy this section', () => {
+            const from = m.at, end = sectionEnd(k), n = end - from;
+            const ts = timesFor(end, n);
+            const clones = S.EL.slice(from, end).map((L, i) => ({ ...L, ch: structuredClone(L.ch || {}), seq: L.seq ? structuredClone(L.seq) : undefined, t: ts[i] }));
+            S.MK.forEach((x, j) => { if (j > k && x.at >= end) x.at += n; });
+            S.EL.splice(end, 0, ...clones);
+            S.MK.splice(k + 1, 0, { type: m.type, at: end, t: null });
+            openK = null; markDirty(); render();
+            if (hasTimes()) window.toast?.('Copied. Set its timing in Line timing.');
+        });
+        if (k > 0) act('Remove header', () => { S.MK.splice(k, 1); openK = null; markDirty(); render(); });
+        box.append(types, acts);
+        return box;
+    }
+    list.addEventListener('click', (e) => {
+        const h = e.target.closest('.lxh');
+        if (!h) return;
+        const k = +h.dataset.k;
+        openK = openK === k ? null : k;
+        render();
+    });
+
     // ---- drawing -----------------------------------------------------------------------------------
     const rows = [];
     function render() {
         list.replaceChildren();
         rows.length = 0;
-        const header = (k) => { const h = el('div', 'lxh', label(k)); const c = STYPE[S.MK[k].type]?.c; if (c) h.style.setProperty('--c', c); return h; };
+        const header = (k) => {
+            const h = el('button', 'lxh', label(k));
+            h.type = 'button';
+            h.dataset.k = k;
+            h.setAttribute('aria-expanded', String(openK === k));
+            const c = STYPE[S.MK[k].type]?.c;
+            if (c) h.style.setProperty('--c', c);
+            h.append(el('i', 'lxd', openK === k ? '\u25B4' : '\u25BE'));
+            return openK === k ? [h, panel(k)] : [h];
+        };
         S.EL.forEach((L, li) => {
-            S.MK.forEach((m, k) => { if (m.at === li) list.append(header(k)); });
+            S.MK.forEach((m, k) => { if (m.at === li) list.append(...header(k)); });
             if (L.inst) {
                 const r = el('div', 'lxi');
                 r.append(el('span', '', 'Chords only'), el('b', '', L.seq.map((c) => c.join(' - ')).join('   ')));
@@ -129,7 +191,7 @@ export function makeLyricsEditor(root, { onChange } = {}) {
             list.append(row);
             rows[li] = row;
         });
-        S.MK.forEach((m, k) => { if (m.at >= S.EL.length) list.append(header(k)); });
+        S.MK.forEach((m, k) => { if (m.at >= S.EL.length) list.append(...header(k)); });
         requestAnimationFrame(placeAll);
     }
 
@@ -283,6 +345,7 @@ export function makeLyricsEditor(root, { onChange } = {}) {
             if (times) S.EL.forEach((L, i) => { L.t = times[i]; });   // practice lyrics: each line keeps its start time
             S.MK = marks.map((m) => ({ ...m }));
             S.dirty = false;
+            openK = null;
             hide();
             render();
         },

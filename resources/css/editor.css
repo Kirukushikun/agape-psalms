@@ -143,6 +143,13 @@
 .lxList{padding-top:6px}
 .lxList[hidden],.edList[hidden]{display:none}
 .lxh{display:flex;align-items:center;gap:8px;margin:22px 0 4px;font-size:12.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--c,var(--t3))}
+.lxh{width:100%;text-align:left;background:none;border:0;padding:6px 0;cursor:pointer}
+.lxd{margin-left:auto;font-style:normal;color:var(--t3);font-size:12px}
+.lxa{margin:2px 0 8px;padding:12px;border-radius:14px;background:var(--s2);display:grid;gap:12px}
+.lxs,.lxb{display:flex;flex-wrap:wrap;gap:8px}
+.lxs button{height:34px;padding:0 13px;border-radius:999px;border:1px solid var(--line2);color:var(--c);font-size:13px;font-weight:700}
+.lxs button.on{background:var(--c);color:#111;border-color:var(--c)}
+.lxb button{height:34px;padding:0 14px;border-radius:999px;background:var(--s3,#2E2E36);color:var(--t1);font-size:13px;font-weight:600}
 .lxh::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--c,var(--t3))}
 .lxr{position:relative;padding-top:10px}
 .lxt,.lxm{display:block;width:100%;margin:0;padding:0;border:0;font:inherit;font-size:18px;line-height:52px;white-space:pre-wrap;overflow-wrap:break-word;word-break:normal}
