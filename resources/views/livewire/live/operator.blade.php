@@ -35,7 +35,7 @@
     <x-ui.sheet name="livehand" title="Hand over" sub="They become the operator. Your buttons stop working.">
         <div class="lead" style="max-height:50vh;overflow:auto">
             @foreach ($people as $p)
-                <button type="button" wire:key="hand-{{ $p->id }}" wire:click="handOver({{ $p->id }})" wire:confirm="Hand live mode over to {{ $p->name }}?">
+                <button type="button" wire:key="hand-{{ $p->id }}" wire:click="handOver({{ $p->id }})" data-confirm-ok="Hand over" data-confirm="Hand live mode over to {{ $p->name }}?">
                     <span class="av" style="background:{{ $p->gradient() }}">{{ strtoupper(substr($p->name, 0, 2)) }}</span>
                     <span class="tx"><b>{{ $p->name }}</b><span>{{ $p->instrument }}</span></span>
                 </button>

@@ -120,7 +120,7 @@
             {{-- two buttons, not one with a changing wire:confirm: Livewire keeps a confirm it has seen, so going back to "Add" would still ask --}}
             @if ($mode === 'replace')
                 <button type="button" class="anext" style="width:100%" wire:key="restore-replace" wire:click="restore" wire:loading.attr="disabled" wire:target="restore"
-                    wire:confirm="Replace the songs and setlists that match? Your changes to those will be lost.">
+                    data-confirm-ok="Replace" data-confirm="Replace the songs and setlists that match? Your changes to those will be lost.">
                     <span wire:loading.remove wire:target="restore">Restore and replace</span><span wire:loading wire:target="restore" style="display:none">Restoring…</span>
                 </button>
             @else

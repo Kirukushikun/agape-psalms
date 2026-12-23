@@ -145,7 +145,7 @@
             @endforeach
         </div>
         @can('edit-setlists')
-            <button type="button" class="btn" style="color:var(--red);margin-top:14px" wire:click="removeFromSetlist" wire:confirm="Take {{ $song['title'] }} out of this setlist?"><x-ui.icon name="trash" />Remove from setlist</button>
+            <button type="button" class="btn" style="color:var(--red);margin-top:14px" wire:click="removeFromSetlist" data-confirm="Take {{ $song['title'] }} out of this setlist?"><x-ui.icon name="trash" />Remove from setlist</button>
         @endcan
     </x-ui.sheet>
 </div>

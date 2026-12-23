@@ -91,3 +91,11 @@
 
 #bub{position:fixed;z-index:999;pointer-events:none;background:#F4F4F6;color:#111;font:700 13px var(--font);padding:5px 10px;border-radius:10px;transform:translate(-50%,-100%);opacity:0;transition:opacity .15s}
 #bub::after{content:"";position:absolute;left:50%;bottom:-5px;margin-left:-5px;border:5px solid transparent;border-top-color:#F4F4F6;border-bottom:0}
+
+/* Confirm modal (resources/js/confirm.js) */
+.cfm{position:fixed;inset:0;z-index:200;display:grid;place-items:center;padding:24px;background:rgba(0,0,0,.6);backdrop-filter:blur(3px)}
+.cfmBox{width:100%;max-width:340px;background:var(--s1,#1c1c20);border:1px solid var(--line);border-radius:20px;padding:22px 20px 16px;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+.cfmBox p{margin:0 0 18px;font-size:15px;line-height:1.45;color:var(--t1)}
+.cfmBtns{display:flex;gap:10px}
+.cfmBtns button{flex:1;height:44px;border-radius:13px;font-weight:700;font-size:15px;background:var(--s2);color:var(--t1)}
+.cfmBtns .cfmYes{background:var(--red,#FF7A7A);color:#1a0808}

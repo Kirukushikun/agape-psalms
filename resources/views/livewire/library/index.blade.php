@@ -83,7 +83,7 @@
                     <a href="{{ route('tracks.new', ['title' => $open->title]) }}" style="display:flex;align-items:center;gap:14px;padding:12px 14px;border-bottom:1px solid var(--line);color:inherit;text-decoration:none"><span class="mi" style="--c:#B49CFF"><x-ui.icon name="wave" /></span><span class="tx"><b>Request practice tracks</b></span><x-ui.icon name="chr" class="ch" /></a>
                     <a href="{{ route('songs.export', $open->slug) }}" style="display:flex;align-items:center;gap:14px;padding:12px 14px;border-bottom:1px solid var(--line);color:inherit;text-decoration:none"><span class="mi" style="--c:#6BF0C8"><x-ui.icon name="doc" /></span><span class="tx"><b>Export ChordPro</b></span><x-ui.icon name="chr" class="ch" /></a>
                     @can('edit-songs')
-                        <button type="button" class="del" wire:click="deleteSong" wire:confirm="Delete {{ $open->title }} for everyone? This can't be undone."><span class="mi" style="--c:#FF7A7A"><x-ui.icon name="trash" /></span><span class="tx"><b>Delete song</b></span></button>
+                        <button type="button" class="del" wire:click="deleteSong" data-confirm="Delete {{ $open->title }} for everyone? This can't be undone."><span class="mi" style="--c:#FF7A7A"><x-ui.icon name="trash" /></span><span class="tx"><b>Delete song</b></span></button>
                     @endcan
                 </div>
             @endif

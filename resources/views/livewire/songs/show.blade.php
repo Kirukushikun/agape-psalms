@@ -84,7 +84,7 @@
             </a>
             <a href="{{ route('songs.export', $slug) }}" style="display:flex;align-items:center;gap:14px;padding:12px 14px;border-bottom:1px solid var(--line);color:inherit;text-decoration:none"><span class="mi" style="--c:#6BF0C8"><x-ui.icon name="doc" /></span><span class="tx"><b>Export ChordPro</b><span>Downloads a .pro file</span></span><x-ui.icon name="chr" class="ch" /></a>
             @can('edit-songs')
-                <button type="button" class="del" wire:click="delete" wire:confirm="Delete {{ $song->title }} for everyone? This can't be undone."><span class="mi" style="--c:#FF7A7A"><x-ui.icon name="trash" /></span><span class="tx"><b>Delete song</b></span></button>
+                <button type="button" class="del" wire:click="delete" data-confirm="Delete {{ $song->title }} for everyone? This can't be undone."><span class="mi" style="--c:#FF7A7A"><x-ui.icon name="trash" /></span><span class="tx"><b>Delete song</b></span></button>
             @endcan
         </div>
     </x-ui.sheet>

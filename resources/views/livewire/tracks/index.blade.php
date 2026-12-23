@@ -41,7 +41,7 @@
                             <input type="file" accept="audio/*" hidden wire:model="replacement" wire:click="chooseFor({{ $f->id }})" x-on:livewire-upload-finish="$wire.replaceAudio()">
                         </label>
                         <button type="button" class="btn" wire:click="retry({{ $f->id }})"><x-ui.icon name="retry" />Try again</button>
-                        <button type="button" class="btn" wire:click="remove({{ $f->id }})" wire:confirm="Delete {{ $f->title }}? This can't be undone."><x-ui.icon name="trash" />Delete</button>
+                        <button type="button" class="btn" wire:click="remove({{ $f->id }})" data-confirm="Delete {{ $f->title }}? This can't be undone."><x-ui.icon name="trash" />Delete</button>
                     </div>
                 @endif
             </div>
@@ -61,7 +61,7 @@
                 @else
                     <span class="tag"><x-ui.icon name="clock" :size="13" />Waiting</span>
                 @endif
-                @if ($canManage || $w->requested_by === auth()->id())<button type="button" class="ib sm" aria-label="Delete" wire:click="remove({{ $w->id }})" wire:confirm="Delete {{ $w->title }} and its tracks? This can't be undone."><x-ui.icon name="trash" :size="17" /></button>@endif
+                @if ($canManage || $w->requested_by === auth()->id())<button type="button" class="ib sm" aria-label="Delete" wire:click="remove({{ $w->id }})" data-confirm="Delete {{ $w->title }} and its tracks? This can't be undone."><x-ui.icon name="trash" :size="17" /></button>@endif
             </div>
         </div>
     @empty
@@ -74,7 +74,7 @@
             <x-ui.art :title="$r['request']->title" />
             <div class="m" @style(['border:0' => $loop->last])>
                 <div class="tx"><b>{{ $r['request']->title }}</b><span>{{ $r['count'] }} stems · {{ \Illuminate\Support\Number::fileSize($r['size'], 0) }}@if ($r['request']->detected_key) · {{ $r['request']->detected_key }}@endif @if ($r['request']->tempo_bpm) · {{ $r['request']->tempo_bpm }} BPM @endif</span></div>
-                @if ($canManage || $r['request']->requested_by === auth()->id())<button type="button" class="ib sm" style="position:relative;z-index:2" aria-label="Delete" wire:click="remove({{ $r['request']->id }})" wire:confirm="Delete {{ $r['request']->title }} and its tracks? This can't be undone."><x-ui.icon name="trash" :size="17" /></button>@endif
+                @if ($canManage || $r['request']->requested_by === auth()->id())<button type="button" class="ib sm" style="position:relative;z-index:2" aria-label="Delete" wire:click="remove({{ $r['request']->id }})" data-confirm="Delete {{ $r['request']->title }} and its tracks? This can't be undone."><x-ui.icon name="trash" :size="17" /></button>@endif
             </div>
             <a href="{{ route('practice', $r['request']) }}" style="position:absolute;inset:0;z-index:1" aria-label="Practice {{ $r['request']->title }}"></a>
         </div>

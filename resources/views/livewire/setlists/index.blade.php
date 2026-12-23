@@ -68,7 +68,7 @@
                         <x-ui.art :title="$it->song->title" />
                         <a class="tx" href="{{ route('setlists.show', [$current->id, $i + 1]) }}"><b>{{ $it->song->title }}</b><span>{{ $it->song->artist }}</span></a>
                         @can('edit-setlists')
-                            <button type="button" class="rm" aria-label="Remove {{ $it->song->title }}" wire:click="removeSong({{ $it->id }})" wire:confirm="Remove {{ $it->song->title }} from {{ $current->name }}?"><x-ui.icon name="close" /></button>
+                            <button type="button" class="rm" aria-label="Remove {{ $it->song->title }}" wire:click="removeSong({{ $it->id }})" data-confirm="Remove {{ $it->song->title }} from {{ $current->name }}?"><x-ui.icon name="close" /></button>
                             <span class="grip" wire:sort:handle aria-label="Drag to reorder"><x-ui.icon name="grip" :size="18" /></span>
                         @endcan
                     </div>
@@ -104,7 +104,7 @@
             <div class="field"><select wire:model="leaderId" aria-label="Worship leader" style="width:100%;background:none;border:0;color:inherit;font:inherit;color-scheme:dark"><option value="0">Not chosen yet</option>@foreach ($people as $p)<option value="{{ $p->id }}">{{ $p->name }}</option>@endforeach</select></div>
             <div class="row" style="margin-top:18px;gap:8px">
                 @if ($editing)
-                    <button type="button" class="btn" style="flex:0 0 auto;width:auto;margin-top:0;padding:0 16px;color:var(--red)" aria-label="Delete setlist" wire:click="deleteSetlist" wire:confirm="Delete this setlist? The songs stay in the library."><x-ui.icon name="trash" /></button>
+                    <button type="button" class="btn" style="flex:0 0 auto;width:auto;margin-top:0;padding:0 16px;color:var(--red)" aria-label="Delete setlist" wire:click="deleteSetlist" data-confirm="Delete this setlist? The songs stay in the library."><x-ui.icon name="trash" /></button>
                 @endif
                 <button type="button" class="btn acc" style="margin-top:0" wire:click="saveSetlist">{{ $editing ? 'Save' : 'Create setlist' }}</button>
             </div>
