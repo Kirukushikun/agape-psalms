@@ -4,9 +4,12 @@
 <div data-watch="{{ \App\Support\Revisions::attr(['setlist:*']) }}" data-watch-home="{{ route('setlists') }}">
     <div class="lt">
         <div><div class="eyebrow"><span class="wm" role="img" aria-label="Agape Psalms" style="height:12px;opacity:.85"></span></div><h1>Setlists</h1></div>
-        @can('edit-setlists')
-            <button type="button" class="ib acc" aria-label="New setlist" wire:click="startNew"><x-ui.icon name="plus" /></button>
-        @endcan
+        <div class="row">
+            <a href="{{ route('settings') }}" wire:navigate class="ib" aria-label="Profile"><x-ui.icon name="user" /></a>
+            @can('edit-setlists')
+                <button type="button" class="ib acc" aria-label="New setlist" wire:click="startNew"><x-ui.icon name="plus" /></button>
+            @endcan
+        </div>
     </div>
 
     <div style="padding:0 20px 16px">

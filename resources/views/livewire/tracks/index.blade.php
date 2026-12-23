@@ -2,6 +2,7 @@
     <div class="lt">
         <div><div class="eyebrow"><span class="wm" role="img" aria-label="Agape Psalms" style="height:12px;opacity:.85"></span></div><h1>Tracks</h1></div>
         <div class="row">
+            <a href="{{ route('settings') }}" wire:navigate class="ib" aria-label="Profile"><x-ui.icon name="user" /></a>
             <button type="button" class="pill acc" data-sheet="new-split"><x-ui.icon name="plus" :size="18" />New split</button>
         </div>
     </div>
