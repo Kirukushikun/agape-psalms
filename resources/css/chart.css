@@ -17,6 +17,14 @@
 .sg{display:inline-flex;flex-direction:column;vertical-align:bottom;white-space:pre}
 .ch{height:21px;font-size:14px;font-weight:700;color:var(--acc);padding-right:6px}
 .dock{position:fixed;left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 24px);bottom:calc(16px + env(safe-area-inset-bottom));height:66px;border-radius:24px;border:1px solid var(--line2);display:flex;align-items:center;gap:8px;justify-content:center;padding:0 9px;box-shadow:0 18px 40px rgba(0,0,0,.6);z-index:35}
+.dock .stp{flex:0 1 auto;min-width:0}
+.dock .pp{flex:0 1 auto;min-width:0;white-space:nowrap}
+@media (max-width:400px){
+  .dock{gap:6px;padding:0 6px}
+  .dock .stp button{width:28px}
+  .dock .stp .v{min-width:32px}
+  .dock .pp{padding:0 12px;gap:6px;font-size:14px}
+}
 .stp{display:flex;align-items:center;background:rgba(255,255,255,.07);border-radius:15px;height:48px}
 .stp button{width:32px;height:48px;color:var(--t2);display:grid;place-items:center}
 .stp button svg{width:16px;height:16px}

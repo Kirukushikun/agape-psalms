@@ -113,6 +113,11 @@
 
 /* The chord sheet of both editors: docked at the bottom on a phone or tablet */
 .edSheet{position:absolute;left:0;right:0;bottom:0;z-index:50}
+/* pull the handle down to fold the chord sheet away while you edit; pull it up (or tap it) to open it again */
+.edSheet .grab{position:relative;touch-action:none;cursor:grab}
+.edSheet .grab::before{content:"";position:absolute;inset:-12px -70px -8px}
+.edSheet.min .skr,.edSheet.min .cg,.edSheet.min .field{display:none}
+.edSheet.min .grab{margin-bottom:6px}
 
 /* Wide screens: lyrics on the left, the chord panel on the right of a 1000px column, as tall as its chords */
 @media (min-width: 1040px) {

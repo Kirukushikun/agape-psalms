@@ -36,6 +36,11 @@ export function makeEditor(root,{onSave,sections,timing,now}={}){
   const timingOn=()=>timing&&E.mode==='timing';
   E.setMode=m=>{E.mode=m;root.classList.toggle('mode-timing',m==='timing');render()};
   const list=q('.edList'),scroller=q('.edScroll');
+  {const sh=q('.edSheet'),gr=q('.edSheet .grab');let y0=null;
+    gr.addEventListener('pointerdown',e=>{y0=e.clientY;gr.setPointerCapture(e.pointerId)});
+    gr.addEventListener('pointerup',e=>{if(y0==null)return;const dy=e.clientY-y0;y0=null;
+      sh.classList.toggle('min',Math.abs(dy)<8?!sh.classList.contains('min'):dy>0)});
+    gr.addEventListener('pointercancel',()=>{y0=null})}
   E.load=(lines,marks,times)=>{E.EL=lines.map(toEL);E.MK=marks.map(m=>({...m}));E.TM=times?[...times]:[];E.sel={l:0,i:0};dirty(false);render()};
   // timing (practice): every line, and every empty section, has a start time; a section starts at its first line
   const fmt=t=>t==null?'Not timed':Math.floor(t/60)+':'+(t%60).toFixed(1).padStart(4,'0');
