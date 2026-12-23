@@ -37,7 +37,12 @@
                 <button type="button" wire:click="capoDown" aria-label="Capo down"><x-ui.icon name="minus" /></button>
                 <div class="v"><b>{{ $capo }}</b></div>
                 <button type="button" wire:click="capoUp" aria-label="Capo up"><x-ui.icon name="plus" /></button>
-            </div>
+                <label class="opt" wire:ignore x-data="{ ok: !!window.apAwake?.supported?.(), on: window.apAwake?.on?.() ?? true }" x-show="ok" style="cursor:pointer;display:none">
+            <x-ui.icon name="spark" style="color:var(--acc)" />
+            <div class="tx"><b>Keep the screen on</b><span>Stops the screen going dark while the app is open</span></div>
+            <input type="checkbox" x-model="on" x-on:change="window.apAwake.set(on)" style="width:22px;height:22px;accent-color:var(--acc)">
+        </label>
+    </div>
         </div>
     </div>
 

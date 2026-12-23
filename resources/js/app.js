@@ -28,6 +28,7 @@ import './offline';
 import './echo';
 import './watch';
 import './confirm';
+import './wakelock';
 
 // Server-side toasts: $this->dispatch('toast', message: '…') from a Livewire component.
 window.addEventListener('toast', (e) => window.toast(e.detail.message ?? e.detail[0]?.message ?? 'Done'));
