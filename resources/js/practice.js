@@ -187,8 +187,8 @@ export function initPractice(cfg) {
   }
   $('#pPlay').onclick = () => setPlay(!pPlaying);
   $('#pLoopBtn').onclick = (e) => { e.currentTarget.classList.toggle('on'); rebase(); seekUpdate(); };
-  $('#pPrev').onclick = () => { const k = secAt(pPos); seekTo(secStart(pPos - secStart(k) > 2 ? k : Math.max(0, k - 1))); };
-  $('#pNext').onclick = () => seekTo(secStart(Math.min(PSEC.length - 1, secAt(pPos) + 1)));
+  $('#pPrev').onclick = () => seekTo(pPos - 15);
+  $('#pNext').onclick = () => seekTo(pPos + 15);
   $$('[data-spd]').forEach((b) => b.onclick = () => {
     pPos = position(); pSpeed = Math.max(50, Math.min(150, pSpeed + +b.dataset.spd)); $('#pSpd').textContent = pSpeed + '%';
     rebase(); metShow(); metFree0 = performance.now();

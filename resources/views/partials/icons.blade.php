@@ -15,6 +15,8 @@
     <symbol id="edit" viewBox="0 0 24 24"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></symbol>
     <symbol id="trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13"/></symbol>
     <symbol id="loop" viewBox="0 0 24 24"><path d="M17 2.5l3 3-3 3"/><path d="M4 11.5v-2a4 4 0 0 1 4-4h12"/><path d="M7 21.5l-3-3 3-3"/><path d="M20 12.5v2a4 4 0 0 1-4 4H4"/></symbol>
+    <symbol id="back15" viewBox="0 0 24 24"><path d="M12 5a8 8 0 1 1-7.5 5.2"/><path d="M12 1.5L8.5 5 12 8.5"/><text x="12" y="15.6" text-anchor="middle" font-size="7.5" font-weight="700" fill="currentColor" stroke="none" font-family="system-ui,sans-serif">15</text></symbol>
+    <symbol id="fwd15" viewBox="0 0 24 24"><path d="M12 5a8 8 0 1 0 7.5 5.2"/><path d="M12 1.5L15.5 5 12 8.5"/><text x="12" y="15.6" text-anchor="middle" font-size="7.5" font-weight="700" fill="currentColor" stroke="none" font-family="system-ui,sans-serif">15</text></symbol>
     <symbol id="prev" viewBox="0 0 24 24"><path class="f" d="M19 5.5v13a.8.8 0 0 1-1.25.66L8.5 12.66a.8.8 0 0 1 0-1.32l9.25-6.5A.8.8 0 0 1 19 5.5z"/><path d="M5.5 5v14"/></symbol>
     <symbol id="next" viewBox="0 0 24 24"><path class="f" d="M5 5.5v13a.8.8 0 0 0 1.25.66l9.25-6.5a.8.8 0 0 0 0-1.32L6.25 4.84A.8.8 0 0 0 5 5.5z"/><path d="M18.5 5v14"/></symbol>
     <symbol id="metro" viewBox="0 0 24 24"><path d="M9.2 3h5.6l4.2 18H5z"/><path d="M12 15.5l5.5-8.5"/><path d="M7.5 16h9"/></symbol>
