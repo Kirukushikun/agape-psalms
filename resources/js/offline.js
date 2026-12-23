@@ -7,6 +7,7 @@
 
 const PAGES = 'ap-pages-v1';
 const KEY = 'ap.saved';
+const AUTO = 'ap.all.auto';      // 'off' when the person turned automatic updates off
 const ALL = 'ap.all';           // the whole-library download from Settings
 const STATIC = 'ap-static-v1';
 const TRACKS = 'ap-tracks-v1';  // practice-track audio, served by the service worker
@@ -14,6 +15,8 @@ const STALE_MS = 12 * 60 * 60 * 1000;
 
 const read = () => { try { return JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (_) { return {}; } };
 const write = (v) => localStorage.setItem(KEY, JSON.stringify(v));
+// Wi-Fi (or a cable) when the browser says so; null when it can't tell (Safari on iPhone has no such API)
+const link = () => { const c = navigator.connection; if (!c || c.saveData || !c.type) return null; return ['wifi', 'ethernet'].includes(c.type); };
 const readAll = () => { try { return JSON.parse(localStorage.getItem(ALL) || 'null'); } catch (_) { return null; } };
 const supported = () => 'caches' in window && 'serviceWorker' in navigator;
 
@@ -77,9 +80,10 @@ const everything = {
     },
 
     /** Download everything. onProgress gets { done, total, what }. Safe to run again: it only fetches what changed. */
-    async download({ withTracks = false, onProgress = () => {} } = {}) {
+    async download({ withTracks = false, keepTracks = false, onProgress = () => {} } = {}) {
         if (!supported()) throw new Error('unsupported');
         const m = await everything.preview();
+        const keepOld = keepTracks && !withTracks;   // an automatic update on a connection that may be metered: leave the audio as it is
         const stems = withTracks ? m.stems.map((x) => x.url) : [];
         const total = m.pages.length + m.assets.length + stems.length;
         let done = 0;
@@ -97,12 +101,13 @@ const everything = {
         for (const old of readAll()?.urls ?? []) { if (!mine.has(old) && !keep.has(old)) await pages.delete(old); }
         const tracks = await caches.open(TRACKS);
         const want = new Set(stems);
-        for (const req of await tracks.keys()) { if (!want.has(new URL(req.url).pathname)) await tracks.delete(req); }
+        if (!keepOld) for (const req of await tracks.keys()) { if (!want.has(new URL(req.url).pathname)) await tracks.delete(req); }
+        const before = readAll();
 
         navigator.storage?.persist?.();
         const state = {
-            at: Date.now(), version: m.version, songs: m.songs, setlists: m.setlists, tracks: withTracks ? m.tracks : 0, bytes: withTracks ? m.bytes : 0,
-            withTracks, urls: m.pages.filter((u) => !failedPages.includes(u)), failed: failedPages.length + failedStems.length,
+            at: Date.now(), version: m.version, songs: m.songs, setlists: m.setlists, tracks: keepOld ? (before?.tracks ?? 0) : withTracks ? m.tracks : 0, bytes: keepOld ? (before?.bytes ?? 0) : withTracks ? m.bytes : 0,
+            withTracks: keepOld ? !!before?.withTracks : withTracks, urls: m.pages.filter((u) => !failedPages.includes(u)), failed: failedPages.length + failedStems.length,
         };
         localStorage.setItem(ALL, JSON.stringify(state));
         return { ...state, urls: undefined };
@@ -119,13 +124,25 @@ const everything = {
         for (const u of all?.urls ?? []) { if (!keep.has(u)) await pages.delete(u); }
     },
 
-    /** Online and idle: if the library changed (or it is a day old), bring the download up to date. */
-    async refresh() {
+    /** Is automatic updating on? (On unless the person turned it off.) */
+    auto: () => localStorage.getItem(AUTO) !== 'off',
+    setAuto(on) { on ? localStorage.removeItem(AUTO) : localStorage.setItem(AUTO, 'off'); },
+
+    /** Can the browser say we are on Wi-Fi? true = yes, false = mobile data, null = it can't tell. */
+    link,
+
+    /**
+     * Online and idle: if the library changed (or it is a day old), bring the download up to date.
+     * Automatic runs only when the browser confirms Wi-Fi or a cable: never on mobile data, and never
+     * on a guess. The Update button in Settings (force) always works.
+     */
+    async refresh({ force = false } = {}) {
         const a = readAll();
         if (!a || !supported() || !navigator.onLine) return;
+        if (!force && (!everything.auto() || link() !== true)) return;
         try {
             const m = await everything.preview();
-            if (m.version !== a.version || Date.now() - a.at > 24 * 60 * 60 * 1000) await everything.download({ withTracks: a.withTracks });
+            if (force || m.version !== a.version || Date.now() - a.at > 24 * 60 * 60 * 1000) await everything.download({ withTracks: a.withTracks });
         } catch (e) { if (e.status === 403 || e.status === 401) await everything.remove(); }
     },
 };
@@ -208,6 +225,9 @@ const bar = Object.assign(document.createElement('div'), { className: 'offbar', 
 bar.setAttribute('role', 'status');
 const sync = () => { bar.hidden = navigator.onLine; };
 window.addEventListener('online', sync);
+// back on a connection (or just joined Wi-Fi): catch up
+window.addEventListener('online', () => setTimeout(() => api.refresh(), 3000));
+navigator.connection?.addEventListener?.('change', () => setTimeout(() => api.refresh(), 3000));
 window.addEventListener('offline', sync);
 document.addEventListener('DOMContentLoaded', () => { document.body.appendChild(bar); sync(); });
 // wire:navigate swaps the body: put the bar back

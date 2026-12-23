@@ -44,7 +44,7 @@
     <x-ui.section-header title="Offline mode" />
     {{-- wire:ignore: this is all on the phone (caches and local storage), Livewire has nothing to redraw --}}
     <div class="card" wire:ignore x-data="{
-        ok: !!window.apOffline?.supported?.(), st: null, info: null, withTracks: false, busy: false, p: 0, what: '', err: '', stale: false,
+        ok: !!window.apOffline?.supported?.(), st: null, info: null, withTracks: false, busy: false, p: 0, what: '', err: '', stale: false, auto: window.apOffline?.all.auto?.() ?? true, wifi: window.apOffline?.all.link?.() ?? null,
         size(b) { return b > 1048576 ? (b / 1048576).toFixed(0) + ' MB' : Math.max(1, Math.round(b / 1024)) + ' KB'; },
         when(t) { return new Date(t).toLocaleString([], { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }); },
         async look() {
@@ -60,6 +60,7 @@
             } catch (_) { this.err = navigator.onLine ? 'Something went wrong. Try again.' : 'You need a connection to download.'; }
             this.busy = false; await this.look();
         },
+        setAuto() { window.apOffline.all.setAuto(this.auto); },
         async drop() { await window.apOffline.all.remove(); this.withTracks = false; window.toast('Removed from this phone'); await this.look(); },
     }" x-init="ok && look()">
         <template x-if="!ok">
@@ -82,6 +83,11 @@
                     <x-ui.icon name="doc" style="color:var(--acc)" />
                     <div class="tx"><b>What's kept</b><span x-text="st ? st.songs + ' songs · ' + st.setlists + ' setlists' + (st.tracks ? ' · ' + st.tracks + ' practice tracks (' + size(st.bytes) + ')' : ' · no practice audio') : ''"></span></div>
                 </div>
+                <label class="opt" x-show="st" style="cursor:pointer;display:none">
+                    <x-ui.icon name="cloud" style="color:var(--acc)" />
+                    <div class="tx"><b>Update on Wi-Fi</b><span x-text="wifi === null ? 'Only when this browser can confirm Wi-Fi. If it can\'t, tap Update. Never on mobile data.' : 'Keeps this up to date by itself. Never on mobile data.'"></span></div>
+                    <input type="checkbox" x-model="auto" x-on:change="setAuto()" style="width:22px;height:22px;accent-color:var(--acc)">
+                </label>
                 <label class="opt" x-show="info && info.tracks > 0" style="cursor:pointer;display:none">
                     <x-ui.icon name="wave" style="color:var(--acc)" />
                     <div class="tx"><b>Include practice tracks</b><span x-text="info ? 'The audio of ' + info.tracks + ' songs, about ' + size(info.bytes) + '. Use Wi-Fi.' : ''"></span></div>
