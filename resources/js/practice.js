@@ -265,7 +265,6 @@ export function initPractice(cfg) {
     const box = $('#lyrs'), el = $(`#lyrs .ll[data-n="${n}"]`);
     box.scrollTo({ top: el.offsetTop + el.offsetHeight / 2 - box.clientHeight * 0.32, behavior: force ? 'auto' : 'smooth' });
   }
-  $('#lyrs').addEventListener('wheel', (e) => e.preventDefault(), { passive: false });
   $('#lyrs').addEventListener('click', (e) => { const el = e.target.closest('.ll'); if (!el) return; seekTo(LYR[+el.dataset.n].t0, false); });
 
   // Verse numbering and names come from the marker types, the same way the chart numbers them.

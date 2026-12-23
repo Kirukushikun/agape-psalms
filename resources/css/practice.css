@@ -7,7 +7,7 @@
 .pr::-webkit-scrollbar{display:none}
 .lyr{margin:14px 20px 0;padding:16px 18px;border-radius:24px;background:rgba(255,255,255,.04);border:1px solid var(--line)}
 .lyr{position:relative;overflow:hidden;padding:0 !important}
-.lyrs{height:100%;overflow:hidden;padding:0 18px;touch-action:none;-webkit-mask:linear-gradient(rgba(0,0,0,.45),#000 10%,#000 78%,rgba(0,0,0,.45));mask:linear-gradient(rgba(0,0,0,.45),#000 10%,#000 78%,rgba(0,0,0,.45))}
+.lyrs{height:100%;overflow:hidden;padding:0 18px;touch-action:pan-y;-webkit-mask:linear-gradient(rgba(0,0,0,.45),#000 10%,#000 78%,rgba(0,0,0,.45));mask:linear-gradient(rgba(0,0,0,.45),#000 10%,#000 78%,rgba(0,0,0,.45))}
 .lyrs::before{content:"";display:block;height:14px}
 .lyrs::after{content:"";display:block;height:70%}
 .lyrs .lyh{font-size:clamp(11px,calc(11px + (100vw - 430px) * 0.0024),13px);font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--t3);margin:16px 0 6px}
