@@ -13,11 +13,6 @@
                 @endif
             </div>
 
-            <div class="met" id="met" aria-hidden="true">
-                <div class="mh"><span><x-ui.icon name="metro" /><b id="metBpm">{{ $cfg['bpm'] ?? '–' }}</b> BPM · {{ $cfg['time'] ?? '4/4' }}</span><span id="metMode">Free</span></div>
-                <div class="mb" id="metBars"><i></i><i></i><i></i><i></i></div>
-            </div>
-
             <div class="ks">
                 <div class="stp">
                     <button type="button" id="kDown" aria-label="Key down"><x-ui.icon name="minus" /></button>
@@ -50,7 +45,6 @@
                 <button type="button" class="t" id="pPrev" aria-label="Back 15 seconds"><x-ui.icon name="back15" /></button>
                 <button type="button" class="play" id="pPlay" aria-label="Play"><x-ui.icon name="play" /></button>
                 <button type="button" class="t" id="pNext" aria-label="Forward 15 seconds"><x-ui.icon name="fwd15" /></button>
-                <button type="button" class="t" id="pMet" aria-label="Metronome" aria-pressed="false"><x-ui.icon name="metro" /></button>
             </div>
         </div>
 

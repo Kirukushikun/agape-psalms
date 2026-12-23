@@ -43,7 +43,7 @@ class PracticeTest extends TestCase
     {
         $this->withStems();
         $this->get("/tracks/{$this->track->id}/practice")->assertOk()
-            ->assertSee('id="seek"', false)->assertSee('id="metBars"', false)->assertSee('id="mixer"', false)
+            ->assertSee('id="seek"', false)->assertDontSee('id="metBars"', false)->assertSee('id="mixer"', false)
             ->assertSee('id="lyrs"', false)->assertSee('Practice lyrics')->assertSee('Line timing')
             ->assertSee('id="kUp"', false)->assertSee('Amazing [G7]grace', false)
             ->assertSee(str_replace('/', '\/', route('tracks.stem', [$this->track, 'vocals'], false)), false);

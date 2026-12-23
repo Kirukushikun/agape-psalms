@@ -1,5 +1,5 @@
 // Practice screen: the player (six stems mixed in Web Audio, key and speed through SoundTouch), the seek line by
-// section, section looping, a metronome on the song's beat grid, the practice lyrics that follow the recording
+// section, section looping, the practice lyrics that follow the recording
 // and their editor (chords, and tap-along line timing). The page hands over its data as `cfg` (PracticeController).
 //
 // Audio graph:  each stem: AudioBufferSource -> stem gain -> master -> SoundTouchNode -> speakers
@@ -44,9 +44,8 @@ export function initPractice(cfg) {
   const BPM = cfg.bpm || 0;
   const OFF = cfg.beatOffset || 0;            // where the first beat falls in the recording, from the splitter
   const CHORDS = cfg.chords || [];            // [{s, e, c}]: what the band plays when, found in the stems
-  const BEATS = parseInt(cfg.time, 10) || 4;
   let D = 0;                                  // the recording's length, from the decoded stems
-  let pPos = 0, pPlaying = false, pSpeed = 100, pLoop = 0, semis = 0, metOn = false;
+  let pPos = 0, pPlaying = false, pSpeed = 100, pLoop = 0, semis = 0;
   const PSEC = [];                             // [code, short label, seconds] per section, rebuilt from the lyrics
   const PMK = [], PLINE = [];                  // lyric markers (a section each) and lines with start times
   let ready = false;
@@ -182,8 +181,7 @@ export function initPractice(cfg) {
     }
     $('#pPlay use').setAttribute('href', on ? '#pause' : '#play');
     $('#pPlay').setAttribute('aria-label', on ? 'Pause' : 'Play');
-    metFree0 = performance.now();
-    metShow(); pepUI();
+    pepUI();
   }
   $('#pPlay').onclick = () => setPlay(!pPlaying);
   $('#pLoopBtn').onclick = (e) => { e.currentTarget.classList.toggle('on'); rebase(); seekUpdate(); };
@@ -191,7 +189,7 @@ export function initPractice(cfg) {
   $('#pNext').onclick = () => seekTo(pPos + 15);
   $$('[data-spd]').forEach((b) => b.onclick = () => {
     pPos = position(); pSpeed = Math.max(50, Math.min(150, pSpeed + +b.dataset.spd)); $('#pSpd').textContent = pSpeed + '%';
-    rebase(); metShow(); metFree0 = performance.now();
+    rebase();
   });
   $('#kDown').onclick = () => keyStep(-1);
   $('#kUp').onclick = () => keyStep(1);
@@ -203,56 +201,8 @@ export function initPractice(cfg) {
     if (ready) { lyrBuild(); lyrUpdate(true); }   // the chords in the lyrics move with the key
   }
 
-  // ---- metronome: clicks are put on the audio clock a little ahead, on the song's own beat grid -------------
-  let metFree0 = 0, lastBeat = -1, lastShown = -1, nextFree = 0, freeN = 0;
-  function click(at, accent) {
-    const o = E.ctx.createOscillator(), g = E.ctx.createGain();
-    o.frequency.value = accent ? 1500 : 1000;
-    g.gain.setValueAtTime(0.0001, at); g.gain.exponentialRampToValueAtTime(0.25, at + 0.002); g.gain.exponentialRampToValueAtTime(0.001, at + 0.05);
-    o.connect(g).connect(E.ctx.destination); o.start(at); o.stop(at + 0.06);
-  }
-  function metShow() {
-    const m = $('#met');
-    m.classList.toggle('on', metOn); m.classList.toggle('sync', metOn && pPlaying);
-    $('#metMode').textContent = pPlaying ? 'Following the song' : 'Free · press play to sync';
-    $('#metBpm').textContent = BPM ? Math.round(BPM * pSpeed / 100) : '–';
-    $('#pMet').classList.toggle('on', metOn); $('#pMet').setAttribute('aria-pressed', metOn);
-    if (!metOn) $$('#metBars i').forEach((x) => x.classList.remove('hit'));
-    lastBeat = -1; nextFree = 0; freeN = 0;
-  }
-  $('#pMet').onclick = () => {
-    if (!BPM) return toast('This song has no tempo yet. Add one in its details.');
-    metOn = !metOn; metFree0 = performance.now(); if (E.ctx) E.ctx.resume(); metShow();
-  };
-  const metSched = () => {
-    if (!metOn || !ready) return;
-    const now = E.ctx.currentTime, spb = 60 / (BPM * speed());   // seconds between beats at this speed
-    if (pPlaying) {
-      const p = position() - OFF, nb = Math.ceil(p * BPM / 60 - 1e-6);   // beats are counted from the first one
-      if (nb < lastBeat) lastBeat = -1;                            // jumped back: a loop or a seek
-      for (let b = Math.max(nb, lastBeat + 1); ; b++) {
-        const at = now + (b * 60 / BPM - p) / speed();
-        if (at > now + 0.12) break;
-        if (at >= now) { click(at, b % BEATS === 0); lastBeat = b; }
-      }
-    } else {
-      if (nextFree < now) nextFree = now + 0.05;
-      while (nextFree < now + 0.12) { click(nextFree, freeN++ % BEATS === 0); nextFree += spb; }
-    }
-  };
-  setInterval(metSched, 25);
-  function metShowBeat(p) {
-    if (!metOn || !BPM) return;
-    const n = pPlaying ? Math.floor((p - OFF) * BPM / 60) : Math.floor((performance.now() - metFree0) / 1000 * BPM * speed() / 60);
-    if (n === lastShown) return; lastShown = n;
-    const bar = ((n % BEATS) + BEATS) % BEATS;
-    $$('#metBars i').forEach((x, j) => x.classList.toggle('hit', j === bar));
-  }
-  $('#metBars').innerHTML = Array.from({ length: BEATS }, () => '<i></i>').join('');
-
   function frame() {
     if (pPlaying) { pPos = position(); seekUpdate(); pepUI(); }
-    metShowBeat(pPos);
     requestAnimationFrame(frame);
   }
 
@@ -411,7 +361,7 @@ export function initPractice(cfg) {
     vols.fill(80); muted.fill(false); solo.fill(false);
     $$('#mixer .rng').forEach((r) => { r.value = 80; fill(r); }); $$('#mixer .ms').forEach((b) => b.classList.remove('on'));
     semis = 0; $('#pKey').textContent = cfg.key; pSpeed = 100; $('#pSpd').textContent = '100%';
-    if (ready) { applyGains(); pPos = position(); rebase(); } mixPaint(); metShow();
+    if (ready) { applyGains(); pPos = position(); rebase(); } mixPaint();
   };
 
   // ---- go ------------------------------------------------------------------------------------------------------
@@ -435,8 +385,7 @@ export function initPractice(cfg) {
     let sizeRaf = 0;
     const resize = () => { cancelAnimationFrame(sizeRaf); sizeRaf = requestAnimationFrame(size); };
     addEventListener('resize', resize);
-    $('#met').addEventListener('transitionend', (e) => { if (e.propertyName === 'max-height') resize(); });
-    size(); metShow(); requestAnimationFrame(frame);
+    size(); requestAnimationFrame(frame);
     window.practiceDebug = { state: () => ({ pos: position(), playing: pPlaying, D, semis, speed: pSpeed, sections: PSEC.map((s) => [s[1], +s[2].toFixed(1)]), loop: pLoop }), engine: E };
   }).catch((e) => {
     console.error(e);

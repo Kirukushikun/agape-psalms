@@ -40,18 +40,6 @@
 .play{width:62px;height:62px;border-radius:50%;background:var(--acc);color:var(--accInk);display:grid;place-items:center;box-shadow:0 12px 30px -8px rgba(201,243,106,.45),inset 0 1px 0 rgba(255,255,255,.5)}
 .play svg{width:26px;height:26px}
 .ks{display:flex;gap:10px;padding:10px 20px 0}
-.met{margin:0 20px;max-height:0;opacity:0;overflow:hidden;transition:max-height .3s ease,opacity .25s,margin .3s}
-.met.on{max-height:60px;opacity:1;margin-top:8px}
-.met .mh{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--t3);margin-bottom:7px;font-variant-numeric:tabular-nums}
-.met .mh span:first-child{display:flex;align-items:center;gap:5px}
-.met .mh b{color:var(--t1);font-weight:700}
-.met .mh svg{width:13px;height:13px;color:var(--acc)}
-.met #metMode{font-weight:600}
-.met.sync #metMode{color:var(--acc)}
-.mb{display:flex;gap:6px}
-.mb i{flex:1;height:8px;border-radius:4px;background:rgba(255,255,255,.09);transition:background .25s,box-shadow .25s}
-.mb i.hit{background:rgba(201,243,106,.7);transition:none}
-.mb i.hit:first-child{background:var(--acc);box-shadow:0 0 12px rgba(201,243,106,.6)}
 .ks .stp{flex:1;justify-content:space-between;background:rgba(255,255,255,.05);height:46px}
 .ks .stp button{width:44px;height:46px}
 .ks .stp .v{display:flex;align-items:baseline;gap:6px}
