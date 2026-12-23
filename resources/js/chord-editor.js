@@ -185,12 +185,13 @@ export function makeEditor(root,{onSave,sections,timing,now}={}){
    const gapY=g=>{const lns=qa('.eln');if(!lns.length)return list.getBoundingClientRect().top;
      if(g>=lns.length){const r=lns[lns.length-1].getBoundingClientRect();return r.bottom+4}
      const r=lns[g].getBoundingClientRect();return r.top+1};
+   const wide=()=>matchMedia('(min-width:1040px)').matches;
    const dotted=(c,t)=>(c?`<span style="width:8px;height:8px;border-radius:50%;background:${c}"></span>`:'')+t;
    const begin=()=>{d.on=true;if(d.el)d.el.classList.add('drag');
      ghost.innerHTML=d.k!=null?dotted(colr(E.MK[d.k]),label(d.k)):dotted(STYPE[d.type].c,STYPE[d.type].n);ghost.style.display='flex'};
    const move=e=>{ghost.style.left=e.clientX+'px';ghost.style.top=(e.clientY-46)+'px';
      const lr=list.getBoundingClientRect(),sr=scroller.getBoundingClientRect();
-     if(d.k==null&&e.clientY>sr.bottom-330){d.g=null;hs.style.display='none';return}
+     if(d.k==null&&!wide()&&e.clientY>sr.bottom-330){d.g=null;hs.style.display='none';return}
      const lo=d.k!=null&&d.k>0?E.MK[d.k-1].at:0,hi=d.k!=null&&d.k<E.MK.length-1?E.MK[d.k+1].at:E.EL.length;
      let best=lo,bd=1e9;for(let g=lo;g<=hi;g++){const dd=Math.abs(gapY(g)-e.clientY);if(dd<bd){bd=dd;best=g}}
      d.g=best;hs.style.display='block';hs.style.left=(lr.left+14)+'px';hs.style.width=(lr.width-28)+'px';hs.style.top=gapY(best)+'px';
@@ -210,9 +211,11 @@ export function makeEditor(root,{onSave,sections,timing,now}={}){
    if(skr){skr.addEventListener('pointerdown',e=>{const b=e.target.closest('.skb');if(!b)return;
        d={el:b,k:null,type:b.dataset.st,x:e.clientX,y:e.clientY,on:false,g:null,sc:false,sl:skr.scrollLeft};b.setPointerCapture(e.pointerId)});
      skr.addEventListener('pointermove',e=>{if(!d||!d.type)return;const dx=e.clientX-d.x,dy=e.clientY-d.y;
-       if(!d.on){if(d.sc){skr.scrollLeft=d.sl-dx;return}
-         if(Math.abs(dx)>6&&Math.abs(dx)>Math.abs(dy)){d.sc=true;return}
-         if(dy<-8)begin();else return}
+       if(!d.on){
+         if(wide()){if(Math.hypot(dx,dy)>8)begin();else return}   // side panel: the buttons wrap, so any direction pulls one out
+         else{if(d.sc){skr.scrollLeft=d.sl-dx;return}
+           if(Math.abs(dx)>6&&Math.abs(dx)>Math.abs(dy)){d.sc=true;return}
+           if(dy<-8)begin();else return}}
        move(e)});
      skr.addEventListener('pointerup',end);skr.addEventListener('pointercancel',end)}}
   return E}
