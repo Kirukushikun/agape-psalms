@@ -23,6 +23,7 @@ document.addEventListener('click', (e) => {
 // The heavy screens load their code only when they open, so every other page starts lighter:
 // the chord editor (chart editor; practice brings its own copy of the import), practice, the splitter.
 window.loadChordEditor = () => import('./chord-editor');
+window.loadLyricsEditor = () => import('./lyrics-editor');
 import './setlist-swipe';
 import './offline';
 import './echo';

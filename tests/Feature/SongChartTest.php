@@ -189,4 +189,25 @@ class SongChartTest extends TestCase
         $lw->assertDontSee('aria-disabled="true"', false)->assertSee(route('practice', $ready), false);
         $this->assertStringNotContainsString('href="'.route('practice', $song->references()->where('title', 'Pending one')->first()).'"', $lw->html());
     }
+
+    public function test_the_editor_has_chords_and_lyrics_tabs(): void
+    {
+        $this->get(route('songs.edit', 'amazing-grace'))
+            ->assertOk()
+            ->assertSee('data-tab="chords"', false)
+            ->assertSee('data-tab="lyrics"', false)
+            ->assertSee('lxList', false)
+            ->assertDontSee('ChordPro view comes later', false);
+    }
+
+    public function test_a_lyrics_edit_saves_through_the_chart_route_with_its_chords(): void
+    {
+        $song = Song::where('slug', 'amazing-grace')->first();
+        $flat = app(\App\Services\SongBook::class)->toFlat(app(\App\Services\SongBook::class)->chart($song));
+        $flat['lines'][0] = '[G]Oh Amazing [G7]grace! How [C]sweet the [G]s[C]ound';
+
+        $this->putJson(route('songs.chart.update', $song->slug), $flat)->assertOk();
+
+        $this->assertStringContainsString('[G]Oh Amazing [G7]grace!', app(\App\Services\SongBook::class)->export($song->fresh()));
+    }
 }

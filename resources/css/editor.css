@@ -134,3 +134,23 @@
 .eln:not(.einst) .cp2{touch-action:none}.eln:not(.einst) .cp2 i{cursor:grab}
 .eln .cp2.drag{opacity:.35}
 #pEdit.mode-timing .eln .cp2{cursor:default}
+
+/* Lyrics view of the chart editor: the words are editable, the chords float above them and follow */
+#edPhone.ly .edSheet{display:none}
+#edPhone.ly .edScroll{padding-bottom:140px !important}
+.lxList{padding-top:6px}
+.lxList[hidden],.edList[hidden]{display:none}
+.lxh{display:flex;align-items:center;gap:8px;margin:22px 0 4px;font-size:12.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--c,var(--t3))}
+.lxh::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--c,var(--t3))}
+.lxr{position:relative;padding-top:10px}
+.lxt,.lxm{display:block;width:100%;margin:0;padding:0;border:0;font:inherit;font-size:18px;line-height:52px;white-space:pre-wrap;overflow-wrap:break-word;word-break:normal}
+.lxt{position:relative;z-index:1;background:transparent;color:var(--t1);resize:none;overflow:hidden;outline:none;caret-color:var(--acc);border-radius:8px}
+.lxt:focus{background:rgba(201,243,106,.06)}
+.lxm{position:absolute;left:0;right:0;top:10px;color:transparent;pointer-events:none;user-select:none}
+.lxk{position:absolute;left:0;top:10px;z-index:2;pointer-events:none}
+.lxk b{position:absolute;white-space:nowrap;font-size:12px;font-weight:700;line-height:1;color:var(--acc);background:rgba(201,243,106,.1);border-radius:7px;padding:4px 7px;opacity:.7}
+.lxi{display:flex;align-items:center;gap:10px;margin:10px 0;padding:10px 12px;border-radius:12px;background:var(--s2);color:var(--t3);font-size:13px}
+.lxi b{font-size:14px;color:var(--t2);font-weight:600}
+.lxBanner{position:absolute;left:50%;bottom:26px;transform:translate(-50%,10px);z-index:60;display:flex;align-items:center;gap:12px;max-width:calc(100% - 32px);padding:10px 12px 10px 16px;border-radius:999px;background:#2E2E36;color:var(--t1);font-size:13.5px;font-weight:600;box-shadow:0 10px 24px rgba(0,0,0,.45);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s}
+.lxBanner.show{opacity:1;pointer-events:auto;transform:translate(-50%,0)}
+.lxBanner button{height:30px;padding:0 14px;border-radius:999px;background:var(--acc);color:var(--accInk);font-weight:700;font-size:13px}
