@@ -132,13 +132,6 @@
                 </div>
             @endif
 
-            <div class="get">
-                <b>You'll get 6 stems</b>
-                <div class="chs">
-                    @foreach ($stems as $st)<span style="--c:{{ $st->color() }}"><x-ui.icon :name="$st->icon()" />{{ $st->label() }}</span>@endforeach
-                </div>
-            </div>
-
             <div class="foot">
                 <p>{{ $canSplit ? 'This computer splits it now. Keep this page open until it is done.' : 'The church PC does the splitting. You can close the app.' }}</p>
                 <button type="button" class="big" wire:click="addToQueue" wire:loading.attr="disabled" wire:target="addToQueue,audio">Add to queue</button>
