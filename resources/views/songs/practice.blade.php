@@ -46,7 +46,7 @@
             <div class="seek" id="seek" aria-label="Song sections"></div>
             <div class="times"><span>0:00</span><span></span><span>0:00</span></div>
             <div class="tp">
-                <button type="button" class="t on" id="pLoopBtn" aria-label="Loop"><x-ui.icon name="loop" /></button>
+                <button type="button" class="t" id="pLoopBtn" aria-label="Loop"><x-ui.icon name="loop" /></button>
                 <button type="button" class="t" id="pPrev" aria-label="Previous section"><x-ui.icon name="prev" /></button>
                 <button type="button" class="play" id="pPlay" aria-label="Play"><x-ui.icon name="play" /></button>
                 <button type="button" class="t" id="pNext" aria-label="Next section"><x-ui.icon name="next" /></button>
