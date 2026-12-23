@@ -4,7 +4,7 @@
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 
-export const STYPES=[['intro','Intro','#8A8A95'],['verse','Verse','#C9F36A'],['pre','Pre-chorus','#FFC46B'],['chorus','Chorus','#7CC4FF'],['bridge','Bridge','#B49CFF'],['tag','Tag','#6BF0C8'],['outro','Outro','#8A8A95']];
+export const STYPES=[['intro','Intro','#8A8A95'],['verse','Verse','#C9F36A'],['pre','Pre-chorus','#FFC46B'],['chorus','Chorus','#7CC4FF'],['bridge','Bridge','#B49CFF'],['solo','Solo','#FF9CC8'],['tag','Tag','#6BF0C8'],['outro','Outro','#8A8A95']];
 export const STYPE=Object.fromEntries(STYPES.map(([k,n,c])=>[k,{n,c}]));
 const PALETTE=[['G','I'],['Am','ii'],['Bm','iii'],['C','IV'],['D','V'],['Em','vi'],['G7',''],['D/F#',''],['Cadd9',''],['Dsus4','']];
 const edSheetHTML=secs=>`<div class="saved edToast"><svg class="i"><use href="#check"/></svg>Saved</div>

@@ -205,6 +205,7 @@ class Live
             SectionType::Bridge => 'B',
             SectionType::Intro => 'In',
             SectionType::Outro => 'Out',
+            SectionType::Solo => 'So',
             SectionType::Tag => 'T',
         };
     }

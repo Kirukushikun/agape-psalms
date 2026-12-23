@@ -10,6 +10,7 @@ enum SectionType: string
     case Pre = 'pre';
     case Chorus = 'chorus';
     case Bridge = 'bridge';
+    case Solo = 'solo';
     case Tag = 'tag';
     case Outro = 'outro';
 
@@ -37,7 +38,8 @@ enum SectionType: string
             'intro' => self::Intro,
             'outro', 'ending', 'end' => self::Outro,
             'tag' => self::Tag,
-            'interlude', 'instrumental', 'solo' => self::Bridge,
+            'solo' => self::Solo,
+            'interlude', 'instrumental' => self::Bridge,
             default => null,
         };
     }

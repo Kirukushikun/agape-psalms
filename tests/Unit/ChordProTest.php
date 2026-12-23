@@ -19,6 +19,15 @@ class ChordProTest extends TestCase
         $this->assertSame(SectionType::Chorus, $c['sections'][1]['type']);
     }
 
+    public function test_a_solo_section_stays_a_solo(): void
+    {
+        $c = ChordPro::parse("{start_of_solo}\n[G]la la\n{end_of_solo}\n");
+
+        $this->assertSame(SectionType::Solo, $c['sections'][0]['type']);
+        $this->assertSame('Solo', SectionType::Solo->label());
+        $this->assertSame('solo', SectionType::Solo->directive());
+    }
+
     public function test_round_trip_keeps_everything(): void
     {
         $chart = [

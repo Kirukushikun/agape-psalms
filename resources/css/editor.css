@@ -138,6 +138,8 @@
 /* Lyrics view of the chart editor: the words are editable, the chords float above them and follow */
 #edPhone.ly .edSheet{display:none}
 #edPhone.ly .edScroll{padding-bottom:140px !important}
+#pEdit.ly .edSheet,#pEdit.ly .edToast{display:none}
+#pEdit.ly .edScroll{padding-bottom:140px !important}
 .lxList{padding-top:6px}
 .lxList[hidden],.edList[hidden]{display:none}
 .lxh{display:flex;align-items:center;gap:8px;margin:22px 0 4px;font-size:12.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--c,var(--t3))}

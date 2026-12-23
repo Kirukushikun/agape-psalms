@@ -197,6 +197,11 @@ export function makeLyricsEditor(root, { onChange } = {}) {
         let dropped = 0;
         parts = parts.map((p) => { if (p.text === '' && chordCount(p)) { dropped += chordCount(p); return { text: '', ch: {} }; } return p; });
 
+        // practice lyrics: a line cut in pieces shares out its time up to the next line
+        if (L.t != null) {
+            const nt = S.EL[li + 1]?.t ?? L.t + 4;
+            parts.forEach((p, n) => { p.t = Math.round((L.t + (nt - L.t) * n / parts.length) * 10) / 10; });
+        }
         S.EL.splice(li, 1, ...parts);
         shiftMarks(li, parts.length - 1);
         markDirty();
@@ -216,7 +221,9 @@ export function makeLyricsEditor(root, { onChange } = {}) {
 
     function join(li) {            // line li goes up into the one above
         const at = S.EL[li - 1].text.length;
-        S.EL.splice(li - 1, 2, joinLines(S.EL[li - 1], S.EL[li]));
+        const joined = joinLines(S.EL[li - 1], S.EL[li]);
+        joined.t = S.EL[li - 1].t;
+        S.EL.splice(li - 1, 2, joined);
         shiftMarks(li, -1);
         markDirty();
         render();
@@ -271,8 +278,9 @@ export function makeLyricsEditor(root, { onChange } = {}) {
     });
 
     return {
-        load(lines, marks) {
+        load(lines, marks, times) {
             S.EL = lines.map(toEL);
+            if (times) S.EL.forEach((L, i) => { L.t = times[i]; });   // practice lyrics: each line keeps its start time
             S.MK = marks.map((m) => ({ ...m }));
             S.dirty = false;
             hide();
@@ -287,6 +295,7 @@ export function makeLyricsEditor(root, { onChange } = {}) {
             before[S.EL.length] = n;
             return {
                 lines: S.EL.filter((_, i) => keep[i]).map(fromEL),
+                times: S.EL.filter((_, i) => keep[i]).map((L) => L.t),
                 marks: S.MK.map((m) => ({ ...m, at: before[Math.min(m.at, S.EL.length)] })),
             };
         },

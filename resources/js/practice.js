@@ -6,6 +6,7 @@
 // Speed is source.playbackRate AND the SoundTouch node's playbackRate (the node cancels the pitch change);
 // key is the node's pitchSemitones. If the worklet cannot load, speed still works (pitch follows) and the key is locked.
 import * as ChordEditor from './chord-editor';
+import { makeLyricsEditor } from './lyrics-editor';
 import { parse } from './chordpro';
 import { decodeStem } from './ogg-opus';
 import { SoundTouchNode } from '@soundtouchjs/audio-worklet';
@@ -18,10 +19,10 @@ const fill = (r) => r.style.setProperty('--p', ((r.value - r.min) / (r.max - r.m
 const mmss = (t) => Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padStart(2, '0');
 const toast = (m) => window.toast(m);
 
-const TY = { intro: 'i', verse: 'v', pre: 'p', chorus: 'c', bridge: 'b', tag: 't', outro: 'o' };
-const COL = { x: '#C9F36A', i: '#8A8A95', o: '#8A8A95', v: '#C9F36A', p: '#FFC46B', c: '#7CC4FF', b: '#B49CFF', t: '#6BF0C8' };
-const HEAD = { x: 'Song', i: 'Intro', o: 'Outro', c: 'Chorus', b: 'Bridge', p: 'Pre-chorus', t: 'Tag' };
-const SHORT = { x: 'All', i: 'In', o: 'Out', c: 'C', b: 'B', p: 'PC', t: 'T' };
+const TY = { intro: 'i', verse: 'v', pre: 'p', chorus: 'c', bridge: 'b', solo: 's', tag: 't', outro: 'o' };
+const COL = { x: '#C9F36A', i: '#8A8A95', o: '#8A8A95', v: '#C9F36A', p: '#FFC46B', c: '#7CC4FF', b: '#B49CFF', s: '#FF9CC8', t: '#6BF0C8' };
+const HEAD = { x: 'Song', i: 'Intro', o: 'Outro', c: 'Chorus', b: 'Bridge', s: 'Solo', p: 'Pre-chorus', t: 'Tag' };
+const SHORT = { x: 'All', i: 'In', o: 'Out', c: 'C', b: 'B', s: 'So', p: 'PC', t: 'T' };
 
 // Key names the way a band writes them: Bb not A#, but F# not Gb.
 const MAJ = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'];
@@ -340,14 +341,35 @@ export function initPractice(cfg) {
       .then((r) => { if (!r.ok) throw new Error(r.status); toast('Practice lyrics saved'); })
       .catch(() => toast("Couldn't save the practice lyrics. Try again."));
   }
+  // the Lyrics tab: edit the words, the chords follow them and every line keeps its time
+  const pLy = makeLyricsEditor($('#pEdit'));
+  let pTab = 'chords';
+  const lySet = (on) => {
+    pTab = on ? 'lyrics' : 'chords';
+    $('#pEdit').classList.toggle('ly', on); $('#pEdit').classList.toggle('mode-timing', false);
+    $('#pEdit .edList').hidden = on; $('#pEdit .lxList').hidden = !on;
+    $('#pEdit .edScroll').scrollTo({ top: 0 });
+  };
+  const lyBack = () => {                       // words changed in the Lyrics tab go back into the chord editor and are saved
+    if (!pLy.isDirty()) return;
+    const o = pLy.lines(); pLy.clean();
+    pEd.load(o.lines, o.marks, o.times); pEd.save();
+  };
   $('#pEdMode').addEventListener('click', (e) => {
     const b = e.target.closest('[data-mode]'); if (!b) return;
-    $$('#pEdMode button').forEach((x) => x.classList.toggle('on', x === b)); pEd.setMode(b.dataset.mode);
+    $$('#pEdMode button').forEach((x) => x.classList.toggle('on', x === b));
+    if (b.dataset.mode === 'lyrics') {
+      if (pTab !== 'lyrics') pLy.load(pEd.EL.map(ChordEditor.fromEL), pEd.MK, pEd.TM);
+      lySet(true); return;
+    }
+    if (pTab === 'lyrics') { lyBack(); lySet(false); }
+    pEd.setMode(b.dataset.mode);
     if (b.dataset.mode === 'timing') { pEd.playing(pPos); const el = $('#pEdit .etm.now'); el && el.scrollIntoView({ block: 'center' }); }
     pepUI();
   });
   function lyEdOpen() {
     $('#pEdit').classList.add('open');
+    if (pTab === 'lyrics') { pLy.clean(); lySet(false); }
     $$('#pEdMode button').forEach((x, i) => x.classList.toggle('on', i === 0)); pEd.mode = 'chords'; $('#pEdit').classList.remove('mode-timing');
     pEd.load(PLINE.map((x) => x.text), PMK.map((m) => ({ type: Object.keys(TY).find((k) => TY[k] === m.ty) ?? 'verse', at: m.at, t: m.t })), PLINE.map((x) => x.t));
     const k = LYR[lyrCur]?.k ?? 0, mk = $(`#pEdit .emk[data-m="${k}"]`);
@@ -368,7 +390,7 @@ export function initPractice(cfg) {
   const lyEdit = $('#lyEdit'); if (lyEdit) lyEdit.onclick = lyEdOpen;
   const closeEd = () => { $('#pEdit').classList.remove('open'); if (pPlaying) startSources(pPos); };
   $('#pEdCancel').onclick = closeEd;
-  $('#pEdDone').onclick = () => { if (pEd.isDirty()) pEd.save(); closeEd(); };
+  $('#pEdDone').onclick = () => { if (pTab === 'lyrics') lyBack(); else if (pEd.isDirty()) pEd.save(); closeEd(); };
 
   // ---- the mixer ----------------------------------------------------------------------------------------------
   $('#mixer').innerHTML = cfg.stems.map((s, i) => `<div class="stem" style="--c:${s.color}"><span class="ic">${svg(s.icon)}</span><span class="nm">${s.name}</span><input class="rng" data-i="${i}" type="range" min="0" max="100" value="${vols[i]}" style="--c:${s.color}" aria-label="${s.name} volume"><button class="ms m" data-i="${i}" aria-label="Mute ${s.name}">M</button><button class="ms s" data-i="${i}" aria-label="Solo ${s.name}">S</button></div>`).join('');

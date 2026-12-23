@@ -2,7 +2,7 @@
      $sections = [[type, label, seconds], ...]; $position in seconds. Static here; dragging comes in Step 9. --}}
 @props(['sections', 'position' => 0])
 @php
-    $colors = ['verse' => 'var(--sec-verse)', 'chorus' => 'var(--sec-chorus)', 'bridge' => 'var(--sec-bridge)', 'intro' => 'var(--sec-intro)', 'outro' => 'var(--sec-intro)'];
+    $colors = ['verse' => 'var(--sec-verse)', 'chorus' => 'var(--sec-chorus)', 'bridge' => 'var(--sec-bridge)', 'solo' => '#FF9CC8', 'intro' => 'var(--sec-intro)', 'outro' => 'var(--sec-intro)'];
     $total = max(collect($sections)->sum(2), 1);
     $start = 0;
 @endphp

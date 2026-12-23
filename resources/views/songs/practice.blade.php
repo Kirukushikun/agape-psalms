@@ -67,8 +67,9 @@
         @endif
 
         <div class="pedit" id="pEdit">
-            <div class="scroll edScroll"><div class="edl edList"></div></div>
-            <div class="pseg"><div class="seg" id="pEdMode"><button type="button" class="on" data-mode="chords">Chords &amp; sections</button><button type="button" data-mode="timing">Line timing</button></div></div>
+            <div class="scroll edScroll"><div class="edl edList"></div><div class="edl lxList" hidden></div></div>
+            <div class="lxBanner" role="status"></div>
+            <div class="pseg"><div class="seg" id="pEdMode"><button type="button" class="on" data-mode="chords">Chords &amp; sections</button><button type="button" data-mode="timing">Line timing</button><button type="button" data-mode="lyrics">Lyrics</button></div></div>
             <div class="pep glass">
                 <button type="button" class="pp2" id="pepPlay" aria-label="Play"><x-ui.icon name="play" /></button>
                 <span class="tm" id="pepT">0:00.0</span>
