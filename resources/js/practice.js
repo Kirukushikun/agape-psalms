@@ -400,7 +400,10 @@ export function initPractice(cfg) {
   $('#mixer').addEventListener('click', (e) => {
     const b = e.target.closest('.ms'); if (!b) return;
     const i = +b.dataset.i, on = b.classList.toggle('on');
-    (b.classList.contains('m') ? muted : solo)[i] = on;
+    if (b.classList.contains('s')) {          // one solo at a time: turning one on turns the others off
+      solo.fill(false); $$('#mixer .ms.s').forEach((x) => x.classList.toggle('on', false));
+      solo[i] = on; b.classList.toggle('on', on);
+    } else muted[i] = on;
     if (ready) applyGains(); mixPaint();
   });
   $$('#mixer .rng').forEach(fill);
