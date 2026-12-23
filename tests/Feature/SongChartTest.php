@@ -210,4 +210,35 @@ class SongChartTest extends TestCase
 
         $this->assertStringContainsString('[G]Oh Amazing [G7]grace!', app(\App\Services\SongBook::class)->export($song->fresh()));
     }
+
+    public function test_the_key_can_be_given_to_any_leader(): void
+    {
+        $song = Song::firstWhere('slug', 'amazing-grace');
+        $leader = User::factory()->role(\App\Enums\Role::Leader)->create(['name' => 'Lena Leader']);
+        $member = User::factory()->role(\App\Enums\Role::Member)->create(['name' => 'Mia Member']);
+
+        $lw = Livewire::test(Show::class, ['song' => $song])
+            ->assertSee('Lena Leader')->assertDontSee('Mia Member')   // the list is the leaders (and admins), not everyone
+            ->call('keyUp')->set('assignTo', $leader->id)->call('assignKey')->assertDispatched('toast');
+
+        $this->assertDatabaseHas('leader_keys', ['song_id' => $song->id, 'user_id' => $leader->id, 'key' => 'Ab', 'last_used_at' => null]);
+        $this->assertDatabaseMissing('leader_keys', ['song_id' => $song->id, 'user_id' => auth()->id()]);   // not mine: nothing saved for me
+
+        $lw->set('assignTo', $member->id)->call('assignKey')->assertForbidden();
+        $this->assertDatabaseMissing('leader_keys', ['song_id' => $song->id, 'user_id' => $member->id]);
+    }
+
+    public function test_a_member_can_only_save_their_own_key(): void
+    {
+        $song = Song::firstWhere('slug', 'amazing-grace');
+        $leader = User::factory()->role(\App\Enums\Role::Leader)->create();
+        $me = $this->signIn(\App\Enums\Role::Member);
+
+        Livewire::test(Show::class, ['song' => $song])->call('keyUp')
+            ->set('assignTo', $leader->id)->call('assignKey')->assertForbidden();
+        $this->assertDatabaseMissing('leader_keys', ['user_id' => $leader->id]);
+
+        Livewire::test(Show::class, ['song' => $song])->call('saveMyKey');   // the Ab picked above is remembered for me
+        $this->assertDatabaseHas('leader_keys', ['song_id' => $song->id, 'user_id' => $me->id, 'key' => 'Ab']);
+    }
 }

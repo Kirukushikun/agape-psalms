@@ -5,8 +5,10 @@ namespace App\Livewire\Songs;
 use App\Models\LeaderKey;
 use App\Models\Setlist;
 use App\Enums\RequestStatus;
+use App\Enums\Role;
 use App\Models\Song;
 use App\Models\SongRequest;
+use App\Models\User;
 use App\Models\UserSongSetting;
 use App\Services\Chords;
 use App\Services\Live;
@@ -40,6 +42,7 @@ class Show extends Component
         $mine = $this->mine();
         $this->key = $mine?->key ?: $song->key;
         $this->capo = $mine?->capo ?? 0;
+        $this->assignTo = (int) auth()->id();
     }
 
     public function keyUp(): void
@@ -79,15 +82,43 @@ class Show extends Component
         $this->remember();
     }
 
+    /** Who the key on screen is given to (a user id); starts as me. */
+    public int $assignTo = 0;
+
     /** Keep the key I am showing as my own key for this song, and list it among the leader keys. */
     public function saveMyKey(): void
     {
+        $this->assignTo = (int) auth()->id();
+        $this->assignKey();
+    }
+
+    /** People the key can be given to: the leaders (and admins) on the team, and always me. Anyone but an editor or above can only give it to themselves. */
+    private function assignable(): \Illuminate\Support\Collection
+    {
+        $me = auth()->user();
+        if (! Gate::allows('edit-songs')) {
+            return collect([$me]);
+        }
+
+        return User::where('active', true)->whereIn('role', [Role::Leader, Role::Admin])->orWhere('id', $me->id)
+            ->orderBy('name')->get()->unique('id')->sortBy(fn ($u) => $u->id === $me->id ? 0 : 1)->values();   // me first
+    }
+
+    /** Give the key on screen to the chosen person as their key for this song. */
+    public function assignKey(): void
+    {
+        $target = $this->assignable()->firstWhere('id', $this->assignTo ?: auth()->id());
+        abort_unless($target, 403);
+
+        $mine = $target->id === auth()->id();
         LeaderKey::updateOrCreate(
-            ['song_id' => $this->song->id, 'user_id' => auth()->id()],
-            ['key' => $this->key, 'last_used_at' => now()],
+            ['song_id' => $this->song->id, 'user_id' => $target->id],
+            ['key' => $this->key, 'last_used_at' => $mine ? now() : null],
         );
-        $this->who = (string) auth()->id();
-        $this->dispatch('toast', message: "Saved {$this->key} as your key for this song");
+        if ($mine) {
+            $this->who = (string) $target->id;
+        }
+        $this->dispatch('toast', message: $mine ? "Saved {$this->key} as your key for this song" : "{$this->key} is now {$target->name}'s key for this song");
     }
 
     // ---- the order the song is sung in (live mode's section buttons) --------------------------
@@ -221,6 +252,7 @@ class Show extends Component
             'pool' => $pool,
             'sections' => $this->sections($chart),
             'leaders' => $leaders,
+            'assignable' => $this->assignable(),
             'slug' => $this->song->slug,
             'chart' => $chart,
             'codes' => collect($chart)->map(fn ($c) => app(Live::class)->code($c['type'], $c['label']))->all(),

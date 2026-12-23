@@ -107,7 +107,17 @@
                 </button>
             @endforeach
         </div>
-        <button type="button" class="btn" style="width:100%;margin-top:12px;flex:none" wire:click="saveMyKey" x-on:click="$dispatch('close-sheet')"><x-ui.icon name="plus" />Save {{ $key }} as my key</button>
+        <div class="lbl" style="margin-top:14px">Give {{ $key }} to</div>
+        <div class="row" style="gap:8px;margin-top:6px;align-items:stretch">
+            <div class="field" style="flex:1;margin:0">
+                <select wire:model="assignTo" aria-label="Give this key to" style="width:100%;background:none;border:0;color:inherit;font:inherit;color-scheme:dark">
+                    @foreach ($assignable as $p)
+                        <option value="{{ $p->id }}">{{ $p->id === auth()->id() ? 'Me · '.$p->name : $p->name }}@if ($p->id !== auth()->id()) · {{ $p->role->label() }}@endif</option>
+                    @endforeach
+                </select>
+            </div>
+            <button type="button" class="btn" style="flex:0 0 auto;width:auto;margin:0;padding:0 18px" wire:click="assignKey" x-on:click="$dispatch('close-sheet')"><x-ui.icon name="check" />Assign</button>
+        </div>
         <p class="note">Setlists use the leader's key when you pick who's leading.</p>
     </x-ui.sheet>
 
