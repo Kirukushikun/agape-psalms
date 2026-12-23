@@ -64,7 +64,7 @@ const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 export function makeLyricsEditor(root, { onChange } = {}) {
     const list = root.querySelector('.lxList');
     const banner = root.querySelector('.lxBanner');
-    const S = { EL: [], MK: [], dirty: false };
+    const S = { EL: [], MK: [], dirty: false, timed: false };   // timed: practice lyrics, where a line can be left with no time
     let bannerTimer = null;
 
     const copy = () => ({
@@ -102,14 +102,8 @@ export function makeLyricsEditor(root, { onChange } = {}) {
     // ---- the section header: tap it to change the section, copy it, add a line to it ----------------
     let openK = null;
     const sectionEnd = (k) => { const nx = S.MK.find((m, j) => j > k && m.at > S.MK[k].at); return nx ? nx.at : S.EL.length; };
-    // new lines get a time between the last line of the section and whatever comes next (practice lyrics)
-    const timesFor = (after, n) => {
-        const prev = S.EL[after - 1]?.t;
-        if (prev == null) return Array(n).fill(undefined);
-        const nt = S.EL[after]?.t ?? prev + 4 * (n + 1);
-        return Array.from({ length: n }, (_, i) => Math.round((prev + (nt - prev) * (i + 1) / (n + 1)) * 10) / 10);
-    };
-    const hasTimes = () => S.EL.some((L) => L.t != null);
+    // practice lyrics: a new or copied line has no time. It stays out of the player until it is timed in Line timing.
+    const newT = () => (S.timed ? null : undefined);
     function panel(k) {
         const m = S.MK[k];
         const box = el('div', 'lxa');
@@ -125,20 +119,18 @@ export function makeLyricsEditor(root, { onChange } = {}) {
         const act = (text, fn) => { const b = el('button', '', text); b.type = 'button'; b.onclick = fn; acts.append(b); };
         act('Add a line', () => {
             const end = sectionEnd(k);
-            const [t] = timesFor(end, 1);
             S.MK.forEach((x, j) => { if (j > k && x.at >= end) x.at += 1; });
-            S.EL.splice(end, 0, { text: '', ch: {}, t });
+            S.EL.splice(end, 0, { text: '', ch: {}, t: newT() });
             openK = null; markDirty(); render(); focusLine(end, 0);
         });
         act('Copy this section', () => {
             const from = m.at, end = sectionEnd(k), n = end - from;
-            const ts = timesFor(end, n);
-            const clones = S.EL.slice(from, end).map((L, i) => ({ ...L, ch: structuredClone(L.ch || {}), seq: L.seq ? structuredClone(L.seq) : undefined, t: ts[i] }));
+            const clones = S.EL.slice(from, end).map((L) => ({ ...L, ch: structuredClone(L.ch || {}), seq: L.seq ? structuredClone(L.seq) : undefined, t: newT() }));
             S.MK.forEach((x, j) => { if (j > k && x.at >= end) x.at += n; });
             S.EL.splice(end, 0, ...clones);
             S.MK.splice(k + 1, 0, { type: m.type, at: end, t: null });
             openK = null; markDirty(); render();
-            if (hasTimes()) window.toast?.('Copied. Set its timing in Line timing.');
+            if (S.timed) window.toast?.('Copied. It stays hidden in Practice until you time it in Line timing.');
         });
         if (k > 0) act('Remove header', () => { S.MK.splice(k, 1); openK = null; markDirty(); render(); });
         box.append(types, acts);
@@ -259,11 +251,8 @@ export function makeLyricsEditor(root, { onChange } = {}) {
         let dropped = 0;
         parts = parts.map((p) => { if (p.text === '' && chordCount(p)) { dropped += chordCount(p); return { text: '', ch: {} }; } return p; });
 
-        // practice lyrics: a line cut in pieces shares out its time up to the next line
-        if (L.t != null) {
-            const nt = S.EL[li + 1]?.t ?? L.t + 4;
-            parts.forEach((p, n) => { p.t = Math.round((L.t + (nt - L.t) * n / parts.length) * 10) / 10; });
-        }
+        // practice lyrics: the first piece keeps the line's time, the others have none until they are timed
+        if (S.timed) parts.forEach((p, n) => { p.t = n === 0 ? L.t : null; });
         S.EL.splice(li, 1, ...parts);
         shiftMarks(li, parts.length - 1);
         markDirty();
@@ -284,7 +273,7 @@ export function makeLyricsEditor(root, { onChange } = {}) {
     function join(li) {            // line li goes up into the one above
         const at = S.EL[li - 1].text.length;
         const joined = joinLines(S.EL[li - 1], S.EL[li]);
-        joined.t = S.EL[li - 1].t;
+        joined.t = S.EL[li - 1].t ?? S.EL[li].t;
         S.EL.splice(li - 1, 2, joined);
         shiftMarks(li, -1);
         markDirty();
@@ -342,7 +331,8 @@ export function makeLyricsEditor(root, { onChange } = {}) {
     return {
         load(lines, marks, times) {
             S.EL = lines.map(toEL);
-            if (times) S.EL.forEach((L, i) => { L.t = times[i]; });   // practice lyrics: each line keeps its start time
+            S.timed = !!times;
+            if (times) S.EL.forEach((L, i) => { L.t = times[i] ?? null; });   // practice lyrics: each line keeps its start time
             S.MK = marks.map((m) => ({ ...m }));
             S.dirty = false;
             openK = null;

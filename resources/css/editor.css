@@ -69,6 +69,8 @@
 .etm .tnd:hover{background:var(--s2);color:var(--t1)}
 .etm .tnd svg{width:13px;height:13px}
 .etm.now .ttx{color:var(--t1)}
+.etm.none .ttx{color:#FF6B6B;font-weight:700}
+.etm.none + .eln{color:#FF8A8A;opacity:.75}
 .etm.now .ttx::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--acc);margin-right:6px;vertical-align:1px;box-shadow:0 0 8px rgba(201,243,106,.8)}
 .etm.set .ttx{color:var(--acc)}
 #pEdit.mode-timing .eln{cursor:pointer;border-radius:8px}

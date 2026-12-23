@@ -52,7 +52,7 @@ class PracticeController extends Controller
         $data = $request->validate([
             'lines' => ['present', 'array', 'max:400'],
             'lines.*.text' => ['present', 'string', 'max:600'],
-            'lines.*.t' => ['required', 'numeric', 'min:0', 'max:36000'],
+            'lines.*.t' => ['present', 'nullable', 'numeric', 'min:0', 'max:36000'],
             'marks' => ['present', 'array', 'max:60'],
             'marks.*.type' => ['required', Rule::enum(SectionType::class)],
             'marks.*.at' => ['required', 'integer', 'min:0', 'max:'.count($request->input('lines', []))],
@@ -61,7 +61,7 @@ class PracticeController extends Controller
 
         $songRequest->update(['practice' => [
             'marks' => array_map(fn ($m) => ['type' => $m['type'], 'at' => (int) $m['at'], 't' => isset($m['t']) ? (float) $m['t'] : null], $data['marks']),
-            'lines' => array_map(fn ($l) => ['text' => $l['text'], 't' => round((float) $l['t'], 1)], $data['lines']),
+            'lines' => array_map(fn ($l) => ['text' => $l['text'], 't' => isset($l['t']) ? round((float) $l['t'], 1) : null], $data['lines']),
         ]]);
 
         return response()->json(['saved' => true]);

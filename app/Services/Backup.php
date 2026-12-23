@@ -192,7 +192,7 @@ class Backup
             'tracks.*.practice' => ['nullable', 'array'],
             'tracks.*.practice.lines' => ['nullable', 'array', 'max:400'],
             'tracks.*.practice.lines.*.text' => ['present', 'string', 'max:600'],
-            'tracks.*.practice.lines.*.t' => ['required', 'numeric', 'min:0', 'max:36000'],
+            'tracks.*.practice.lines.*.t' => ['present', 'nullable', 'numeric', 'min:0', 'max:36000'],
             'tracks.*.practice.marks' => ['nullable', 'array', 'max:60'],
             'tracks.*.practice.marks.*.type' => ['required', Rule::enum(SectionType::class)],
             'tracks.*.practice.marks.*.at' => ['required', 'integer', 'min:0', 'max:400'],

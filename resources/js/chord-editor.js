@@ -38,21 +38,21 @@ export function makeEditor(root,{onSave,sections,timing,now}={}){
   const list=q('.edList'),scroller=q('.edScroll');
   E.load=(lines,marks,times)=>{E.EL=lines.map(toEL);E.MK=marks.map(m=>({...m}));E.TM=times?[...times]:[];E.sel={l:0,i:0};dirty(false);render()};
   // timing (practice): every line, and every empty section, has a start time; a section starts at its first line
-  const fmt=t=>Math.floor(t/60)+':'+(t%60).toFixed(1).padStart(4,'0');
+  const fmt=t=>t==null?'Not timed':Math.floor(t/60)+':'+(t%60).toFixed(1).padStart(4,'0');
   const isEmpty=k=>E.MK[k].at===(k<E.MK.length-1?E.MK[k+1].at:E.EL.length);
   const rowT=key=>{const n=+key.slice(1);if(key[0]==='l')return E.TM[n];const m=E.MK[n];
     return m.t??(m.at<E.EL.length?E.TM[m.at]:(E.TM[E.EL.length-1]??0)+4)};
   const setRowT=(key,v)=>{v=Math.max(0,Math.round(v*10)/10);const n=+key.slice(1);if(key[0]==='l')E.TM[n]=v;else E.MK[n].t=v};
   // a row per line: the time as plain text, actions on the far right.
   // While the song plays, tap the line (or Start now) as it is sung to set its start to that moment.
-  const tmRow=(key,inst)=>{E.rows.push(key);return `<div class="etm" data-key="${key}">
+  const tmRow=(key,inst)=>{E.rows.push(key);return `<div class="etm${rowT(key)==null?' none':''}" data-key="${key}">
     <span class="ttx">${fmt(rowT(key))}</span>${inst?'<span class="tin">Instrumental</span>':''}
     <span class="tact"><button class="tnd" data-d="-0.5" aria-label="Half a second earlier"><svg class="i"><use href="#minus"/></svg></button>
     <button class="tnd" data-d="0.5" aria-label="Half a second later"><svg class="i"><use href="#plus"/></svg></button>
     <button class="tnow" aria-label="Start this line now">Start now</button></span></div>`};
   const stamp=key=>{if(!now)return;setRowT(key,now());dirty(true);render();
     const el=$(`.etm[data-key="${key}"]`,list);if(el){el.classList.add('set');setTimeout(()=>el.classList.remove('set'),700)}};
-  E.playing=pos=>{let key=null;for(const r of E.rows){if(rowT(r)<=pos+.05)key=r}
+  E.playing=pos=>{let key=null;for(const r of E.rows){const t=rowT(r);if(t!=null&&t<=pos+.05)key=r}
     qa('.etm').forEach(el=>el.classList.toggle('now',el.dataset.key===key))};
   const label=k=>{const m=E.MK[k];if(!m.type)return m.name;if(m.type!=='verse')return STYPE[m.type].n;
     return 'Verse '+(E.MK.slice(0,k+1).filter(x=>x.type==='verse').length)};
@@ -91,7 +91,7 @@ export function makeEditor(root,{onSave,sections,timing,now}={}){
   let lastTap={};
   scroller.addEventListener('click',e=>{const tr=e.target.closest('.etm');
     if(tr){const key=tr.dataset.key,nd=e.target.closest('.tnd');
-      if(nd){setRowT(key,rowT(key)+ +nd.dataset.d);dirty(true);render();return}
+      if(nd){if(rowT(key)==null){stamp(key);return}setRowT(key,rowT(key)+ +nd.dataset.d);dirty(true);render();return}
       stamp(key);return} // Start now, or anywhere else on the row
     if(timingOn()){const ln=e.target.closest('.eln');if(ln)stamp('l'+ln.dataset.l);return} // tapping the lyric line also starts it now
     const ph=e.target.closest('.eph');if(ph){const k=+ph.dataset.m;E.addChordLine(k,[]);return}

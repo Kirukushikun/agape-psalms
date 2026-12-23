@@ -237,18 +237,21 @@ export function initPractice(cfg) {
   // ---- practice lyrics: the timeline; the current line follows playback ---------------------------------------
   const sgs = (l) => parse(l).map(([c, t]) => `<span class="sg"><span class="ch">${c ? shiftChord(c, semis) : '&nbsp;'}</span><span>${t || '&nbsp;'}</span></span>`).join('');
   let LYR = [], lyrCur = -1;
-  const pmStart = (k) => { const m = PMK[k], end = k < PMK.length - 1 ? PMK[k + 1].at : PLINE.length; return m.at < end ? PLINE[m.at].t : (m.t ?? 0); };
+  // a line with no time (just added or copied) is left out until it is timed; a section with no timed line has no length
+  const firstTimed = (k) => { const end = k < PMK.length - 1 ? PMK[k + 1].at : PLINE.length; for (let n = PMK[k].at; n < end; n++) if (PLINE[n].t != null) return n; return -1; };
+  const pmStart = (k) => { const m = PMK[k], end = k < PMK.length - 1 ? PMK[k + 1].at : PLINE.length; if (m.at >= end) return m.t ?? 0; const n = firstTimed(k); return n < 0 ? null : PLINE[n].t; };
   function psecFromLyrics() {
     PSEC.length = 0;
     const st = PMK.map((m, k) => (k === 0 ? 0 : pmStart(k)));
-    PMK.forEach((m, k) => PSEC.push([m.ty, m.short, Math.max(0.5, (k < PMK.length - 1 ? st[k + 1] : D) - st[k])]));
+    for (let k = st.length - 1; k >= 0; k--) if (st[k] == null) st[k] = k < st.length - 1 ? st[k + 1] : D;
+    PMK.forEach((m, k) => { const len = (k < PMK.length - 1 ? st[k + 1] : D) - st[k]; PSEC.push([m.ty, m.short, pmStart(k) == null && k > 0 ? 0.001 : Math.max(0.5, len)]); });
   }
   function lyrBuild() {
     LYR = [];
     PMK.forEach((m, k) => {
       const end = k < PMK.length - 1 ? PMK[k + 1].at : PLINE.length;
       if (m.at === end) LYR.push({ t0: pmStart(k), k, head: m.name, text: null });
-      else for (let n = m.at; n < end; n++) LYR.push({ t0: PLINE[n].t, k, head: n === m.at ? m.name : null, text: PLINE[n].text });
+      else { const f = firstTimed(k); for (let n = m.at; n < end; n++) if (PLINE[n].t != null) LYR.push({ t0: PLINE[n].t, k, head: n === f ? m.name : null, text: PLINE[n].text }); }
     });
     $('#lyrs').innerHTML = LYR.map((L, n) => (L.head ? `<div class="lyh">${L.head}</div>` : '') + (L.text ? `<div class="ll" data-n="${n}">${sgs(L.text)}</div>` : `<div class="ll inst" data-n="${n}">Instrumental</div>`)).join('');
     lyrCur = -1;
@@ -275,7 +278,7 @@ export function initPractice(cfg) {
   }
   // Times the author never set are spread over the recording, so the lyrics and the seek line work from day one.
   function spread() {
-    if (PLINE.every((l) => l.t != null)) { PMK.forEach((m) => { if (m.t == null) m.t = 0; }); return; }
+    if (PLINE.some((l) => l.t != null)) { PMK.forEach((m) => { if (m.t == null) m.t = 0; }); return; }   // some lines may be untimed on purpose
     const w = []; PMK.forEach((m, k) => { const end = k < PMK.length - 1 ? PMK[k + 1].at : PLINE.length; w.push(...Array(Math.max(0, end - m.at)).fill(1)); if (m.at === end) w.push(2); });
     const tot = w.reduce((a, b) => a + b, 0), lead = Math.min(8, D * 0.04), span = D - lead * 1.5;
     let acc = 0, li = 0;
@@ -295,7 +298,9 @@ export function initPractice(cfg) {
     PLINE.forEach((l, n) => {
       const words = l.text.match(/\S+\s*/g) || [];
       if (!words.length) return;
-      const s = l.t, e = n + 1 < PLINE.length ? Math.max(PLINE[n + 1].t, s + 0.5) : Math.max(D, s + 5);
+      if (l.t == null) return;
+      const nx = PLINE.slice(n + 1).find((x) => x.t != null);
+      const s = l.t, e = nx ? Math.max(nx.t, s + 0.5) : Math.max(D, s + 5);
       const chars = words.reduce((a, w) => a + w.length, 0) || 1, sungEnd = Math.min(e, s + Math.max(1.2, chars * 0.075));
       const startOf = [];
       for (let k = 0, c = 0; k < words.length; c += words[k].length, k++) startOf.push(s + (sungEnd - s) * c / chars);
