@@ -34,6 +34,8 @@ class AppServiceProvider extends ServiceProvider
         // editing practice lyrics and timing) is for Leaders and Admins. Running the splitter is for Admins only.
         Gate::define('manage-tracks', fn (User $u) => $u->active && $u->role->canManageTracks());
         Gate::define('split-songs', fn (User $u) => $u->active && $u->role->canSplit());
+        // Pointing a chart at the tracks it is practised with: Admins only.
+        Gate::define('reference-tracks', fn (User $u) => $u->active && $u->role->canManagePeople());
         Gate::define('manage-people', fn (User $u) => $u->active && $u->role->canManagePeople());
     }
 }

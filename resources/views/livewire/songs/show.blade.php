@@ -51,7 +51,11 @@
             <div class="v"><small>Capo</small><b>{{ $capo }}</b></div>
             <button type="button" wire:click="capoUp" aria-label="Capo up"><x-ui.icon name="plus" /></button>
         </div>
-        <a href="{{ $song->request?->status === \App\Enums\RequestStatus::Ready ? route('practice', $song->request) : route('tracks.new', ['title' => $song->title]) }}" class="pp"><x-ui.icon name="wave" />Practice</a>
+        @if ($versions->isNotEmpty())
+            <button type="button" class="pp" data-sheet="versions"><x-ui.icon name="wave" />Practice</button>
+        @else
+            <button type="button" class="pp" aria-disabled="true" style="opacity:.4" x-on:click="window.toast('No practice tracks yet. Use ⋯ then Request practice tracks.')"><x-ui.icon name="wave" />Practice</button>
+        @endif
     </div>
 
     {{-- ⋯ menu --}}
@@ -69,6 +73,9 @@
                 <button type="button" x-on:click="$dispatch('close-sheet'); $dispatch('open-sheet', { name: 'addset' })"><span class="mi" style="--c:#7CC4FF"><x-ui.icon name="list" /></span><span class="tx"><b>Add to setlist</b></span><x-ui.icon name="chr" class="ch" /></button>
             @endcan
             <a href="{{ route('tracks.new', ['title' => $song->title]) }}" style="display:flex;align-items:center;gap:14px;padding:12px 14px;border-bottom:1px solid var(--line);color:inherit;text-decoration:none"><span class="mi" style="--c:#B49CFF"><x-ui.icon name="wave" /></span><span class="tx"><b>Request practice tracks</b><span>The church PC splits it into stems</span></span><x-ui.icon name="chr" class="ch" /></a>
+            @can('reference-tracks')
+                <button type="button" x-on:click="$dispatch('close-sheet'); $dispatch('open-sheet', { name: 'refs' })"><span class="mi" style="--c:#B49CFF"><x-ui.icon name="link" /></span><span class="tx"><b>Give reference</b><span>{{ $versions->count() ? $versions->count().' practice '.str('track')->plural($versions->count()).' linked' : 'Point this chart at its practice tracks' }}</span></span><x-ui.icon name="chr" class="ch" /></button>
+            @endcan
             @can('edit-songs')
                 <button type="button" wire:click="openArrangement"><span class="mi" style="--c:#FF7A7A"><x-ui.icon name="list" /></span><span class="tx"><b>Sung order</b><span>The section buttons in live mode</span></span><x-ui.icon name="chr" class="ch" /></button>
             @endcan
@@ -103,6 +110,36 @@
         <button type="button" class="btn" style="width:100%;margin-top:12px;flex:none" wire:click="saveMyKey" x-on:click="$dispatch('close-sheet')"><x-ui.icon name="plus" />Save {{ $key }} as my key</button>
         <p class="note">Setlists use the leader's key when you pick who's leading.</p>
     </x-ui.sheet>
+
+    {{-- Practice: which version --}}
+    @if ($versions->isNotEmpty())
+    <x-ui.sheet name="versions" title="Practice" sub="Pick the version to practise with">
+        <div class="lead">
+            @foreach ($versions as $v)
+                <a href="{{ route('practice', $v) }}" wire:key="ver-{{ $v->id }}" style="display:flex;align-items:center;gap:14px;padding:12px 14px;border-bottom:1px solid var(--line);color:inherit;text-decoration:none">
+                    <span class="av" style="background:#33333B"><x-ui.icon name="wave" :size="18" /></span>
+                    <span class="tx"><b>{{ $v->title }}</b><span>{{ $v->artist ?: 'Practice track' }} · {{ $v->tracks_count }} stems @if ($v->detected_key) · {{ $v->detected_key }}@endif @if ($v->tempo_bpm) · {{ $v->tempo_bpm }} BPM @endif</span></span>
+                    <x-ui.icon name="chr" class="ch" />
+                </a>
+            @endforeach
+        </div>
+    </x-ui.sheet>
+    @endif
+
+    @can('reference-tracks')
+        <x-ui.sheet name="refs" title="Give reference" sub="Tap a track to link it to {{ $song->title }}, tap again to unlink">
+            <div class="lead">
+                @forelse ($pool as $t)
+                    <button type="button" wire:key="ref-{{ $t->id }}" wire:click="toggleReference({{ $t->id }})">
+                        <span class="av" style="background:{{ $t->song_id === $song->id ? 'var(--acc)' : '#33333B' }};color:{{ $t->song_id === $song->id ? 'var(--accInk)' : 'inherit' }}"><x-ui.icon name="{{ $t->song_id === $song->id ? 'check' : 'wave' }}" :size="18" /></span>
+                        <span class="tx"><b>{{ $t->title }}</b><span>{{ $t->status->value === 'ready' ? 'Ready' : 'Not ready yet' }} @if ($t->song_id && $t->song_id !== $song->id) · now linked to {{ $t->song->title }}@endif</span></span>
+                    </button>
+                @empty
+                    <x-ui.empty icon="wave" title="No tracks yet" text="Request practice tracks first, then link them here." />
+                @endforelse
+            </div>
+        </x-ui.sheet>
+    @endcan
 
     @can('edit-setlists')
         <x-ui.sheet name="addset" title="Add to setlist" sub="{{ $song->title }} goes at the end">

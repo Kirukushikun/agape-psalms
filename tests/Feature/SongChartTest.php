@@ -140,4 +140,50 @@ class SongChartTest extends TestCase
             ->assertSee('"type":"verse"', false);     // and a marker at the start of each verse
         $this->get('/songs/no-such-song/edit')->assertNotFound();
     }
+
+    private function track(string $title, ?int $songId = null, string $status = 'ready'): \App\Models\SongRequest
+    {
+        return \App\Models\SongRequest::create(['title' => $title, 'artist' => 'X', 'requested_by' => auth()->id(), 'source' => 'link', 'status' => $status, 'song_id' => $songId]);
+    }
+
+    public function test_an_admin_can_point_a_chart_at_several_tracks_and_unlink_one(): void
+    {
+        $song = Song::first();
+        $a = $this->track('Studio version');
+        $b = $this->track('Live version');
+
+        $lw = Livewire::test(Show::class, ['song' => $song])
+            ->call('toggleReference', $a->id)
+            ->call('toggleReference', $b->id);
+        $this->assertSame($song->id, $a->fresh()->song_id);
+        $this->assertSame(2, $song->references()->count());
+        $lw->assertSee('Studio version')->assertSee('Live version');
+
+        $lw->call('toggleReference', $a->id);
+        $this->assertNull($a->fresh()->song_id);
+        $this->assertSame(1, $song->references()->count());
+    }
+
+    public function test_only_an_admin_can_give_a_reference(): void
+    {
+        $song = Song::first();
+        $t = $this->track('Nope');
+        foreach (['Ana', 'Grace'] as $name) {   // an Editor and a Leader
+            $this->actingAs(User::where('name', $name)->firstOrFail());
+            Livewire::test(Show::class, ['song' => $song])->call('toggleReference', $t->id)->assertForbidden();
+        }
+        $this->assertNull($t->fresh()->song_id);
+    }
+
+    public function test_practice_lists_only_ready_references_and_is_disabled_without_any(): void
+    {
+        $song = Song::first();
+        Livewire::test(Show::class, ['song' => $song])->assertSee('aria-disabled="true"', false)->assertDontSee('Pick the version');
+
+        $this->track('Pending one', $song->id, 'pending');
+        $ready = $this->track('Ready one', $song->id);
+        $lw = Livewire::test(Show::class, ['song' => $song]);
+        $lw->assertDontSee('aria-disabled="true"', false)->assertSee(route('practice', $ready), false);
+        $this->assertStringNotContainsString('href="'.route('practice', $song->references()->where('title', 'Pending one')->first()).'"', $lw->html());
+    }
 }

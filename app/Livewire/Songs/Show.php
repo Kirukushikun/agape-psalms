@@ -4,7 +4,9 @@ namespace App\Livewire\Songs;
 
 use App\Models\LeaderKey;
 use App\Models\Setlist;
+use App\Enums\RequestStatus;
 use App\Models\Song;
+use App\Models\SongRequest;
 use App\Models\UserSongSetting;
 use App\Services\Chords;
 use App\Services\Live;
@@ -142,6 +144,17 @@ class Show extends Component
         $this->dispatch('toast', message: $added ? "Added to {$setlist->name}" : "Already in {$setlist->name}");
     }
 
+    /** Admin only: point this chart at a track, or take the pointer away. Nothing is created or deleted. */
+    public function toggleReference(int $requestId): void
+    {
+        Gate::authorize('reference-tracks');
+
+        $req = SongRequest::findOrFail($requestId);
+        $linked = $req->song_id === $this->song->id;
+        $req->update(['song_id' => $linked ? null : $this->song->id]);
+        $this->dispatch('toast', message: $linked ? "Removed {$req->title} from this chart" : "{$req->title} is now a reference for this chart");
+    }
+
     public function delete()
     {
         Gate::authorize('edit-songs');
@@ -198,7 +211,14 @@ class Show extends Component
 
         $chart = app(SongBook::class)->chart($this->song);
 
+        $ready = $this->song->references()->where('status', RequestStatus::Ready)->withCount('tracks')->orderBy('title')->get();
+        $pool = Gate::allows('reference-tracks')
+            ? SongRequest::with('song:id,title')->where('status', '!=', RequestStatus::Failed)->orderBy('title')->get()
+            : collect();
+
         return view('livewire.songs.show', [
+            'versions' => $ready,
+            'pool' => $pool,
             'sections' => $this->sections($chart),
             'leaders' => $leaders,
             'slug' => $this->song->slug,
