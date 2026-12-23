@@ -105,4 +105,16 @@ class LibraryTest extends TestCase
         Livewire::test(Index::class)->call('openMenu', 'oceans')->call('deleteSong')->assertDispatched('close-sheet')->assertDontSee('Oceans');
         $this->assertNull(Song::firstWhere('slug', 'oceans'));
     }
+
+    public function test_a_song_with_a_ready_practice_track_shows_the_beat_icon(): void
+    {
+        Livewire::test(Index::class)->assertDontSee('Has practice tracks');
+
+        $song = Song::first();
+        \App\Models\SongRequest::create(['title' => 'T', 'requested_by' => auth()->id(), 'source' => 'link', 'status' => 'pending', 'song_id' => $song->id]);
+        Livewire::test(Index::class)->assertDontSee('Has practice tracks');   // not ready yet
+
+        \App\Models\SongRequest::query()->update(['status' => 'ready']);
+        Livewire::test(Index::class)->assertSee('Has practice tracks');
+    }
 }

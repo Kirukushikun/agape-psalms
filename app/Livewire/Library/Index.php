@@ -85,9 +85,10 @@ class Index extends Component
 
         $songs = $query->orderByRaw('lower(title)')->get();
 
+        $practice = \App\Models\SongRequest::where('status', \App\Enums\RequestStatus::Ready)->whereNotNull('song_id')->pluck('song_id')->flip();
         $groups = [];
         foreach ($songs as $s) {
-            $groups[Str::upper(Str::substr(ltrim($s->title, " \"'("), 0, 1)) ?: '#'][] = ['title' => $s->title, 'artist' => $s->artist, 'slug' => $s->slug];
+            $groups[Str::upper(Str::substr(ltrim($s->title, " \"'("), 0, 1)) ?: '#'][] = ['title' => $s->title, 'artist' => $s->artist, 'slug' => $s->slug, 'practice' => $practice->has($s->id)];
         }
         ksort($groups);
 

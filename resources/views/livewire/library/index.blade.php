@@ -41,6 +41,7 @@
                         <x-ui.art :title="$s['title']" />
                         <div class="m">
                             <div class="tx"><b>{{ $s['title'] }}</b><span>{{ $s['artist'] }}</span></div>
+                            @if ($s['practice'])<span class="bt" title="Has practice tracks" aria-label="Has practice tracks"><x-ui.icon name="wave" :size="16" /></span>@endif
                             <button type="button" class="more" aria-label="More for {{ $s['title'] }}" wire:click.prevent.stop="openMenu('{{ $s['slug'] }}')"><x-ui.icon name="more" /></button>
                         </div>
                     </a>

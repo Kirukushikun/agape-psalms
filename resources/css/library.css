@@ -33,3 +33,4 @@ section[data-l]{scroll-margin-top:0}
 .azg button{color:var(--t1)}
 
 .song button.more{background:none;border:0;padding:12px 6px 12px 10px;margin:-12px -6px -12px 0;cursor:pointer}
+.song .bt{color:var(--acc);display:grid;place-items:center;flex:none;opacity:.9}
