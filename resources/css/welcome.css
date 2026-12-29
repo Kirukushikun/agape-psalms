@@ -285,7 +285,8 @@ body.wl { overflow-x: hidden; }
     .wl-links { display: none; }
     .wl-bar .wl-btn { margin-left: auto; }
     .wl-hero { padding-top: 48px; }
-    .wl-hero-in, .wl-row, .wl-row.flip { grid-template-columns: 1fr; gap: 56px; }
+    .wl-hero-in, .wl-row, .wl-row.flip { grid-template-columns: minmax(0, 1fr); gap: 56px; }
+    .wl-hero-in > *, .wl-row > * { min-width: 0; }
     .wl-row.flip .wl-copy { order: 0; }
     .wl-copy { text-align: left; }
     .wl-stage { height: 590px; max-width: 460px; width: 100%; margin: 0 auto; }
@@ -306,6 +307,8 @@ body.wl { overflow-x: hidden; }
     .wl-wrap { padding: 0 20px; }
     .wl-hero h1 { font-size: 46px; }
     .wl-cta .wl-btn { flex: 1 1 100%; }
+    .wl-cta .wl-ghost { display: none; }   /* on a phone you are already in the browser */
+    .wl-cta .wl-howto { display: inline-flex; }
     .wl-stage { height: 490px; }
     .wl-stage .front { width: 210px; }
     .wl-stage .back { width: 190px; top: 50px; }
@@ -318,7 +321,8 @@ body.wl { overflow-x: hidden; }
     .wl-chart { padding: 20px 18px 18px; }
     .wl-chart .whd { flex-wrap: wrap; }
     .wl .wln { font-size: 16px; }
-    .wl-lyr .wln.on { font-size: 18px; }
+    .wl-lyr .wln { font-size: clamp(11px, 3.6vw, 16px); }
+    .wl-lyr .wln.on { font-size: clamp(12px, 4vw, 18px); }
     .wl-lyr { margin-left: 18px; }
     .wl-mix { margin-right: 18px; padding: 14px 14px 10px; }
     .wl-mix .wrow { grid-template-columns: 32px 56px 1fr 26px 26px; gap: 8px; }
@@ -327,4 +331,14 @@ body.wl { overflow-x: hidden; }
     .wl-panel { padding: 48px 20px; border-radius: 28px; }
     .wl-panel .wl-btn { width: 100%; }
     .wl-foot-in { flex-wrap: wrap; }
+    .wl-lv .wln { font-size: clamp(10.5px, 3.5vw, 14px); }
+    .wl-lv .wbody { overflow: hidden; }
 }
+
+/* iPhone: the second install button, and the Safari tip in the how-to */
+.wl-howto[hidden] { display: none !important; }
+.wl-sheet-in .tip { margin: 0 0 14px; padding: 10px 12px; border-radius: 12px; background: rgba(255, 196, 107, .12); color: #FFC46B; font-size: 14px; line-height: 1.4; }
+.wl-sheet-in .tip[hidden] { display: none; }
+.wl-sheet-in .wl-btn + .wl-btn { margin-top: 10px; }
+.wl-sheet-in ol { margin: 0 0 18px; padding-left: 22px; list-style: decimal; line-height: 1.6; }
+.wl-sheet-in li { padding-left: 4px; }

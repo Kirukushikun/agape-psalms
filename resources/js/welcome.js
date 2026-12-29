@@ -14,6 +14,10 @@ const ios = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' &&
 const android = /Android/.test(ua);
 const os = ios ? 'ios' : android ? 'android' : 'desktop';
 
+// iPhone browsers other than Safari (and the browsers inside Facebook, Instagram...) cannot always add to the home screen.
+const inApp = /FBAN|FBAV|Instagram|Line\/|Messenger|TikTok|GSA\//.test(ua);
+const otherIos = /CriOS|FxiOS|EdgiOS|OPiOS|DuckDuckGo/.test(ua);
+
 let deferred = null;
 
 // The browser only offers install once a service worker controls the site.
@@ -44,7 +48,7 @@ async function install() {
         return;
     }
     if (ios) {
-        document.getElementById('iosSheet').hidden = false;
+        showHowTo();
         return;
     }
     document.getElementById('install').scrollIntoView({ behavior: 'smooth' });
@@ -53,8 +57,32 @@ async function install() {
         : 'Your browser hasn\'t offered install yet. In Chrome or Edge, use the install icon in the address bar.');
 }
 
+function showHowTo() {
+    const tip = document.getElementById('iosTip');
+    const copy = document.getElementById('iosCopy');
+    if (inApp) {
+        tip.textContent = 'This browser is inside another app, which cannot add to the home screen. Copy the link and open it in Safari first.';
+    } else if (otherIos) {
+        tip.textContent = 'Safari is the most reliable way to install on iPhone. If the steps below are missing in this browser, open the link in Safari.';
+        document.getElementById('iosShare').textContent = '(the square with an arrow, next to the address bar or under the ⋯ menu)';
+    }
+    tip.hidden = !(inApp || otherIos);
+    copy.hidden = !(inApp || otherIos);
+    document.getElementById('iosSheet').hidden = false;
+}
+
 document.addEventListener('DOMContentLoaded', () => {
     buttons().forEach((b) => b.addEventListener('click', install));
+
+    // iPhone: a second button that always opens the how-to, and the main one says what it does
+    if (ios) {
+        document.querySelectorAll('[data-howto]').forEach((b) => { b.hidden = false; b.addEventListener('click', showHowTo); });
+        setLabel('Add to Home Screen');
+    }
+    document.getElementById('iosCopy').addEventListener('click', async (e) => {
+        try { await navigator.clipboard.writeText(location.origin + '/'); e.target.textContent = 'Link copied. Paste it in Safari'; }
+        catch { e.target.textContent = location.origin + '/'; }
+    });
 
     const sheet = document.getElementById('iosSheet');
     sheet.addEventListener('click', (e) => { if (e.target === sheet || e.target.closest('[data-close]')) sheet.hidden = true; });

@@ -42,6 +42,7 @@
                 <div class="wl-cta">
                     <button type="button" class="wl-btn acc" data-install><svg class="i"><use href="#upload"/></svg><span data-install-label>Install the app</span></button>
                     <a href="{{ route('sign-in') }}" class="wl-btn wl-ghost">Open in browser <svg class="i"><use href="#chr"/></svg></a>
+                    <button type="button" class="wl-btn wl-ghost wl-howto" data-howto hidden>How to add on iPhone <svg class="i"><use href="#chr"/></svg></button>
                 </div>
                 <p class="wl-fine">Works on iPhone, Android and computer. No app store needed.</p>
             </div>
@@ -214,6 +215,7 @@
                 <h2>Put it on your home screen.</h2>
                 <p class="wl-sub">Agape Psalms installs straight from the browser. It opens full screen like any app and updates itself.</p>
                 <button type="button" class="wl-btn acc lg" data-install><svg class="i"><use href="#upload"/></svg><span data-install-label>Install the app</span></button>
+                <button type="button" class="wl-btn wl-ghost lg wl-howto" data-howto hidden style="margin-top:12px">Show me how on iPhone</button>
                 <p class="wl-fine" data-install-note hidden></p>
                 <div class="wl-steps">
                     <div class="wl-step" data-os="ios"><b>iPhone &amp; iPad</b><ol><li>Open this page in <strong>Safari</strong></li><li>Tap <strong>Share</strong></li><li>Tap <strong>Add to Home Screen</strong></li></ol></div>
@@ -236,11 +238,13 @@
     <div class="wl-sheet" id="iosSheet" hidden>
         <div class="wl-sheet-in" role="dialog" aria-modal="true" aria-labelledby="iosT">
             <h3 id="iosT">Install on iPhone</h3>
+            <p class="tip" id="iosTip" hidden></p>
             <ol>
-                <li>Tap the <strong>Share</strong> button in Safari's toolbar</li>
+                <li>Tap the <strong>Share</strong> button <span id="iosShare">in Safari's toolbar</span></li>
                 <li>Scroll and tap <strong>Add to Home Screen</strong></li>
                 <li>Tap <strong>Add</strong></li>
             </ol>
+            <button type="button" class="wl-btn wl-ghost" id="iosCopy" hidden>Copy the link</button>
             <button type="button" class="wl-btn acc" data-close>Got it</button>
         </div>
     </div>
