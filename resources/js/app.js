@@ -63,3 +63,8 @@ document.addEventListener('click', (e) => {
     const c = e.target.closest('[data-copy]');
     if (c) navigator.clipboard?.writeText(c.dataset.copy).catch(() => {});
 });
+
+// A tiny buzz on phones that support it, so a tap on a button feels registered even before the server answers.
+document.addEventListener('pointerdown', (e) => {
+    if (e.pointerType === 'touch' && e.target.closest('button[wire\\:click], .stp button')) navigator.vibrate?.(8);
+}, { passive: true });

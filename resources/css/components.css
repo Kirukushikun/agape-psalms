@@ -99,3 +99,24 @@
 .cfmBtns{display:flex;gap:10px}
 .cfmBtns button{flex:1;height:44px;border-radius:13px;font-weight:700;font-size:15px;background:var(--s2);color:var(--t1)}
 .cfmBtns .cfmYes{background:var(--red,#FF7A7A);color:#1a0808}
+
+/* ---- feedback on every tap: it presses in, and while the server is working it shows a spinner / dims ---- */
+button:not(:disabled):active,.pill:active,.btn:active,.big:active,a.pill:active{transform:scale(.94);transition:transform .08s}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes shimmer{0%{opacity:1}50%{opacity:.35}100%{opacity:1}}
+[data-loading]{cursor:progress}
+/* a button with a spinner on top of it (steppers, pills, big buttons) */
+.stp button[data-loading],.pill[data-loading],.btn[data-loading],.big[data-loading],.pp[data-loading],.anext[data-loading],.ib[data-loading]{position:relative}
+.stp button[data-loading]>*,.pill[data-loading]>*,.btn[data-loading]>*,.big[data-loading]>*,.pp[data-loading]>*,.anext[data-loading]>*,.ib[data-loading]>*{opacity:.15}
+.stp button[data-loading]::after,.pill[data-loading]::after,.btn[data-loading]::after,.big[data-loading]::after,.pp[data-loading]::after,.anext[data-loading]::after,.ib[data-loading]::after{
+  content:"";position:absolute;left:50%;top:50%;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;border:2px solid currentColor;border-right-color:transparent;animation:spin .6s linear infinite}
+/* any other tapped row or button just dims */
+[data-loading]:not(.stp button):not(.pill):not(.btn):not(.big):not(.pp):not(.anext):not(.ib){opacity:.55;transition:opacity .15s}
+/* the key and capo numbers pulse until the new one arrives, and the chart behind them dims */
+.stp:has([data-loading]) .v b{animation:shimmer .7s ease-in-out infinite}
+.chart{transition:opacity .2s}
+body:has(.dock [data-loading]) .chart{opacity:.5}
+/* a thin bar along the top of the screen while anything is being sent */
+html:has([data-loading])::before{content:"";position:fixed;left:0;top:0;height:3px;width:100%;z-index:9999;pointer-events:none;background:var(--acc);transform-origin:left;animation:ldbar 1s ease-in-out infinite}
+@keyframes ldbar{0%{transform:scaleX(0)}60%{transform:scaleX(.8)}100%{transform:scaleX(1);opacity:0}}
+@media (prefers-reduced-motion:reduce){.stp:has([data-loading]) .v b,html:has([data-loading])::before{animation:none}}
