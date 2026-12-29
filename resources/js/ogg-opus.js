@@ -5,8 +5,30 @@ export async function decodeStem(ctx, bytes) {
   try {
     return await ctx.decodeAudioData(bytes.slice(0));
   } catch (e) {
-    if (typeof AudioDecoder === 'undefined') throw new Error("This browser can't play the tracks (no Opus support).");
-    return decodeWithWebCodecs(ctx, new Uint8Array(bytes));
+    if (typeof AudioDecoder !== 'undefined') {
+      try { return await decodeWithWebCodecs(ctx, new Uint8Array(bytes)); } catch { /* fall through to the built-in decoder */ }
+    }
+    return decodeWithWasm(ctx, new Uint8Array(bytes));
+  }
+}
+
+// Last resort for older iPhones and other browsers with no Opus at all: a small decoder (WebAssembly) that ships with the app.
+let wasm = null;
+async function decodeWithWasm(ctx, u8) {
+  if (typeof WebAssembly === 'undefined') throw new Error("This browser can't play the tracks (no Opus support).");
+  if (!wasm) {
+    const { OggOpusDecoder } = await import('ogg-opus-decoder');
+    wasm = new OggOpusDecoder();
+    await wasm.ready;
+  }
+  try {
+    const { channelData, samplesDecoded, sampleRate } = await wasm.decodeFile(u8);
+    if (!samplesDecoded) throw new Error('The track file is damaged.');
+    const buf = ctx.createBuffer(channelData.length, samplesDecoded, sampleRate);
+    channelData.forEach((d, i) => buf.copyToChannel(d, i));
+    return buf;
+  } finally {
+    await wasm.reset();
   }
 }
 
