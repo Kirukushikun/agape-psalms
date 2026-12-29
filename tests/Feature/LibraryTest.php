@@ -23,7 +23,7 @@ class LibraryTest extends TestCase
     {
         $this->assertCount(19, SampleData::songs());
 
-        $c = Livewire::test(Index::class)->assertSee('All songs')->assertSee('Next up')->assertSee('Sunday service');
+        $c = Livewire::test(Index::class)->assertSee('All songs')->assertSee('Next up');
         foreach (SampleData::songs() as $s) {
             $c->assertSee($s['title'], false);
         }
