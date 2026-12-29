@@ -192,13 +192,13 @@ export function makeEditor(root,{onSave,sections,timing,now}={}){
    const move=e=>{ghost.style.left=e.clientX+'px';ghost.style.top=(e.clientY-46)+'px';
      const lr=list.getBoundingClientRect(),sr=scroller.getBoundingClientRect();
      if(d.k==null&&!wide()&&e.clientY>sr.bottom-330){d.g=null;hs.style.display='none';return}
-     const lo=d.k!=null&&d.k>0?E.MK[d.k-1].at:0,hi=d.k!=null&&d.k<E.MK.length-1?E.MK[d.k+1].at:E.EL.length;
+     const lo=0,hi=E.EL.length;   // a section can go anywhere: an Intro between verses, a Verse before the Intro
      let best=lo,bd=1e9;for(let g=lo;g<=hi;g++){const dd=Math.abs(gapY(g)-e.clientY);if(dd<bd){bd=dd;best=g}}
      d.g=best;hs.style.display='block';hs.style.left=(lr.left+14)+'px';hs.style.width=(lr.width-28)+'px';hs.style.top=gapY(best)+'px';
      if(e.clientY<sr.top+130)scroller.scrollTop-=8;else if(d.k!=null&&e.clientY>sr.bottom-380)scroller.scrollTop+=8};
    const end=()=>{if(!d)return;const {on,g,k,type}=d;if(d.el)d.el.classList.remove('drag');d=null;ghost.style.display='none';hs.style.display='none';
      if(!on||g==null)return;
-     if(k!=null){if(E.MK[k].at!==g){E.MK[k].at=g;dirty(true);render()}return}
+     if(k!=null){if(E.MK[k].at!==g){const m=E.MK.splice(k,1)[0];m.at=g;let pos=E.MK.findIndex(x=>x.at>=g);if(pos<0)pos=E.MK.length;E.MK.splice(pos,0,m);if(E.MK[0].at>0)E.MK[0].at=0;dirty(true);render()}return}
      let pos=E.MK.findIndex(m=>m.at>=g);if(pos<0)pos=E.MK.length;E.MK.splice(pos,0,{type,at:g});dirty(true);render()}; // goes above a section already starting there, so it starts empty
    let lastMk={};
    list.addEventListener('pointerdown',e=>{const m=e.target.closest('.emk');if(!m||timingOn())return;e.preventDefault();

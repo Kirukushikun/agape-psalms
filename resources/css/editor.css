@@ -146,6 +146,13 @@
 #edPhone.ly .edSheet{display:none}
 #edPhone.ly .edScroll{padding-bottom:140px !important}
 #pEdit.ly .edSheet,#pEdit.ly .edToast{display:none}
+.pasteBox{padding:6px 20px 20px;color:var(--t2);font-size:14px;line-height:1.45}
+.pasteBox[hidden]{display:none}
+.pasteBox p{margin:0 0 10px}
+.pasteBox b{color:var(--t1)}
+.pasteBox pre{margin:0 0 12px;padding:10px 12px;border-radius:12px;background:var(--s2);color:var(--t1);font:600 13px/1.5 ui-monospace,Consolas,monospace;overflow-x:auto}
+.pasteBox textarea{width:100%;box-sizing:border-box;padding:12px;border-radius:14px;border:1px solid var(--line2);background:var(--s2);color:var(--t1);font:600 14px/1.5 ui-monospace,Consolas,monospace;resize:vertical}
+.pasteBox .warn{margin:10px 0 12px;color:#FFC46B;font-size:13px}
 #pEdit.ly .edScroll{padding-bottom:140px !important}
 .lxList{padding-top:6px}
 .lxList[hidden],.edList[hidden]{display:none}

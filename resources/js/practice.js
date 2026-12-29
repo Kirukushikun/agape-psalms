@@ -7,6 +7,7 @@
 // key is the node's pitchSemitones. If the worklet cannot load, speed still works (pitch follows) and the key is locked.
 import * as ChordEditor from './chord-editor';
 import { makeLyricsEditor } from './lyrics-editor';
+import { parsePaste } from './paste-chords';
 import { parse } from './chordpro';
 import { decodeStem } from './ogg-opus';
 import { SoundTouchNode } from '@soundtouchjs/audio-worklet';
@@ -329,7 +330,7 @@ export function initPractice(cfg) {
     cfg.marks.forEach((m) => PMK.push({ ty: TY[m.type], at: m.at, t: m.t }));
     cfg.lines.forEach((l) => PLINE.push({ text: l.text, t: l.t }));
     if (!PMK.length) PMK.push({ ty: 'x', at: 0, t: 0 });   // a song with no chart yet: one section, the whole recording
-    nameMarkers(); spread(); placeChords(); psecFromLyrics();
+    nameMarkers(); if (!cfg.saved) spread(); else PMK.forEach((m) => { if (m.t == null && m.at >= PLINE.length) m.t = 0; }); placeChords(); psecFromLyrics();
   }
 
   // ---- the lyric editor: the same chord editor as the chart, plus tap-along timing ---------------------------
@@ -356,10 +357,10 @@ export function initPractice(cfg) {
   // the Lyrics tab: edit the words, the chords follow them and every line keeps its time
   const pLy = makeLyricsEditor($('#pEdit'));
   let pTab = 'chords';
-  const lySet = (on) => {
-    pTab = on ? 'lyrics' : 'chords';
+  const lySet = (on, pane = 'lyrics') => {
+    pTab = on ? pane : 'chords';
     $('#pEdit').classList.toggle('ly', on); $('#pEdit').classList.toggle('mode-timing', false);
-    $('#pEdit .edList').hidden = on; $('#pEdit .lxList').hidden = !on;
+    $('#pEdit .edList').hidden = on; $('#pEdit .lxList').hidden = !on || pane !== 'lyrics'; $('#pPaste').hidden = !on || pane !== 'paste';
     $('#pEdit .edScroll').scrollTo({ top: 0 });
   };
   const lyBack = () => {                       // words changed in the Lyrics tab go back into the chord editor and are saved
@@ -374,14 +375,19 @@ export function initPractice(cfg) {
       if (pTab !== 'lyrics') pLy.load(pEd.EL.map(ChordEditor.fromEL), pEd.MK, pEd.TM);
       lySet(true); return;
     }
-    if (pTab === 'lyrics') { lyBack(); lySet(false); }
+    if (b.dataset.mode === 'paste') {
+      if (pTab === 'lyrics') lyBack();
+      lySet(true, 'paste'); return;
+    }
+    if (pTab === 'lyrics') lyBack();
+    if (pTab !== 'chords') lySet(false);
     pEd.setMode(b.dataset.mode);
     if (b.dataset.mode === 'timing') { pEd.playing(pPos); const el = $('#pEdit .etm.now'); el && el.scrollIntoView({ block: 'center' }); }
     pepUI();
   });
   function lyEdOpen() {
     $('#pEdit').classList.add('open');
-    if (pTab === 'lyrics') { pLy.clean(); lySet(false); }
+    if (pTab !== 'chords') { pLy.clean(); lySet(false); }
     $$('#pEdMode button').forEach((x, i) => x.classList.toggle('on', i === 0)); pEd.mode = 'chords'; $('#pEdit').classList.remove('mode-timing');
     pEd.load(PLINE.map((x) => x.text), PMK.map((m) => ({ type: Object.keys(TY).find((k) => TY[k] === m.ty) ?? 'verse', at: m.at, t: m.t })), PLINE.map((x) => x.t));
     const k = LYR[lyrCur]?.k ?? 0, mk = $(`#pEdit .emk[data-m="${k}"]`);
@@ -403,6 +409,18 @@ export function initPractice(cfg) {
   const closeEd = () => { $('#pEdit').classList.remove('open'); if (pPlaying) startSources(pPos); };
   $('#pEdCancel').onclick = closeEd;
   $('#pEdDone').onclick = () => { if (pTab === 'lyrics') lyBack(); else if (pEd.isDirty()) pEd.save(); closeEd(); };
+  // Paste: a whole song replaces the practice lyrics; every line starts with no time
+  $('#pPasteGo').addEventListener('click', () => {
+    const { lines, marks } = parsePaste($('#pPasteText').value);
+    if (!lines.length) { toast('Nothing to paste yet.'); return; }
+    pEd.load(lines, marks.map((m) => ({ type: m.type, at: m.at, t: null })), lines.map(() => null));
+    pEd.save();
+    $('#pPasteText').value = '';
+    $$('#pEdMode button').forEach((x) => x.classList.toggle('on', x.dataset.mode === 'timing'));
+    lySet(false); pEd.setMode('timing');
+    toast(`Pasted ${lines.length} lines. Set their times in Timing.`);
+    pepUI();
+  });
 
   // ---- the mixer ----------------------------------------------------------------------------------------------
   $('#mixer').innerHTML = cfg.stems.map((s, i) => `<div class="stem" style="--c:${s.color}"><span class="ic">${svg(s.icon)}</span><span class="nm">${s.name}</span><input class="rng" data-i="${i}" type="range" min="0" max="100" value="${vols[i]}" style="--c:${s.color}" aria-label="${s.name} volume"><button class="ms m" data-i="${i}" aria-label="Mute ${s.name}">M</button><button class="ms s" data-i="${i}" aria-label="Solo ${s.name}">S</button></div>`).join('');

@@ -67,9 +67,19 @@
         @endif
 
         <div class="pedit" id="pEdit">
-            <div class="scroll edScroll"><div class="edl edList"></div><div class="edl lxList" hidden></div></div>
+            <div class="scroll edScroll"><div class="edl edList"></div><div class="edl lxList" hidden></div>
+                <div class="pasteBox" id="pPaste" hidden>
+                    <p>Paste a whole song to replace the practice lyrics. Chords can sit over the words or inside them, and headings like <b>Verse 1</b> or <b>[Chorus]</b> start a section.</p>
+                    <pre>A       B
+Lyrics sample
+
+[A]Lyrics [B]sample</pre>
+                    <textarea id="pPasteText" rows="12" spellcheck="false" placeholder="Paste here"></textarea>
+                    <p class="warn">Every line's time is cleared. You set the times by hand afterwards in Timing.</p>
+                    <button type="button" class="btn acc" id="pPasteGo" data-confirm="Replace all practice lyrics, chords and sections? The line times will be cleared." data-confirm-ok="Replace">Replace the lyrics</button>
+                </div></div>
             <div class="lxBanner" role="status"></div>
-            <div class="pseg"><div class="seg" id="pEdMode"><button type="button" class="on" data-mode="chords">Chords &amp; sections</button><button type="button" data-mode="timing">Line timing</button><button type="button" data-mode="lyrics">Lyrics</button></div></div>
+            <div class="pseg"><div class="seg" id="pEdMode"><button type="button" class="on" data-mode="chords">Chords</button><button type="button" data-mode="timing">Timing</button><button type="button" data-mode="lyrics">Lyrics</button><button type="button" data-mode="paste">Paste</button></div></div>
             <div class="pep glass">
                 <button type="button" class="pp2" id="pepPlay" aria-label="Play"><x-ui.icon name="play" /></button>
                 <span class="tm" id="pepT">0:00.0</span>
