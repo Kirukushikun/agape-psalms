@@ -35,7 +35,7 @@
     <div>
         @forelse ($groups as $letter => $songs)
             <section data-l="{{ $letter }}" id="letter-{{ $letter }}">
-                <div class="lh"><button type="button" data-sheet="az">{{ $letter }}</button></div>
+                <div class="lh" data-sheet="az" role="button" aria-label="Jump to a letter"><button type="button" data-sheet="az">{{ $letter }}</button></div>
                 @foreach ($songs as $s)
                     <a class="song" href="{{ route('songs.show', $s['slug']) }}" wire:key="song-{{ $s['slug'] }}">
                         <x-ui.art :title="$s['title']" />

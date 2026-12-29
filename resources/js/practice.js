@@ -105,7 +105,7 @@ export function initPractice(cfg) {
       src.start(when, Math.min(from, s.buf.duration - 0.01));
       E.srcs.push(src);
     });
-    E.srcs[0].onended = () => { if (pPlaying) { pPos = D; setPlay(false); seekUpdate(); } };
+    E.srcs[0].onended = () => { if (pPlaying) { pPos = D; setPlay(false); pPos = D; seekUpdate(); playIcon(false); } };
     E.t0 = when; E.p0 = from;
     applySoundTouch();
   }
@@ -160,7 +160,7 @@ export function initPractice(cfg) {
     pPos = Math.max(0, Math.min(D, t));
     if (loopHere) pLoop = secAt(pPos);        // the loop is the section you are in, so a seek never lands outside it
     if (pPlaying) startSources(pPos);
-    seekUpdate(); pepUI();
+    seekUpdate(); pepUI(); playIcon();
   }
   const sk = $('#seek');
   let drag = false;
@@ -195,9 +195,18 @@ export function initPractice(cfg) {
   try { if (BPM && localStorage.getItem('count-in') === '1') { $('#pCount').classList.add('on'); $('#pCount').setAttribute('aria-pressed', 'true'); } } catch (_) {}
 
   // ---- transport ---------------------------------------------------------------------------------------
+  // the play button shows Replay once the song has run to its end
+  const atEnd = () => D > 0 && pPos >= D - 0.3;
+  function playIcon(on = pPlaying || !!countTimer) {
+    const id = on ? 'pause' : atEnd() ? 'replay' : 'play';
+    $('#pPlay use').setAttribute('href', '#' + id);
+    $('#pPlay').setAttribute('aria-label', on ? 'Pause' : atEnd() ? 'Replay' : 'Play');
+    $('#pepPlay use').setAttribute('href', '#' + id);
+  }
   function setPlay(on) {
     if (on && !ready) return;
     clearTimeout(countTimer); countTimer = 0;
+    if (on && !pPlaying && atEnd()) { pPos = 0; pLoop = secAt(0); seekUpdate(); }
     if (on) {
       E.ctx.resume();
       if (countOn() && BPM && !pEdOpen()) {
@@ -207,8 +216,7 @@ export function initPractice(cfg) {
       if (pPlaying) pPos = position();
       pPlaying = false; stopSources();
     }
-    $('#pPlay use').setAttribute('href', on ? '#pause' : '#play');
-    $('#pPlay').setAttribute('aria-label', on ? 'Pause' : 'Play');
+    playIcon(on);
     pepUI();
   }
   $('#pPlay').onclick = () => setPlay(!pPlaying && !countTimer);
@@ -386,7 +394,7 @@ export function initPractice(cfg) {
     const sk2 = $('#pepSeek'); sk2.max = D; sk2.value = pPos; fill(sk2);
     $('#pepT').textContent = Math.floor(pPos / 60) + ':' + (pPos % 60).toFixed(1).padStart(4, '0');
     $('#pepD').textContent = mmss(D);
-    $('#pepPlay use').setAttribute('href', pPlaying ? '#pause' : '#play');
+    playIcon();
     pEd.playing(pPos);
   }
   $('#pepPlay').onclick = () => setPlay(!pPlaying);
