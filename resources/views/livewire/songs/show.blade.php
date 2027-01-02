@@ -1,6 +1,5 @@
 <div x-data="{
-        size: 1, scrolling: false, raf: null,
-        sizes: ['16px', '19px', '22px'],
+        scrolling: false, raf: null,
         // wire:navigate swaps the page out: stop autoscroll so it doesn't carry on scrolling the next page
         destroy() { this.scrolling = false; cancelAnimationFrame(this.raf) },
         toggleScroll() {
@@ -25,7 +24,6 @@
             @can('lead-live')
                 <form method="post" action="{{ route('live.start') }}" style="display:contents">@csrf<input type="hidden" name="song" value="{{ $slug }}"><button type="submit" class="golive"><span class="dot"></span>Go live</button></form>
             @endcan
-            <button type="button" class="ib sm" aria-label="Text size" x-on:click="size = (size + 1) % 3"><x-ui.icon name="text" /></button>
             <button type="button" class="ib sm" :class="{ on: scrolling }" aria-label="Auto-scroll" x-on:click="toggleScroll()"><x-ui.icon name="scroll" /></button>
             @can('edit-songs')
                 <a href="{{ route('songs.edit', $slug) }}" class="ib sm" aria-label="Edit"><x-ui.icon name="edit" /></a>
@@ -36,7 +34,7 @@
 
     <div class="ctitle"><h1>{{ $song->title }}</h1><p>{{ $song->artist }}@if ($whoName)<span class="lk"> · {{ $whoName }}'s key</span>@endif</p></div>
 
-    <div class="chart" :style="'--cfs:' + sizes[size]">
+    <div class="chart">
         <x-chart :sections="$sections" />
     </div>
 
@@ -181,8 +179,8 @@
                 @endforeach
             </div>
             <div class="row" style="margin-top:18px;gap:8px">
-                <button type="button" class="btn" style="margin-top:0" wire:click="$set('arr', {{ json_encode(array_keys($chart)) }})">Chart order</button>
-                <button type="button" class="btn acc" style="margin-top:0" wire:click="arrSave">Save</button>
+                <button type="button" class="btn" style="margin-top:0;flex:1" wire:click="$set('arr', {{ json_encode(array_keys($chart)) }})">Chart order</button>
+                <button type="button" class="btn acc" style="margin-top:0;flex:1" wire:click="arrSave">Save</button>
             </div>
         </x-ui.sheet>
     @endcan

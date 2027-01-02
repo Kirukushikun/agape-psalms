@@ -10,7 +10,6 @@
             @can('lead-live')
                 <form method="post" action="{{ route('live.start') }}" style="display:contents">@csrf<input type="hidden" name="song" value="{{ $song['slug'] }}"><input type="hidden" name="setlist" value="{{ $setlist->id }}"><button type="submit" class="golive"><span class="dot"></span>Go live</button></form>
             @endcan
-            <button type="button" class="ib sm" aria-label="Text size" data-toast="Text size is on the song chart (scaffold)"><x-ui.icon name="text" /></button>
             <button type="button" class="ib sm" aria-label="Auto-scroll" data-toast="Auto-scroll is on the song chart (scaffold)"><x-ui.icon name="scroll" /></button>
             @can('edit-songs')
                 <a href="{{ route('songs.edit', $song['slug']) }}" class="ib sm" aria-label="Edit"><x-ui.icon name="edit" /></a>

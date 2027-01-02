@@ -20,7 +20,7 @@
         <div class="shdrag" x-on:pointerdown="down($event)" x-on:pointermove="move($event)" x-on:pointerup="up()" x-on:pointercancel="up()">
             <div class="grab"></div>
             @if ($title)
-                <div style="display:flex;justify-content:space-between;align-items:baseline">
+                <div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px">
                     <h4>{{ $title }}</h4>@if ($sub)<span class="sub">{{ $sub }}</span>@endif
                 </div>
             @endif

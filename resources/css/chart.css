@@ -55,7 +55,7 @@
 .lead button.on{background:rgba(201,243,106,.06)}
 .lead button.on .kp{background:var(--acc);color:var(--accInk)}
 .golive{height:36px;padding:0 12px;border-radius:999px;display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700;background:rgba(255,92,92,.14);color:#FF7A7A}
-.chart{--cfs:19px;padding-bottom:120px}
+.chart{--cfs:var(--chart-fs,19px);padding-bottom:120px;touch-action:pan-x pan-y}
 .chart .ln{font-size:var(--cfs)}
 .chart .ch{font-size:calc(var(--cfs) - 5px);height:calc(var(--cfs) + 2px)}
 .chart .lk{color:var(--acc)}

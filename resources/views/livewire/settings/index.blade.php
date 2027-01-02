@@ -23,10 +23,10 @@
     <div class="card">
         <div class="opt" style="border-top:0">
             <x-ui.icon name="text" style="color:var(--acc)" />
-            <div class="tx"><b>Text size</b><span>How big charts start out</span></div>
-            <div class="seg" style="width:132px">
-                @foreach (['S', 'M', 'L'] as $s)
-                    <button type="button" @class(['on' => $textSize === $s]) wire:click="setTextSize('{{ $s }}')">{{ $s }}</button>
+            <div class="tx"><b>Text size</b><span>How big charts open. Pinch a chart to change it any time.</span></div>
+            <div class="seg" style="width:132px" wire:ignore x-data="{ fs: +(localStorage.getItem('chart-fs') || 19), pick(px) { this.fs = window.setChartSize(px) } }">
+                @foreach (['S' => 16, 'M' => 19, 'L' => 24] as $s => $px)
+                    <button type="button" :class="{ on: {{ $px === 16 ? 'fs < 17.5' : ($px === 19 ? 'fs >= 17.5 && fs < 21.5' : 'fs >= 21.5') }} }" x-on:click="pick({{ $px }})">{{ $s }}</button>
                 @endforeach
             </div>
         </div>
