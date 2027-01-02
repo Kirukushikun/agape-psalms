@@ -82,3 +82,8 @@
 .kgrid button.on small{color:rgba(18,24,5,.6)}
 .dock .stp button.v{width:auto;height:auto;min-width:40px}
 .dock:not(.open) .stp button.v{width:100%}
+/* open: it stays on the right and grows to the left - each control becomes a row with its - and + */
+.dock.open{left:auto;right:12px;transform:none;flex-direction:column;align-items:stretch;width:176px;max-width:calc(100% - 24px);height:auto;padding:6px;gap:6px;border-radius:22px}
+.dock.open .stp{width:100%;justify-content:space-between;border-radius:16px}
+.dock.open .stp .pm{width:44px}
+.dock.open .pp{width:100%;height:46px;justify-content:center;border-radius:16px;padding:0 12px}
