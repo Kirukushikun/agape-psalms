@@ -42,16 +42,17 @@
 
     {{-- Key, capo and practice: a small stack on the right; tap Key or Capo to open the full controls.
          Open, tapping the key itself shows every key to jump to. --}}
-    <div class="dock glass" :class="{ open: dock }" x-data="{ dock: false }" x-on:click.outside="dock = false" x-on:keydown.escape.window="dock = false">
+    <div class="dock glass" :class="{ open: dock }" x-data="quickKey" x-on:click.outside="dock = false" x-on:keydown.escape.window="dock = false"
+         data-key="{{ $key }}" data-capo="{{ $capo }}" data-original="{{ $song->key }}">
         <div class="stp">
-            <button type="button" class="pm" wire:click="keyDown" aria-label="Key down"><x-ui.icon name="minus" /></button>
+            <button type="button" class="pm" x-on:click="keyBy(-1)" aria-label="Key down"><x-ui.icon name="minus" /></button>
             <button type="button" class="v" x-on:click="dock ? $dispatch('open-sheet', { name: 'keyjump' }) : dock = true" :aria-label="dock ? 'Choose a key' : 'Key {{ $key }}. Tap for key and capo'"><small>Key</small><b class="kv">{{ $key }}</b><i class="kdd" aria-hidden="true"></i></button>
-            <button type="button" class="pm" wire:click="keyUp" aria-label="Key up"><x-ui.icon name="plus" /></button>
+            <button type="button" class="pm" x-on:click="keyBy(1)" aria-label="Key up"><x-ui.icon name="plus" /></button>
         </div>
         <div class="stp">
-            <button type="button" class="pm" wire:click="capoDown" aria-label="Capo down"><x-ui.icon name="minus" /></button>
-            <button type="button" class="v" x-on:click="dock = true" aria-label="Capo {{ $capo }}. Tap for key and capo"><small>Capo</small><b>{{ $capo }}</b></button>
-            <button type="button" class="pm" wire:click="capoUp" aria-label="Capo up"><x-ui.icon name="plus" /></button>
+            <button type="button" class="pm" x-on:click="capoBy(-1)" aria-label="Capo down"><x-ui.icon name="minus" /></button>
+            <button type="button" class="v" x-on:click="dock = true" aria-label="Capo {{ $capo }}. Tap for key and capo"><small>Capo</small><b class="cv">{{ $capo }}</b></button>
+            <button type="button" class="pm" x-on:click="capoBy(1)" aria-label="Capo up"><x-ui.icon name="plus" /></button>
         </div>
         @if ($versions->isNotEmpty())
             <button type="button" class="pp" data-sheet="versions" aria-label="Practice"><x-ui.icon name="wave" /><span>Practice</span></button>
@@ -64,7 +65,7 @@
     <x-ui.sheet name="keyjump" title="Key" sub="Written in {{ $song->key }}">
         <div class="kgrid">
             @foreach (\App\Services\Chords::keyChoices($song->key) as $k)
-                <button type="button" wire:key="key-{{ $k }}" @class(['on' => $k === $key]) wire:click="jumpKey('{{ $k }}')" x-on:click="setTimeout(() => $dispatch('close-sheet'), 180)">
+                <button type="button" wire:key="key-{{ $k }}" data-k="{{ $k }}" @class(['on' => $k === $key]) x-on:click="$dispatch('qk-pick', '{{ $k }}'); setTimeout(() => $dispatch('close-sheet'), 180)">
                     {{ $k }}@if ($k === $song->key)<small>Original</small>@endif
                 </button>
             @endforeach

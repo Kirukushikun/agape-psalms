@@ -1,24 +1,30 @@
 // Swipe between the songs of a setlist: left = next, right = previous (port of the v2 mockup).
-// The page is a Livewire component; this animates the track and then asks the server to change song.
+// The songs either side are already drawn just off screen (.slghost), so the track slides straight
+// onto the next song while the server is asked for it. When Livewire's redraw lands, the same song is
+// now the real page: the track is put back in place in that same frame, so the swap can't be seen.
 document.addEventListener('alpine:init', () => {
     window.Alpine.data('setlistSwipe', () => ({
         g: null,
         dragged: false,
+        pts: 0,
+        pending: null,
 
         get track() { return this.$refs.track; },
 
-        peeks(dx) {
-            const { i, count } = this.$wire;
-            this.$refs.peekR.style.opacity = dx < 0 && i < count - 1 ? Math.min(1, -dx / 90) : 0;
-            this.$refs.peekL.style.opacity = dx > 0 && i > 0 ? Math.min(1, dx / 90) : 0;
+        init() {
+            this._m = (e) => { if (this.pending && this.$root.contains(e.detail)) this.landed(); };
+            window.addEventListener('lw-morphed', this._m);
         },
 
-        pts: 0,
+        destroy() { window.removeEventListener('lw-morphed', this._m); },
+
+        // the songs off screen line up with the top of the screen, wherever the page is scrolled to
+        level() { this.track.style.setProperty('--gy', `${window.scrollY}px`); },
 
         down(e) {
             this.pts++;
             if (this.pts > 1) { this.cancel(); return; }   // a second finger: it is a pinch, not a swipe
-            if (e.target.closest('input, button, a, [data-tropen]')) return;
+            if (this.pending || e.target.closest('input, button, a, [data-tropen]')) return;
             this.g = { x: e.clientX, y: e.clientY, h: false, dx: 0 };
         },
 
@@ -30,6 +36,7 @@ document.addEventListener('alpine:init', () => {
                 if (Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy) * 1.3) {
                     g.h = true;
                     e.currentTarget.setPointerCapture(e.pointerId);
+                    this.level();
                     this.track.style.transition = 'none';
                 } else return;
             }
@@ -37,13 +44,11 @@ document.addEventListener('alpine:init', () => {
             const edge = (dx < 0 && i === count - 1) || (dx > 0 && i === 0);
             g.dx = dx;
             this.track.style.transform = `translateX(${edge ? dx * 0.25 : dx}px)`;
-            this.peeks(dx);
         },
 
         cancel() {
             if (this.g?.h) { this.track.style.transition = 'transform .2s ease-out'; this.track.style.transform = ''; }
             this.g = null;
-            this.peeks(0);
         },
 
         up() {
@@ -51,46 +56,57 @@ document.addEventListener('alpine:init', () => {
             const g = this.g;
             if (!g) return;
             this.g = null;
-            this.peeks(0);
             if (!g.h) return;
             this.dragged = true;
             setTimeout(() => (this.dragged = false), 60);
-            if (g.dx < -90) this.go(this.$wire.i + 1, -1);
-            else if (g.dx > 90) this.go(this.$wire.i - 1, 1);
+            const w = this.track.offsetWidth;
+            if (g.dx < -Math.min(90, w * 0.22)) this.go(this.$wire.i + 1, -1);
+            else if (g.dx > Math.min(90, w * 0.22)) this.go(this.$wire.i - 1, 1);
             else {
                 this.track.style.transition = 'transform .25s ease-out';
                 this.track.style.transform = '';
             }
         },
 
-        async go(n, dir) {
+        go(n, dir) {
             const tr = this.track;
+            if (this.pending) return;
             if (n < 0 || n >= this.$wire.count) {
                 tr.style.transition = 'transform .3s cubic-bezier(.2,.9,.3,1.2)';
                 tr.style.transform = '';
                 return;
             }
-            tr.style.transition = 'transform .22s ease-in, opacity .22s';
-            tr.style.transform = `translateX(${dir * 110}%)`;
-            tr.style.opacity = 0;
-            await new Promise((r) => setTimeout(r, 220));
             const base = this.$root.dataset.base;
             if (!navigator.onLine) {
-                // no server to ask: open the saved copy of that song's page
-                location.assign(`${base}/${n + 1}`);
+                location.assign(`${base}/${n + 1}`);   // no server to ask: open the saved copy of that song's page
                 return;
             }
-            await this.$wire.go(n);
+            if (!tr.style.transform) this.level();   // the Next button: nothing was dragged yet
+            tr.style.transition = 'transform .24s cubic-bezier(.2,.8,.2,1)';
+            tr.style.transform = `translateX(${dir * 100}%)`;
+            this.pending = { n };
+            this.$root.dataset.swipePending = '';
+
+            // show the key and capo of the song coming in straight away
+            const gh = tr.querySelector(`.slghost.${dir < 0 ? 'r' : 'l'}`);
+            const dock = this.$root.querySelector('.dock');
+            if (gh && dock) {
+                dock.querySelector('.kv').textContent = gh.dataset.key;
+                dock.querySelector('.cv').textContent = gh.dataset.capo;
+            }
             history.replaceState(null, '', `${base}/${n + 1}`);
-            window.scrollTo(0, 0);
+            this.$wire.go(n).catch(() => location.assign(`${base}/${n + 1}`));
+        },
+
+        // the server's page for the new song is in: it is what the off-screen copy showed, so put the track back
+        landed() {
+            this.pending = null;
+            delete this.$root.dataset.swipePending;
             const t = this.track;
             t.style.transition = 'none';
-            t.style.transform = `translateX(${-dir * 35}%)`;
-            requestAnimationFrame(() => requestAnimationFrame(() => {
-                t.style.transition = 'transform .32s cubic-bezier(.2,.8,.2,1), opacity .32s';
-                t.style.transform = '';
-                t.style.opacity = 1;
-            }));
+            t.style.transform = '';
+            t.style.removeProperty('--gy');
+            window.scrollTo({ top: 0, behavior: 'instant' });
         },
     }));
 });

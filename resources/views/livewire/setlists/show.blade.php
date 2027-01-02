@@ -1,7 +1,7 @@
 <div x-data="setlistSwipe" data-base="/setlists/{{ $setlist->id }}"
      data-watch="{{ \App\Support\Revisions::attr($watch) }}" data-watch-home="{{ route('setlists') }}"
      x-on:pointerdown="down($event)" x-on:pointermove="move($event)" x-on:pointerup="up()" x-on:pointercancel="up()"
-     style="touch-action:pan-y">
+     style="touch-action:pan-y;overflow-x:clip">
 
     <div class="chrome glass slchrome">
         <div class="nav">
@@ -17,7 +17,7 @@
                     toggle() {
                         if (this.scrolling) return this.stop();
                         this.scrolling = true;
-                        const mark = () => { const y = innerHeight / 3; const lines = [...document.querySelectorAll('.ln')]; const now = lines.find((l) => { const r = l.getBoundingClientRect(); return r.top <= y && r.bottom >= y }); lines.forEach((l) => l.classList.toggle('now', l === now)) };
+                        const mark = () => { const y = innerHeight / 3; const lines = [...document.querySelectorAll('.ln:not(.slghost *)')]; const now = lines.find((l) => { const r = l.getBoundingClientRect(); return r.top <= y && r.bottom >= y }); lines.forEach((l) => l.classList.toggle('now', l === now)) };
                         const step = () => { if (!this.scrolling) return; window.scrollBy(0, 0.6); mark(); this.raf = requestAnimationFrame(step) };
                         this.raf = requestAnimationFrame(step);
                     } }"
@@ -31,6 +31,12 @@
     </div>
 
     <div class="sltrack" x-ref="track" style="padding-bottom:170px">
+        @foreach ($ghosts as $side => $g)
+            <div class="slghost {{ $side }}" wire:key="ghost-{{ $side }}-{{ $g['id'] }}" aria-hidden="true" inert data-key="{{ $g['key'] }}" data-capo="{{ (int) ($capos[$g['song_id']] ?? 0) }}">
+                <div class="ctitle"><h1>{{ $g['title'] }}</h1><p>{{ $g['artist'] }}@if ($g['leader'])<span class="lk"> · {{ $g['leader'] }}'s key</span>@endif</p></div>
+                <div @class(['chart', 'has-rail' => count($g['chart']) > 1])><x-chart :sections="$g['chart']" /></div>
+            </div>
+        @endforeach
         <div class="ctitle"><h1>{{ $song['title'] }}</h1><p>{{ $song['artist'] }}@if ($song['leader'])<span class="lk"> · {{ $song['leader'] }}'s key</span>@endif</p></div>
 
         <div @class(['chart', 'has-rail' => count($sections) > 1])><x-chart :sections="$sections" /></div>
@@ -54,9 +60,6 @@
 
     <x-chart-rail :sections="$sections" />
 
-    <div class="peek l" x-ref="peekL"><x-ui.icon name="chl" /><span>{{ $prev['title'] ?? '' }}</span></div>
-    <div class="peek r" x-ref="peekR"><x-ui.icon name="chr" /><span>{{ $next['title'] ?? '' }}</span></div>
-
     @if ($next)
         <button type="button" class="upnext glass" x-on:click="go($wire.i + 1, -1)">Next · <b>{{ $next['title'] }}</b><x-ui.icon name="chr" /></button>
     @else
@@ -65,16 +68,17 @@
 
     {{-- Key, capo and practice: a small stack on the right; tap Key or Capo to open the full controls.
          Open, tapping the key itself shows every key to jump to. --}}
-    <div class="dock glass" :class="{ open: dock }" x-data="{ dock: false }" x-on:click.outside="dock = false" x-on:keydown.escape.window="dock = false">
+    <div class="dock glass" :class="{ open: dock }" x-data="quickKey" x-on:click.outside="dock = false" x-on:keydown.escape.window="dock = false"
+         data-item="{{ $song['id'] }}" data-key="{{ $song['key'] }}" data-capo="{{ $capo }}" data-original="{{ $song['original'] }}" @cannot('edit-setlists') data-key-locked @endcannot>
         <div class="stp">
-            <button type="button" class="pm" aria-label="Key down" wire:click="keyDown"><x-ui.icon name="minus" /></button>
+            <button type="button" class="pm" aria-label="Key down" x-on:click="keyBy(-1)"><x-ui.icon name="minus" /></button>
             <button type="button" class="v" x-on:click="dock ? $dispatch('open-sheet', { name: 'slkeyjump' }) : dock = true" :aria-label="dock ? 'Choose a key' : 'Key {{ $song['key'] }}. Tap for key and capo'"><small>Key</small><b id="slKey" class="kv">{{ $song['key'] }}</b><i class="kdd" aria-hidden="true"></i></button>
-            <button type="button" class="pm" aria-label="Key up" wire:click="keyUp"><x-ui.icon name="plus" /></button>
+            <button type="button" class="pm" aria-label="Key up" x-on:click="keyBy(1)"><x-ui.icon name="plus" /></button>
         </div>
         <div class="stp">
-            <button type="button" class="pm" aria-label="Capo down" wire:click="capoDown"><x-ui.icon name="minus" /></button>
-            <button type="button" class="v" x-on:click="dock = true" aria-label="Capo {{ $capo }}. Tap for key and capo"><small>Capo</small><b>{{ $capo }}</b></button>
-            <button type="button" class="pm" aria-label="Capo up" wire:click="capoUp"><x-ui.icon name="plus" /></button>
+            <button type="button" class="pm" aria-label="Capo down" x-on:click="capoBy(-1)"><x-ui.icon name="minus" /></button>
+            <button type="button" class="v" x-on:click="dock = true" aria-label="Capo {{ $capo }}. Tap for key and capo"><small>Capo</small><b class="cv">{{ $capo }}</b></button>
+            <button type="button" class="pm" aria-label="Capo up" x-on:click="capoBy(1)"><x-ui.icon name="plus" /></button>
         </div>
         @if ($versions->count() === 1)
             <a href="{{ route('practice', $versions->first()) }}" class="pp" aria-label="Practice"><x-ui.icon name="wave" /><span>Practice</span></a>
@@ -88,7 +92,7 @@
     <x-ui.sheet name="slkeyjump" title="Key" sub="Written in {{ $song['original'] }}">
         <div class="kgrid">
             @foreach (\App\Services\Chords::keyChoices($song['original']) as $k)
-                <button type="button" wire:key="slkey-{{ $k }}" @class(['on' => $k === $song['key']]) wire:click="jumpKey('{{ $k }}')" x-on:click="setTimeout(() => $dispatch('close-sheet'), 180)">
+                <button type="button" wire:key="slkey-{{ $k }}" data-k="{{ $k }}" @class(['on' => $k === $song['key']]) x-on:click="$dispatch('qk-pick', '{{ $k }}'); setTimeout(() => $dispatch('close-sheet'), 180)">
                     {{ $k }}@if ($k === $song['original'])<small>Original</small>@endif
                 </button>
             @endforeach

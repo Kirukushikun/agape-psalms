@@ -25,6 +25,7 @@ document.addEventListener('click', (e) => {
 window.loadChordEditor = () => import('./chord-editor');
 window.loadLyricsEditor = () => import('./lyrics-editor');
 import './setlist-swipe';
+import './quick-key';
 import './offline';
 import './echo';
 import './watch';

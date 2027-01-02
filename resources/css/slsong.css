@@ -59,18 +59,18 @@
 .upnext{position:absolute;left:50%;transform:translateX(-50%);bottom:106px;z-index:34;height:36px;padding:0 8px 0 14px;border-radius:999px;border:1px solid var(--line2);display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:var(--t2);white-space:nowrap}
 .upnext b{color:var(--t1);font-weight:700}
 .upnext svg{width:16px;height:16px;color:var(--acc)}
-.peek{position:absolute;top:50%;z-index:33;display:flex;align-items:center;gap:6px;max-width:150px;padding:10px 12px;border-radius:16px;background:rgba(201,243,106,.12);color:var(--acc);font-size:13px;font-weight:700;opacity:0;pointer-events:none;transform:translateY(-50%)}
-.peek span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.peek.l{left:10px}
-.peek.r{right:10px;flex-direction:row-reverse}
 
 
 .slchrome .slbar{position:absolute}
 .upnext{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(98px + env(safe-area-inset-bottom));cursor:pointer}
-.peek{position:fixed}
-.peek.l{left:max(10px,calc(50% - 205px))}
-.peek.r{right:max(10px,calc(50% - 205px))}
-.sltrack{overflow-x:clip}
+/* the songs either side sit just off screen inside the track, level with what is on screen (--gy), so a swipe lands on them at once */
+.sltrack{position:relative}
+.slghost{position:absolute;top:var(--gy,0px);width:100%;height:100svh;overflow:hidden;pointer-events:none}
+/* while the next song comes in, what belongs to the old one (Next, the section rail) steps aside */
+.upnext,.srail{transition:opacity .15s}
+[data-swipe-pending] .upnext,[data-swipe-pending] .srail{opacity:0;pointer-events:none}
+.slghost.l{right:100%}
+.slghost.r{left:100%}
 .trsec .sec-h{align-items:center}
 .row .btn.acc{flex:1}
 

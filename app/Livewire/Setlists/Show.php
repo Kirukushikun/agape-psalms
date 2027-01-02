@@ -97,14 +97,36 @@ class Show extends Component
         $this->applyKey(Chords::shiftKey($this->item($this->i)->key(), $by));
     }
 
-    private function applyKey(string $key): void
+    /**
+     * Key and capo together for one song of the setlist. The page has already redrawn the chords itself
+     * (resources/js/quick-key.js), so this only saves. It names the song, so a save that lands after a
+     * swipe still goes to the song it was made on.
+     */
+    public function quick(int $item, string $key, int $capo): void
+    {
+        $it = $this->setlist->items()->with('song')->whereKey($item)->first();
+        if (! $it) {
+            return;
+        }
+        if ($key !== $it->key() && in_array($key, Chords::keyChoices($it->song->key), true)) {
+            $this->applyKey($key, $it);
+        }
+        $s = UserSongSetting::firstOrNew(['user_id' => auth()->id(), 'song_id' => $it->song_id]);
+        $capo = max(0, min(7, $capo));
+        if (($s->capo ?? 0) !== $capo) {
+            $s->capo = $capo;
+            $s->save();
+        }
+    }
+
+    private function applyKey(string $key, ?SetlistSong $item = null): void
     {
         if (! Gate::allows('edit-setlists')) {
             $this->dispatch('toast', message: 'Only an editor can change the key for the whole setlist.');
 
             return;
         }
-        $item = $this->item($this->i);
+        $item ??= $this->item($this->i);
         app(Setlists::class)->setKey($item, $key);
         $item->update(['leader_user_id' => null]);   // a hand-picked key is no longer a leader's key
         Revisions::bump('setlist', $this->setlist->id, $this->setlist->name);   // after both writes, so a phone that refreshes at once sees both
@@ -246,19 +268,28 @@ class Show extends Component
         $item = SetlistSong::find($song['id']);
         $saved = $next ? app(Setlists::class)->recipe($item) : null;
 
-        $capo = (int) UserSongSetting::where('user_id', auth()->id())->where('song_id', $song['song_id'])->value('capo');
-        $shape = Chords::shiftKey($song['key'], -$capo);
-        $flats = Chords::prefersFlats($shape);
-        $sections = array_map(fn ($s) => [
-            $s[0], array_map(fn ($l) => Chords::parse($capo ? Chords::transposeLine($l, -$capo, $flats) : $l), $s[1]),
-        ], $song['sections']);
+        $capos = UserSongSetting::where('user_id', auth()->id())
+            ->whereIn('song_id', array_filter([$song['song_id'], $prev['song_id'] ?? null, $next['song_id'] ?? null]))
+            ->pluck('capo', 'song_id');
+        $capo = (int) ($capos[$song['song_id']] ?? 0);
+        $chart = function (array $s) use ($capos) {
+            $capo = (int) ($capos[$s['song_id']] ?? 0);
+            $flats = Chords::prefersFlats(Chords::shiftKey($s['key'], -$capo));
+
+            return array_map(fn ($x) => [
+                $x[0], array_map(fn ($l) => Chords::parse($capo ? Chords::transposeLine($l, -$capo, $flats) : $l), $x[1]),
+            ], $s['sections']);
+        };
 
         return view('livewire.setlists.show', [
             'song' => $song,
             'next' => $next,
             'prev' => $prev,
             'capo' => $capo,
-            'sections' => $sections,
+            'capos' => $capos,
+            'sections' => $chart($song),
+            // the songs either side, drawn off screen so a swipe lands on them at once
+            'ghosts' => array_filter(['l' => $prev ? $prev + ['chart' => $chart($prev)] : null, 'r' => $next ? $next + ['chart' => $chart($next)] : null]),
             'transition' => $saved ? Resolver::resolve($song, $next, $saved) + ['saved' => $saved] : null,
             'draftView' => $this->draft && $next ? Resolver::resolve($song, $next, $this->draft) : null,
             'styles' => Resolver::STYLES,

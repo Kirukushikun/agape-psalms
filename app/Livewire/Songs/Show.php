@@ -63,6 +63,20 @@ class Show extends Component
         }
     }
 
+    /**
+     * Key and capo together. The page has already redrawn the chords itself (resources/js/quick-key.js),
+     * so this only saves; the redraw that follows should change nothing on screen.
+     */
+    public function quick(string $key, int $capo): void
+    {
+        if ($key !== $this->key && in_array($key, Chords::keyChoices($this->song->key), true)) {
+            $this->key = $key;
+            $this->who = '';
+        }
+        $this->capo = max(0, min(7, $capo));
+        $this->remember();
+    }
+
     public function capoUp(): void
     {
         $this->capo = min(7, $this->capo + 1);

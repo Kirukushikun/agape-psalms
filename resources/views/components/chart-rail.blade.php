@@ -17,12 +17,12 @@
             fit() { const d = document.querySelector('.dock:not(.open)'); if (!d) return; const t = d.getBoundingClientRect().top; $el.style.bottom = (innerHeight - t + 8) + 'px'; $el.style.maxHeight = Math.max(100, t - 8 - 72) + 'px' },
             track() {
                 if (!document.contains($el) || Date.now() < this.hold) return;
-                const secs = document.querySelectorAll('.chart .sec'), end = innerHeight + scrollY >= document.documentElement.scrollHeight - 8;
+                const secs = document.querySelectorAll('.chart .sec:not(.slghost *)'), end = innerHeight + scrollY >= document.documentElement.scrollHeight - 8;
                 let a = 0;
                 secs.forEach((s, i) => { const t = s.getBoundingClientRect().top; if (t <= innerHeight * 0.35 || (end && t < innerHeight * 0.85)) a = i });
                 this.at = a;
             },
-            jump(i) { const s = document.querySelectorAll('.chart .sec')[i]; if (!s) return; this.at = i; this.hold = Date.now() + 900; window.scrollTo({ top: s.getBoundingClientRect().top + scrollY - 76, behavior: 'smooth' }) },
+            jump(i) { const s = document.querySelectorAll('.chart .sec:not(.slghost *)')[i]; if (!s) return; this.at = i; this.hold = Date.now() + 900; window.scrollTo({ top: s.getBoundingClientRect().top + scrollY - 76, behavior: 'smooth' }) },
          }" x-init="fit(); track()" x-on:scroll.window.passive="track()" x-on:resize.window="fit(); track()">
         @foreach ($sections as $i => [$name])
             <button type="button" wire:key="rail-{{ $i }}" style="--c:{{ $railColor($name) }}" :class="{ on: at === {{ $i }} }" x-on:click="jump({{ $i }})" aria-label="{{ $name }}">{{ $railCode($name) }}</button>

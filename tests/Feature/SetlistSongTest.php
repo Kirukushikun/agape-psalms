@@ -157,11 +157,44 @@ class SetlistSongTest extends TestCase
         $this->assertNull(SetlistSong::whereHas('song', fn ($q) => $q->where('title', 'Amazing Grace'))->first()->key_override);
     }
 
+    public function test_the_songs_either_side_are_drawn_off_screen_for_a_quick_swipe(): void
+    {
+        $this->at(2)->assertSeeHtml('class="slghost l"')->assertSeeHtml('class="slghost r"')
+            ->assertSeeInOrder(['slghost l', 'Come Thou Fount', 'slghost r', 'Amazing Grace', 'Holy, Holy, Holy']);
+        $this->at(1)->assertDontSeeHtml('class="slghost l"')->assertSeeHtml('class="slghost r"');
+    }
+
+    public function test_a_quick_key_and_capo_save_goes_to_the_song_it_was_made_on(): void
+    {
+        $grace = SetlistSong::whereHas('song', fn ($q) => $q->where('title', 'Amazing Grace'))->first();
+
+        // saved after a swipe has already moved the page to another song
+        $this->at(3)->call('go', 0)->call('quick', $grace->id, 'A', 2)->assertSet('i', 0);
+        $this->assertSame('A', $grace->fresh()->key());
+        $this->assertSame(2, \App\Models\UserSongSetting::where('song_id', $grace->song_id)->value('capo'));
+
+        $this->at(3)->call('quick', $grace->id, 'H', 9);   // not a key; capo kept within 0-7
+        $this->assertSame('A', $grace->fresh()->key());
+        $this->assertSame(7, \App\Models\UserSongSetting::where('song_id', $grace->song_id)->value('capo'));
+
+        $this->at(3)->call('quick', 99999, 'C', 0);        // not in this setlist: nothing happens
+        $this->assertSame('A', $grace->fresh()->key());
+    }
+
+    public function test_members_quick_save_keeps_the_capo_but_not_the_key(): void
+    {
+        $this->signIn(Role::Member);
+        $grace = SetlistSong::whereHas('song', fn ($q) => $q->where('title', 'Amazing Grace'))->first();
+        $this->at(3)->call('quick', $grace->id, 'A', 3)->assertDispatched('toast');
+        $this->assertNull($grace->fresh()->key_override);
+        $this->assertSame(3, \App\Models\UserSongSetting::where('song_id', $grace->song_id)->value('capo'));
+    }
+
     public function test_members_cannot_change_the_setlist_key_but_keep_their_own_capo(): void
     {
         $this->signIn(Role::Member);
         $this->at(3)->call('keyUp')->assertDispatched('toast')->assertSeeHtml('<span class="ch">G7</span>')
-            ->call('capoUp')->call('capoUp')->call('capoUp')->assertSeeHtml('<b>3</b>');
+            ->call('capoUp')->call('capoUp')->call('capoUp')->assertSeeHtml('<b class="cv">3</b>');
         $this->assertNull(SetlistSong::whereHas('song', fn ($q) => $q->where('title', 'Amazing Grace'))->first()->key_override);
         $this->at(3)->call('useLeader', User::firstWhere('name', 'Mark')->id)->assertForbidden();
         $this->at(3)->call('openTransition')->call('saveTransition')->assertForbidden();

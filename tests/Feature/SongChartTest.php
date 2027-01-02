@@ -74,6 +74,13 @@ class SongChartTest extends TestCase
             ->call('keyDown')->call('keyDown')->assertSet('key', 'Gb');
     }
 
+    public function test_a_quick_key_and_capo_save_keeps_both(): void
+    {
+        Livewire::test(Show::class, ['song' => Song::firstWhere('slug', 'amazing-grace')])
+            ->call('quick', 'A', 2)->assertSet('key', 'A')->assertSet('capo', 2)->assertSeeHtml('<span class="ch">G7</span>')   // A with capo 2: G shapes
+            ->call('quick', 'Zz', 12)->assertSet('key', 'A')->assertSet('capo', 7);
+    }
+
     public function test_capo_shows_easier_shapes_without_changing_the_key(): void
     {
         Livewire::test(Show::class, ['song' => Song::firstWhere('slug', 'amazing-grace')])
