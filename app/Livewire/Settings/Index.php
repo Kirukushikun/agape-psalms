@@ -13,12 +13,14 @@ use App\Services\Backup;
 use App\Services\BackupArchive;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
 use Livewire\WithFileUploads;
 
-/** Settings: who you are, your own defaults, sign out. Scaffold: nothing is saved. */
+/** Settings: who you are, your PIN, your own defaults (text size and keep-awake live on the phone; the starting capo is saved), sign out. */
 #[Layout('components.layouts.app', ['title' => 'Settings', 'tabs' => false])]
 class Index extends Component
 {
@@ -34,7 +36,20 @@ class Index extends Component
     /** 'add' keeps what is here; 'replace' lets the backup's version win. */
     public string $mode = 'add';
 
+    /** My starting capo: what a song opens with until I set a capo on it. */
     public int $capo = 0;
+
+    /** Change PIN: what was typed (never kept after saving). */
+    public string $pinNow = '';
+
+    public string $pinNew = '';
+
+    public string $pinAgain = '';
+
+    public function mount(): void
+    {
+        $this->capo = (int) Auth::user()->default_capo;
+    }
 
     public function setTextSize(string $size): void
     {
@@ -45,12 +60,65 @@ class Index extends Component
 
     public function capoUp(): void
     {
-        $this->capo = min(7, $this->capo + 1);
+        $this->saveCapo($this->capo + 1);
     }
 
     public function capoDown(): void
     {
-        $this->capo = max(0, $this->capo - 1);
+        $this->saveCapo($this->capo - 1);
+    }
+
+    private function saveCapo(int $capo): void
+    {
+        $this->capo = max(0, min(7, $capo));
+        Auth::user()->forceFill(['default_capo' => $this->capo])->save();
+    }
+
+    /** Change my own PIN: the current one first (wrong tries are limited, as at sign-in), then the new one twice. */
+    public function changePin(): void
+    {
+        $this->resetErrorBag();
+        $me = Auth::user();
+        $key = "pin:change:{$me->id}";
+        if (RateLimiter::tooManyAttempts($key, 5)) {
+            $this->addError('pinNow', 'Too many wrong tries. Wait '.RateLimiter::availableIn($key).' seconds.');
+
+            return;
+        }
+        if (! $me->hasPin() || ! Hash::check($this->pinNow, $me->pin_hash)) {
+            RateLimiter::hit($key, 60);
+            $this->addError('pinNow', "That isn't your current PIN.");
+
+            return;
+        }
+        if (! preg_match('/^\d{4,6}$/', $this->pinNew)) {
+            $this->addError('pinNew', 'Use 4 to 6 numbers.');
+
+            return;
+        }
+        if ($this->pinNew !== $this->pinAgain) {
+            $this->addError('pinAgain', "The two new PINs don't match.");
+
+            return;
+        }
+        if ($this->pinNew === $this->pinNow) {
+            $this->addError('pinNew', 'That is the PIN you have now.');
+
+            return;
+        }
+
+        RateLimiter::clear($key);
+        $me->forceFill(['pin_hash' => Hash::make($this->pinNew)])->save();
+        Activity::record('pin.changed', $me, userId: $me->id);
+        $this->reset('pinNow', 'pinNew', 'pinAgain');
+        $this->dispatch('close-sheet');
+        $this->dispatch('toast', message: 'PIN changed. Use the new one next time you sign in.');
+    }
+
+    public function cancelPin(): void
+    {
+        $this->reset('pinNow', 'pinNew', 'pinAgain');
+        $this->resetErrorBag();
     }
 
     /** A backup file was chosen: read it, say what is in it, ask before touching anything. */

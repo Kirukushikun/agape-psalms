@@ -178,4 +178,71 @@ class SettingsPeopleTest extends TestCase
         $this->assertSame(1, $this->me->invites()->where('status', InviteStatus::Pending)->count());
         $this->assertSame(InviteStatus::Revoked, $this->me->invites()->where('token_hash', 'x')->first()->status);
     }
+
+    // ---- starting capo ---------------------------------------------------------------------
+
+    public function test_the_starting_capo_is_saved_and_songs_open_with_it(): void
+    {
+        $this->seed(\Database\Seeders\DemoSeeder::class);
+        $grace = \App\Models\Song::firstWhere('slug', 'amazing-grace');
+        $fount = \App\Models\Song::firstWhere('slug', 'come-thou-fount');
+
+        Livewire::test(Settings::class)->call('capoUp')->call('capoUp')->assertSet('capo', 2);
+        $this->assertSame(2, $this->me->fresh()->default_capo);
+        Livewire::test(Settings::class)->assertSet('capo', 2);                       // still there next time
+
+        // a song I never set a capo on opens with 2 (G with capo 2: F shapes)
+        Livewire::test(\App\Livewire\Songs\Show::class, ['song' => $grace])->assertSet('capo', 2)->assertSeeHtml('<span class="ch">F</span>')
+            ->call('capoUp')->assertSet('capo', 3);                                   // my own for this song
+        $this->assertSame(3, \App\Models\UserSongSetting::where('song_id', $grace->id)->value('capo'));
+
+        // the starting capo moves songs I haven't set, not the one I have
+        Livewire::test(Settings::class)->call('capoDown');
+        Livewire::test(\App\Livewire\Songs\Show::class, ['song' => $fount])->assertSet('capo', 1);
+        Livewire::test(\App\Livewire\Songs\Show::class, ['song' => $grace])->assertSet('capo', 3);
+
+        // setting a song back to the starting capo stores nothing of its own
+        Livewire::test(\App\Livewire\Songs\Show::class, ['song' => $grace])->call('capoDown')->call('capoDown')->assertSet('capo', 1);
+        $this->assertNull(\App\Models\UserSongSetting::where('song_id', $grace->id)->value('capo'));
+    }
+
+    public function test_setlist_songs_open_with_the_starting_capo_too(): void
+    {
+        $this->seed(\Database\Seeders\DemoSeeder::class);
+        $this->me->forceFill(['default_capo' => 2])->save();
+        $sunday = \App\Models\Setlist::firstWhere('name', 'Sunday service');
+
+        Livewire::test(\App\Livewire\Setlists\Show::class, ['setlist' => $sunday, 'position' => 3])
+            ->assertSeeHtml('<b class="cv">2</b>')->assertSeeHtml('data-capo="2"');
+    }
+
+    // ---- change PIN ------------------------------------------------------------------------
+
+    public function test_changing_my_pin(): void
+    {
+        $this->me->forceFill(['pin_hash' => \Illuminate\Support\Facades\Hash::make('1234')])->save();
+        $c = Livewire::test(Settings::class)->assertSee('Change your PIN');
+
+        $c->set('pinNow', '9999')->set('pinNew', '5678')->set('pinAgain', '5678')->call('changePin')->assertHasErrors('pinNow');
+        $c->set('pinNow', '1234')->set('pinNew', '56')->set('pinAgain', '56')->call('changePin')->assertHasErrors('pinNew');
+        $c->set('pinNew', '5678')->set('pinAgain', '5679')->call('changePin')->assertHasErrors('pinAgain');
+        $c->set('pinNew', '1234')->set('pinAgain', '1234')->call('changePin')->assertHasErrors('pinNew');
+        $this->assertTrue(\Illuminate\Support\Facades\Hash::check('1234', $this->me->fresh()->pin_hash));
+
+        $c->set('pinNew', '567890')->set('pinAgain', '567890')->call('changePin')
+            ->assertHasNoErrors()->assertDispatched('toast')->assertSet('pinNow', '')->assertSet('pinNew', '');
+        $this->assertTrue(\Illuminate\Support\Facades\Hash::check('567890', $this->me->fresh()->pin_hash));
+        $this->assertTrue(auth()->check());                                              // still signed in
+    }
+
+    public function test_guessing_the_current_pin_is_limited(): void
+    {
+        $this->me->forceFill(['pin_hash' => \Illuminate\Support\Facades\Hash::make('1234')])->save();
+        $c = Livewire::test(Settings::class)->set('pinNew', '5678')->set('pinAgain', '5678');
+        foreach (range(1, 5) as $i) {
+            $c->set('pinNow', (string) (1000 + $i))->call('changePin');
+        }
+        $c->set('pinNow', '1234')->call('changePin')->assertHasErrors('pinNow');        // even the right one, for now
+        $this->assertTrue(\Illuminate\Support\Facades\Hash::check('1234', $this->me->fresh()->pin_hash));
+    }
 }

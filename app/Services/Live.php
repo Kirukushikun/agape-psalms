@@ -171,9 +171,9 @@ class Live
         if (! $band && $viewer) {
             $mine = UserSongSetting::where('user_id', $viewer->id)->where('song_id', $song->id)->first();
             $key = $mine?->key ?: $bandKey;
-            $capo = $mine?->capo ?? 0;
+            $capo = UserSongSetting::capoFor($viewer, $mine);
         } elseif ($viewer && $viewer->id === $session->operator_user_id) {
-            $capo = (int) UserSongSetting::where('user_id', $viewer->id)->where('song_id', $song->id)->value('capo');
+            $capo = UserSongSetting::capoFor($viewer, UserSongSetting::where('user_id', $viewer->id)->where('song_id', $song->id)->first());
         }
 
         $steps = Chords::steps($song->key, $key) - $capo;

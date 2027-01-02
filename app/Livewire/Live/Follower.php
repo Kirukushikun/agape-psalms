@@ -86,8 +86,8 @@ class Follower extends Component
             return;
         }
         $session = $this->session();
-        $now = (int) UserSongSetting::where('user_id', auth()->id())->where('song_id', $session->song_id)->value('capo');
-        $this->remember($session, ['capo' => max(0, min(7, $now + $by))]);
+        $mine = UserSongSetting::where('user_id', auth()->id())->where('song_id', $session->song_id)->first();
+        $this->remember($session, ['capo' => UserSongSetting::storeCapo(auth()->user(), UserSongSetting::capoFor(auth()->user(), $mine) + $by)]);
     }
 
     private function remember(LiveSession $session, array $values): void

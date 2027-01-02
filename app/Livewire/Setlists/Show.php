@@ -113,8 +113,8 @@ class Show extends Component
         }
         $s = UserSongSetting::firstOrNew(['user_id' => auth()->id(), 'song_id' => $it->song_id]);
         $capo = max(0, min(7, $capo));
-        if (($s->capo ?? 0) !== $capo) {
-            $s->capo = $capo;
+        if (UserSongSetting::capoFor(auth()->user(), $s) !== $capo) {
+            $s->capo = UserSongSetting::storeCapo(auth()->user(), $capo);
             $s->save();
         }
     }
@@ -147,7 +147,7 @@ class Show extends Component
     {
         $song = $this->item($this->i)->song;
         $s = UserSongSetting::firstOrNew(['user_id' => auth()->id(), 'song_id' => $song->id]);
-        $s->capo = max(0, min(7, ($s->capo ?? 0) + $by));
+        $s->capo = UserSongSetting::storeCapo(auth()->user(), UserSongSetting::capoFor(auth()->user(), $s) + $by);
         $s->save();
     }
 
@@ -271,9 +271,11 @@ class Show extends Component
         $capos = UserSongSetting::where('user_id', auth()->id())
             ->whereIn('song_id', array_filter([$song['song_id'], $prev['song_id'] ?? null, $next['song_id'] ?? null]))
             ->pluck('capo', 'song_id');
-        $capo = (int) ($capos[$song['song_id']] ?? 0);
+        $start = (int) auth()->user()->default_capo;   // songs without a capo of their own
+        $capos = collect([$song, $prev, $next])->filter()->mapWithKeys(fn ($s) => [$s['song_id'] => (int) ($capos[$s['song_id']] ?? $start)]);
+        $capo = $capos[$song['song_id']];
         $chart = function (array $s) use ($capos) {
-            $capo = (int) ($capos[$s['song_id']] ?? 0);
+            $capo = $capos[$s['song_id']];
             $flats = Chords::prefersFlats(Chords::shiftKey($s['key'], -$capo));
 
             return array_map(fn ($x) => [

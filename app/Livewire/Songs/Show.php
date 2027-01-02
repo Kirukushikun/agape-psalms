@@ -40,7 +40,7 @@ class Show extends Component
         $this->song = $song;
         $mine = $this->mine();
         $this->key = $mine?->key ?: $song->key;
-        $this->capo = $mine?->capo ?? 0;
+        $this->capo = UserSongSetting::capoFor(auth()->user(), $mine);
     }
 
     public function keyUp(): void
@@ -255,7 +255,7 @@ class Show extends Component
     {
         UserSongSetting::updateOrCreate(
             ['user_id' => auth()->id(), 'song_id' => $this->song->id],
-            ['key' => $this->key === $this->song->key ? null : $this->key, 'capo' => $this->capo],
+            ['key' => $this->key === $this->song->key ? null : $this->key, 'capo' => UserSongSetting::storeCapo(auth()->user(), $this->capo)],
         );
     }
 

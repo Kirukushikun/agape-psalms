@@ -14,8 +14,8 @@
         </div>
         <div class="opt">
             <x-ui.icon name="user" style="color:var(--acc)" />
-            <div class="tx"><b>Your PIN</b><span>If you forget it, a leader can reset it</span></div>
-            <button type="button" class="pill" data-toast="Changing your PIN isn't built yet (scaffold)">Change</button>
+            <div class="tx"><b>Your PIN</b><span>If you forget it, an Admin can reset it</span></div>
+            <button type="button" class="pill" data-sheet="pin">Change</button>
         </div>
     </div>
 
@@ -32,7 +32,7 @@
         </div>
         <div class="opt">
             <x-ui.icon name="music" style="color:var(--acc)" />
-            <div class="tx"><b>Capo</b><span>Your own starting capo on shared songs</span></div>
+            <div class="tx"><b>Capo</b><span>Songs open with this capo until you set one on the song</span></div>
             <div class="stp">
                 <button type="button" wire:click="capoDown" aria-label="Capo down"><x-ui.icon name="minus" /></button>
                 <div class="v"><b>{{ $capo }}</b></div>
@@ -143,9 +143,21 @@
     </div>
     @endcan
 
+    <x-ui.sheet name="pin" title="Change your PIN" sub="4 to 6 numbers">
+        <form wire:submit="changePin" x-on:close-sheet.window="$wire.cancelPin()" autocomplete="off">
+            @foreach ([['pinNow', 'Current PIN', 'current-password'], ['pinNew', 'New PIN', 'new-password'], ['pinAgain', 'New PIN again', 'new-password']] as [$f, $label, $ac])
+                <div class="lbl" @style(['margin-top:4px' => $loop->first])>{{ $label }}</div>
+                <div @class(['field', 'bad' => $errors->has($f)])>
+                    <input type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="{{ $ac }}" wire:model="{{ $f }}" aria-label="{{ $label }}" style="letter-spacing:.3em;font-size:18px">
+                </div>
+                @error($f)<div class="errmsg">{{ $message }}</div>@enderror
+            @endforeach
+            <button type="submit" class="btn acc" style="margin-top:18px">Change PIN</button>
+        </form>
+    </x-ui.sheet>
+
     <div style="padding:24px 20px 40px">
         <button type="button" class="btn" style="color:var(--red);width:100%;height:48px;margin:0" x-data x-on:click="window.apOffline?.clear()" wire:click="signOut">Sign out of this phone</button>
-        <p style="text-align:center;font-size:12.5px;color:var(--t3);margin:12px 0 0">Nothing here is saved yet (scaffold).</p>
     </div>
     @can('manage-people')
     <x-ui.sheet name="restore" title="Restore backup" :sub="$preview && $preview['made'] ? 'made '.\Illuminate\Support\Carbon::parse($preview['made'])->format('j M Y') : null">

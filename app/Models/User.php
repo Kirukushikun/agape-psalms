@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 
-#[Fillable(['name', 'role', 'instrument', 'avatar_from', 'avatar_to', 'pin_hash', 'active'])]
+#[Fillable(['name', 'role', 'instrument', 'avatar_from', 'avatar_to', 'pin_hash', 'active', 'default_capo'])]
 #[Hidden(['password', 'pin_hash', 'remember_token'])]
 class User extends Authenticatable
 {
@@ -22,6 +22,7 @@ class User extends Authenticatable
         return [
             'role' => Role::class,
             'active' => 'boolean',
+            'default_capo' => 'integer',
         ];
     }
 
