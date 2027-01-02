@@ -52,3 +52,8 @@
 .authwrap{position:relative;height:100dvh;min-height:640px;overflow:hidden}
 .auth{overflow-y:auto}
 .auth .anext{flex:none}
+
+/* People: the invite link is copied as soon as it is made; this line says so */
+.copied{margin-top:14px;font-size:13.5px;font-weight:600;color:var(--t2);text-align:center}
+.copied span{display:inline-flex;align-items:center;gap:6px}
+.copied span:first-child{color:var(--acc)}

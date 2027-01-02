@@ -36,7 +36,8 @@ class Index extends Component
         Gate::authorize('manage-people');
     }
 
-    public function invite(Invites $invites): void
+    /** @return string|null the link, which the page copies straight away */
+    public function invite(Invites $invites): ?string
     {
         Gate::authorize('manage-people');
 
@@ -49,13 +50,15 @@ class Index extends Component
         if (User::whereRaw('lower(name) = ?', [mb_strtolower($name)])->exists()) {
             $this->addError('name', "{$name} is already on the list.");
 
-            return;
+            return null;
         }
 
         $made = $invites->invite($name, Role::from($this->role), auth()->user());
         $this->link = route('invite', $made['token']);
         $this->resetFor = null;
         $this->reset('name', 'role');
+
+        return $this->link;
     }
 
     public function done(): void
@@ -83,15 +86,39 @@ class Index extends Component
         Activity::record('role.changed', $user, ['to' => $next->value]);
     }
 
-    public function resetPin(int $id, Invites $invites): void
+    /** @return string|null the new link, which the page copies straight away */
+    public function resetPin(int $id, Invites $invites): ?string
     {
         Gate::authorize('manage-people');
+
+        // your own PIN: it would sign you out with no PIN to come back in with
+        if ($id === auth()->id()) {
+            $this->dispatch('toast', message: "You can't reset your own PIN here. Ask another Admin.");
+
+            return null;
+        }
 
         $user = User::findOrFail($id);
         $made = $invites->resetPin($user, auth()->user());
         $this->link = route('invite', $made['token']);
         $this->resetFor = $user->name;
         $this->dispatch('open-sheet', name: 'invite');
+
+        return $this->link;
+    }
+
+    /** A new link for someone still waiting (the first one was lost). @return string|null */
+    public function newLink(int $id, Invites $invites): ?string
+    {
+        Gate::authorize('manage-people');
+
+        $invite = Invite::with('user')->where('status', InviteStatus::Pending)->findOrFail($id);
+        $made = $invites->reissue($invite, auth()->user());
+        $this->link = route('invite', $made['token']);
+        $this->resetFor = $invite->is_reset ? $invite->user->name : null;
+        $this->dispatch('open-sheet', name: 'invite');
+
+        return $this->link;
     }
 
     public function cancelInvite(int $id, Invites $invites): void

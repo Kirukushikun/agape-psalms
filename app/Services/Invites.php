@@ -41,6 +41,21 @@ class Invites
         });
     }
 
+    /**
+     * A fresh link for someone still waiting to make a PIN, when the first link was lost (only its hash is
+     * kept, so it can't be shown again). The old link stops working. @return array{invite:Invite, token:string}
+     */
+    public function reissue(Invite $invite, User $by): array
+    {
+        return DB::transaction(function () use ($invite, $by) {
+            $invite->update(['status' => InviteStatus::Revoked]);
+            [$new, $token] = $this->issue($invite->user, $by, reset: $invite->is_reset);
+            Activity::record('invite.reissued', $invite->user, userId: $by->id);
+
+            return ['invite' => $new, 'token' => $token];
+        });
+    }
+
     public function revoke(Invite $invite, User $by): void
     {
         if ($invite->status !== InviteStatus::Pending) {

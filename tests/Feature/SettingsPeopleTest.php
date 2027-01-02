@@ -132,4 +132,50 @@ class SettingsPeopleTest extends TestCase
         $this->get('/people')->assertForbidden();
         $this->assertSame(Role::Member, $ana->fresh()->role);
     }
+
+    public function test_making_a_link_hands_it_to_the_page_to_copy(): void
+    {
+        $c = Livewire::test(People::class)->set('name', 'Ruth')->call('invite');
+        $this->assertSame($c->get('link'), $c->effects['returns'][0] ?? null);
+        $c->assertSee('Copied. Paste it in a message to them.');
+        $this->assertStringContainsString("copyLink(() => \$wire.invite())", Livewire::test(People::class)->html());
+    }
+
+    public function test_you_cannot_reset_your_own_pin(): void
+    {
+        $c = Livewire::test(People::class)->assertDontSee('Reset '.$this->me->name."'s PIN")
+            ->call('resetPin', $this->me->id)->assertDispatched('toast')->assertSet('link', null);
+        $this->assertNotNull($this->me->fresh()->pin_hash);
+        $this->assertSame(0, $this->me->invites()->count());
+    }
+
+    public function test_a_lost_invite_link_can_be_replaced(): void
+    {
+        $c = Livewire::test(People::class)->set('name', 'Ruth')->call('invite');
+        $old = $c->get('link');
+        $c->call('done');
+        $inv = User::where('name', 'Ruth')->first()->invites()->first();
+
+        $c->call('newLink', $inv->id)->assertDispatched('open-sheet');
+        $new = $c->get('link');
+        $this->assertNotSame($old, $new);
+        $this->assertSame(InviteStatus::Revoked, $inv->fresh()->status);
+
+        auth()->logout();
+        $this->get($old)->assertDontSee('Hi Ruth');
+        $this->get($new)->assertOk()->assertSee('Hi Ruth');
+    }
+
+    public function test_the_server_can_make_a_link_for_someone_locked_out(): void
+    {
+        $this->artisan('people:link', ['name' => 'nobody-here'])->assertFailed();
+
+        // the Admin who reset their own PIN and lost the link: not on the sign-in list any more
+        $this->me->forceFill(['pin_hash' => null])->save();
+        $this->me->invites()->create(['created_by' => $this->me->id, 'is_reset' => true, 'token_hash' => 'x', 'status' => InviteStatus::Pending, 'expires_at' => now()->addDays(7)]);
+
+        $this->artisan('people:link', ['name' => strtoupper($this->me->name)])->expectsOutputToContain('/invite/')->assertSuccessful();
+        $this->assertSame(1, $this->me->invites()->where('status', InviteStatus::Pending)->count());
+        $this->assertSame(InviteStatus::Revoked, $this->me->invites()->where('token_hash', 'x')->first()->status);
+    }
 }

@@ -61,10 +61,26 @@ window.initSplitter = (wire) => import('./splitter').then((m) => m.initSplitter(
     });
 }
 
+// Copy a link that the server is still making: copyLink(() => $wire.invite()). The copy is started in the
+// same tap (Safari only lets a tap write to the clipboard), with the text arriving when the server answers.
+// If that way is refused, it tries once more with the text in hand. Tells the page with 'link-copied'.
+window.copyLink = (make) => {
+    const got = Promise.resolve(make()).then((link) => { if (!link) throw new Error('no link'); return link; });
+    const plain = () => got.then((l) => navigator.clipboard.writeText(l));
+    let copy;
+    try {
+        copy = window.ClipboardItem && navigator.clipboard?.write
+            ? navigator.clipboard.write([new ClipboardItem({ 'text/plain': got.then((l) => new Blob([l], { type: 'text/plain' })) })])
+            : plain();
+    } catch (_) { copy = plain(); }
+    const said = (l) => { window.__copiedLink = l; window.dispatchEvent(new CustomEvent('link-copied', { detail: l })); window.toast('Link copied'); };
+    copy.then(() => got.then(said), () => plain().then(() => got.then(said))).catch(() => {});   // no link, or no clipboard: the sheet still shows it with Copy
+};
+
 // Copy to clipboard: <button data-copy="text" data-toast="Copied">.
 document.addEventListener('click', (e) => {
     const c = e.target.closest('[data-copy]');
-    if (c) navigator.clipboard?.writeText(c.dataset.copy).catch(() => {});
+    if (c) navigator.clipboard?.writeText(c.dataset.copy).then(() => { window.__copiedLink = c.dataset.copy; window.dispatchEvent(new CustomEvent('link-copied', { detail: c.dataset.copy })); }).catch(() => {});
 });
 
 // A tiny buzz on phones that support it, so a tap on a button feels registered even before the server answers.
