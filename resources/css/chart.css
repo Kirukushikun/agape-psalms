@@ -64,3 +64,21 @@
 
 .dock.glass{background:rgba(22,22,26,.93)}
 .note{margin:10px 0 0;text-align:center;font-size:12.5px;color:var(--t3)}
+
+/* Key / capo / practice: folded, a narrow stack on the right; open, the full row with - and + */
+.dock:not(.open){left:auto;right:12px;transform:none;flex-direction:column;width:68px;height:auto;padding:6px;gap:6px;border-radius:22px}
+.dock:not(.open) .stp{flex-direction:column;height:auto;width:100%;border-radius:16px}
+.dock:not(.open) .stp .pm{display:none}
+.dock:not(.open) .stp .v{width:100%;padding:8px 0;min-width:0}
+.dock:not(.open) .pp{width:100%;height:46px;padding:0;justify-content:center;border-radius:16px}
+.dock:not(.open) .pp span{display:none}
+.dock .v{display:block;color:inherit;background:none;border:0;font:inherit;cursor:pointer;padding:0}
+.dock.open .stp .v .kdd{display:block;width:0;height:0;margin:3px auto 0;border-left:4px solid transparent;border-right:4px solid transparent;border-top:4px solid var(--t3)}
+.dock .kdd{display:none}
+.kgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:14px}
+.kgrid button{height:56px;border-radius:14px;background:var(--s2);font-size:18px;font-weight:700;color:var(--t1);display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1}
+.kgrid button small{font-size:10px;font-weight:700;color:var(--t3);letter-spacing:.04em;text-transform:uppercase;margin-top:2px}
+.kgrid button.on{background:var(--acc);color:var(--accInk)}
+.kgrid button.on small{color:rgba(18,24,5,.6)}
+.dock .stp button.v{width:auto;height:auto;min-width:40px}
+.dock:not(.open) .stp button.v{width:100%}

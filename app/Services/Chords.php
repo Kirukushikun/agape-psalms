@@ -18,6 +18,9 @@ class Chords
 
     public static function index(string $note): ?int
     {
+        if (strlen($note) > 1 && str_ends_with($note, 'm')) {
+            $note = substr($note, 0, -1);      // a minor key ("Am") has the same tonic as its root
+        }
         $i = array_search($note, self::SHARP, true);
         if ($i === false) {
             $i = array_search($note, self::FLAT, true);
@@ -40,10 +43,24 @@ class Chords
     /** Move a key by some semitones, spelled for that key. */
     public static function shiftKey(string $key, int $by): string
     {
-        $i = (self::index($key) + $by % 12 + 12) % 12;
+        $m = strlen($key) > 1 && str_ends_with($key, 'm') ? 'm' : '';
+        $i = ((self::index($key) ?? 0) + $by % 12 + 12) % 12;
+        if ($m) {
+            return self::keyChoices('Am')[$i];   // minor keys: the usual spelling (Bbm, not A#m)
+        }
         $flats = self::prefersFlats($key) || in_array(self::FLAT[$i], self::FLAT_KEYS, true);
 
-        return ($flats ? self::FLAT : self::SHARP)[$i];
+        return ($flats ? self::FLAT : self::SHARP)[$i].$m;
+    }
+
+    /** The twelve keys a song can be moved to, spelled the usual way (minor keys when the song is minor). */
+    public static function keyChoices(string $key): array
+    {
+        $minor = strlen($key) > 1 && str_ends_with($key, 'm');
+
+        return $minor
+            ? ['Cm', 'C#m', 'Dm', 'Ebm', 'Em', 'Fm', 'F#m', 'Gm', 'G#m', 'Am', 'Bbm', 'Bm']
+            : ['C', 'Db', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'];
     }
 
     /** Transpose a chord symbol ("D/F#", "Bbm7"): both the root and any bass note move. */

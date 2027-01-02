@@ -38,23 +38,36 @@
         <x-chart :sections="$sections" />
     </div>
 
-    <div class="dock glass">
+    {{-- Key, capo and practice: a small stack on the right; tap Key or Capo to open the full controls.
+         Open, tapping the key itself shows every key to jump to. --}}
+    <div class="dock glass" :class="{ open: dock }" x-data="{ dock: false }" x-on:click.outside="dock = false" x-on:keydown.escape.window="dock = false">
         <div class="stp">
-            <button type="button" wire:click="keyDown" aria-label="Key down"><x-ui.icon name="minus" /></button>
-            <div class="v"><small>Key</small><b class="kv">{{ $key }}</b></div>
-            <button type="button" wire:click="keyUp" aria-label="Key up"><x-ui.icon name="plus" /></button>
+            <button type="button" class="pm" wire:click="keyDown" aria-label="Key down"><x-ui.icon name="minus" /></button>
+            <button type="button" class="v" x-on:click="dock ? $dispatch('open-sheet', { name: 'keyjump' }) : dock = true" :aria-label="dock ? 'Choose a key' : 'Key {{ $key }}. Tap for key and capo'"><small>Key</small><b class="kv">{{ $key }}</b><i class="kdd" aria-hidden="true"></i></button>
+            <button type="button" class="pm" wire:click="keyUp" aria-label="Key up"><x-ui.icon name="plus" /></button>
         </div>
         <div class="stp">
-            <button type="button" wire:click="capoDown" aria-label="Capo down"><x-ui.icon name="minus" /></button>
-            <div class="v"><small>Capo</small><b>{{ $capo }}</b></div>
-            <button type="button" wire:click="capoUp" aria-label="Capo up"><x-ui.icon name="plus" /></button>
+            <button type="button" class="pm" wire:click="capoDown" aria-label="Capo down"><x-ui.icon name="minus" /></button>
+            <button type="button" class="v" x-on:click="dock = true" aria-label="Capo {{ $capo }}. Tap for key and capo"><small>Capo</small><b>{{ $capo }}</b></button>
+            <button type="button" class="pm" wire:click="capoUp" aria-label="Capo up"><x-ui.icon name="plus" /></button>
         </div>
         @if ($versions->isNotEmpty())
-            <button type="button" class="pp" data-sheet="versions"><x-ui.icon name="wave" />Practice</button>
+            <button type="button" class="pp" data-sheet="versions" aria-label="Practice"><x-ui.icon name="wave" /><span>Practice</span></button>
         @else
-            <button type="button" class="pp" aria-disabled="true" style="opacity:.4" x-on:click="window.toast('No practice tracks yet. Use ⋯ then Request practice tracks.')"><x-ui.icon name="wave" />Practice</button>
+            <button type="button" class="pp" aria-disabled="true" aria-label="Practice" style="opacity:.4" x-on:click="window.toast('No practice tracks yet. Use ⋯ then Request practice tracks.')"><x-ui.icon name="wave" /><span>Practice</span></button>
         @endif
     </div>
+
+    {{-- every key, to jump straight to one --}}
+    <x-ui.sheet name="keyjump" title="Key" sub="Written in {{ $song->key }}">
+        <div class="kgrid">
+            @foreach (\App\Services\Chords::keyChoices($song->key) as $k)
+                <button type="button" wire:key="key-{{ $k }}" @class(['on' => $k === $key]) wire:click="jumpKey('{{ $k }}')" x-on:click="setTimeout(() => $dispatch('close-sheet'), 180)">
+                    {{ $k }}@if ($k === $song->key)<small>Original</small>@endif
+                </button>
+            @endforeach
+        </div>
+    </x-ui.sheet>
 
     {{-- ⋯ menu --}}
     <x-ui.sheet name="menu">
@@ -63,7 +76,7 @@
             <div><h4>{{ $song->title }}</h4><div class="sub">{{ $song->artist }} · original key {{ $song->key }}</div></div>
         </div>
         <div class="menu">
-            <button type="button" x-on:click="$dispatch('close-sheet'); $dispatch('open-sheet', { name: 'keys' })">
+            <button type="button" x-on:click="$dispatch('close-sheet'); $dispatch('open-sheet', { name: 'keyjump' })">
                 <span class="mi" style="--c:#C9F36A"><x-ui.icon name="user" /></span>
                 <span class="tx"><b>Leader keys</b><span>{{ $leaders ? collect($leaders)->map(fn ($l) => $l['name'].' '.$l['key'])->implode(' · ') : 'No leader has saved a key yet' }}</span></span><x-ui.icon name="chr" class="ch" />
             </button>

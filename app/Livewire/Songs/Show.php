@@ -55,6 +55,14 @@ class Show extends Component
         $this->setKey(Chords::shiftKey($this->key, -1));
     }
 
+    /** Jump straight to a key from the key list. */
+    public function jumpKey(string $key): void
+    {
+        if (in_array($key, Chords::keyChoices($this->song->key), true)) {
+            $this->setKey($key);
+        }
+    }
+
     public function capoUp(): void
     {
         $this->capo = min(7, $this->capo + 1);
