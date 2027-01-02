@@ -47,3 +47,19 @@
 .pick .tx span{display:block;font-size:14px;color:var(--t2)}
 .pick .tick{width:24px;height:24px;flex:none;border-radius:50%;border:1.5px solid var(--line2);display:grid;place-items:center;color:transparent}
 .pick button.on .tick{background:var(--acc);border-color:var(--acc);color:var(--accInk)}
+
+/* Add songs: full height of what is visible, so the keyboard never covers the search or the Add button */
+.pkov{position:fixed;left:0;right:0;top:0;height:100dvh;z-index:80;background:var(--bg);will-change:transform}
+.pkin{max-width:560px;height:100%;margin:0 auto;display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top) + 12px) 0 0;box-sizing:border-box}
+.pkhd{flex:none;display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:0 20px 10px}
+.pkhd h4{margin:0;font-size:20px;font-weight:700;letter-spacing:-.02em}
+.pkhd .sub{font-size:13px;color:var(--t3)}
+.pkhd .txtbtn{flex:none;font-size:16px;color:var(--acc);font-weight:600;padding:2px 0}
+.pkov .search{flex:none}
+.pkchips{flex:none;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:10px 20px 2px}
+.pkchips::-webkit-scrollbar{display:none}
+.pkchips button{flex:none;height:30px;padding:0 8px 0 12px;border-radius:999px;background:rgba(201,243,106,.14);color:var(--acc);font-size:13px;font-weight:700;display:inline-flex;align-items:center;gap:5px;max-width:200px}
+.pkchips button span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pkov .pick{flex:1;min-height:0;max-height:none;margin:6px 0 0;padding:0 20px}
+.pkft{flex:none;padding:10px 20px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:var(--bg)}
+html.pk-lock,html.pk-lock body{overflow:hidden}

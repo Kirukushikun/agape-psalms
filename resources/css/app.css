@@ -170,3 +170,9 @@ body:has([data-watch-editing]) .chgbar { bottom: auto; top: calc(62px + env(safe
     /* the background glow of sign-in and practice covers the whole screen, not just the column */
     .abg, .pbg { position: fixed; }
 }
+
+/* No double-tap zoom anywhere (pinch zoom still works). iPhone also zooms into a text box under 16px, so those are 16px there. */
+html { touch-action: manipulation; }
+@supports (-webkit-touch-callout: none) {
+    input:not([type=range]):not([type=checkbox]):not([type=radio]), textarea, select { font-size: max(16px, 1em); }
+}

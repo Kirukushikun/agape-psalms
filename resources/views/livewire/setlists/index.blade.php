@@ -110,14 +110,41 @@
             </div>
         </x-ui.sheet>
 
-        <x-ui.sheet name="addsong" title="Add songs" sub="Tick as many as you like, then add them together">
-            <div x-data="{ sel: [] }" x-on:close-sheet.window="sel = []">
-                <label class="search" style="margin:8px 0"><x-ui.icon name="search" /><input type="search" wire:model.live.debounce.150ms="addQ" placeholder="Search the library" aria-label="Search the library"></label>
-                <div class="pick">
+        {{-- Add songs: a full-height panel that fits the space above the keyboard. The search stays at the top, the
+             Add button sits just above the keyboard, and only the list in between scrolls. --}}
+        <div class="pkov" x-data="{
+                open: false, sel: [], names: {}, vh: 0, top: 0,
+                fit() { const v = window.visualViewport; this.vh = v ? v.height : window.innerHeight; this.top = v ? v.offsetTop : 0 },
+                show() { this.open = true; this.fit(); document.documentElement.classList.add('pk-lock'); this.$nextTick(() => this.$refs.q.focus()) },
+                close() { this.open = false; this.sel = []; this.names = {}; document.documentElement.classList.remove('pk-lock'); if ($wire.addQ) $wire.set('addQ', '') },
+                toggle(id, title) { if (this.sel.includes(id)) this.sel = this.sel.filter((x) => x !== id); else { this.sel = [...this.sel, id]; this.names[id] = title } },
+                enterPick() { const b = this.$refs.list.querySelectorAll('button[data-id]'); if (b.length === 1) this.toggle(+b[0].dataset.id, b[0].dataset.title) },
+             }"
+             x-init="const v = window.visualViewport; if (v) { v.addEventListener('resize', () => open && fit()); v.addEventListener('scroll', () => open && fit()) }
+                     Livewire.hook('commit', ({ component, succeed }) => { if (component.id === $wire.$id) succeed(() => requestAnimationFrame(() => { if ($refs.list) $refs.list.scrollTop = 0 })) })"
+             x-show="open" x-cloak x-transition.opacity.duration.150ms
+             x-on:open-sheet.window="if ($event.detail.name === 'addsong') show()"
+             x-on:close-sheet.window="open && close()" x-on:keydown.escape.window="open && close()"
+             :style="vh ? 'height:' + vh + 'px;transform:translateY(' + top + 'px)' : ''"
+             role="dialog" aria-modal="true" aria-label="Add songs">
+            <div class="pkin">
+                <div class="pkhd">
+                    <div><h4>Add songs</h4><span class="sub">Tick as many as you like, then add them together</span></div>
+                    <button type="button" class="txtbtn" x-on:click="close()">Cancel</button>
+                </div>
+                <label class="search"><x-ui.icon name="search" /><input type="search" x-ref="q" wire:model.live.debounce.150ms="addQ" placeholder="Search the library" aria-label="Search the library" enterkeyhint="done" autocomplete="off" x-on:keydown.enter.prevent="enterPick()"></label>
+                <div class="pkchips" x-show="sel.length" x-cloak>
+                    <template x-for="id in sel" :key="id">
+                        <button type="button" x-on:mousedown.prevent x-on:click="toggle(id)" :aria-label="'Untick ' + names[id]"><span x-text="names[id]"></span><x-ui.icon name="close" :size="13" /></button>
+                    </template>
+                </div>
+                <div class="pick" x-ref="list">
                     @forelse ($candidates as $letter => $group)
                         <div class="pk-lh" wire:key="cl-{{ $letter }}">{{ $letter }}</div>
                         @foreach ($group as $c)
-                            <button type="button" wire:key="cand-{{ $c->id }}" :class="{ on: sel.includes({{ $c->id }}) }" x-on:click="sel = sel.includes({{ $c->id }}) ? sel.filter((x) => x !== {{ $c->id }}) : [...sel, {{ $c->id }}]" :aria-pressed="sel.includes({{ $c->id }}) ? 'true' : 'false'">
+                            {{-- mousedown.prevent: tapping a song keeps the keyboard up, so you can search again right away --}}
+                            <button type="button" wire:key="cand-{{ $c->id }}" data-id="{{ $c->id }}" data-title="{{ $c->title }}" :class="{ on: sel.includes({{ $c->id }}) }"
+                                    x-on:mousedown.prevent x-on:click="toggle({{ $c->id }}, @js($c->title))" :aria-pressed="sel.includes({{ $c->id }}) ? 'true' : 'false'">
                                 <x-ui.art :title="$c->title" />
                                 <span class="m"><span class="tx"><b>{{ $c->title }}</b><span>{{ $c->artist }}</span></span>
                                 <span class="tick" aria-hidden="true"><x-ui.icon name="check" :size="15" /></span></span>
@@ -127,10 +154,12 @@
                         <x-ui.empty icon="search" title="Nothing to add" text="Every match is already in this setlist." />
                     @endforelse
                 </div>
-                <button type="button" class="btn acc" style="margin-top:12px;width:100%" :disabled="!sel.length"
-                    x-on:click="$wire.addSongs({{ $current?->id ?? 0 }}, sel).then(() => { sel = []; $dispatch('close-sheet') })"
-                    x-text="sel.length ? 'Add ' + sel.length + (sel.length === 1 ? ' song' : ' songs') : 'Pick songs to add'">Pick songs to add</button>
+                <div class="pkft">
+                    <button type="button" class="btn acc" style="margin:0;width:100%" :disabled="!sel.length" x-on:mousedown.prevent
+                        x-on:click="$wire.addSongs({{ $current?->id ?? 0 }}, sel).then(() => close())"
+                        x-text="sel.length ? 'Add ' + sel.length + (sel.length === 1 ? ' song' : ' songs') : 'Pick songs to add'">Pick songs to add</button>
+                </div>
             </div>
-        </x-ui.sheet>
+        </div>
     @endcan
 </div>
