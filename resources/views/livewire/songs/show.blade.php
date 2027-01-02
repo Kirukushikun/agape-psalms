@@ -81,9 +81,9 @@
             <div><h4>{{ $song->title }}</h4><div class="sub">{{ $song->artist }} · original key {{ $song->key }}</div></div>
         </div>
         <div class="menu">
-            <button type="button" x-on:click="$dispatch('close-sheet'); $dispatch('open-sheet', { name: 'keyjump' })">
+            <button type="button" x-on:click="$dispatch('close-sheet'); $dispatch('open-sheet', { name: 'keys' })">
                 <span class="mi" style="--c:#C9F36A"><x-ui.icon name="user" /></span>
-                <span class="tx"><b>Leader keys</b><span>{{ $leaders ? collect($leaders)->map(fn ($l) => $l['name'].' '.$l['key'])->implode(' · ') : 'No leader has saved a key yet' }}</span></span><x-ui.icon name="chr" class="ch" />
+                <span class="tx"><b>Leader keys</b><span>{{ $leaders ? collect($leaders)->map(fn ($l) => $l['name'].' '.$l['key'])->implode(' · ') : 'No leader keys yet' }}</span></span><x-ui.icon name="chr" class="ch" />
             </button>
             @can('edit-setlists')
                 <button type="button" x-on:click="$dispatch('close-sheet'); $dispatch('open-sheet', { name: 'addset' })"><span class="mi" style="--c:#7CC4FF"><x-ui.icon name="list" /></span><span class="tx"><b>Add to setlist</b></span><x-ui.icon name="chr" class="ch" /></button>
@@ -117,24 +117,43 @@
                 <span class="tx"><b>Original</b><span>As written</span></span><span class="kp">{{ $song->key }}</span>
             </button>
             @foreach ($leaders as $l)
-                <button type="button" wire:key="leader-{{ $l['id'] }}" @class(['on' => $who === $l['id']]) wire:click="useLeader('{{ $l['id'] }}')" x-on:click="setTimeout(() => $dispatch('close-sheet'), 260)">
-                    <span class="av" style="background:linear-gradient(140deg,{{ $l['from'] }},{{ $l['to'] }})">{{ strtoupper(substr($l['name'], 0, 2)) }}</span>
-                    <span class="tx"><b>{{ $l['name'] }}</b><span>{{ $l['used'] }}</span></span><span class="kp">{{ $l['key'] }}</span>
-                </button>
+                <div class="lrow" wire:key="leader-{{ $l['id'] }}">
+                    <button type="button" @class(['on' => $who === $l['id']]) wire:click="useLeader('{{ $l['id'] }}')" x-on:click="setTimeout(() => $dispatch('close-sheet'), 260)">
+                        <span class="av" style="background:linear-gradient(140deg,{{ $l['from'] }},{{ $l['to'] }})">{{ strtoupper(substr($l['name'], 0, 2)) }}</span>
+                        <span class="tx"><b>{{ $l['name'] }}</b><span>{{ $l['used'] }}</span></span><span class="kp">{{ $l['key'] }}</span>
+                    </button>
+                    @can('edit-songs')
+                        <button type="button" class="rm" aria-label="Remove {{ $l['name'] }}'s key" wire:click="removeLeaderKey({{ $l['id'] }})"
+                                data-confirm="Take {{ $l['name'] }}'s key ({{ $l['key'] }}) off this song?" data-confirm-ok="Remove"><x-ui.icon name="close" /></button>
+                    @endcan
+                </div>
             @endforeach
         </div>
-        <div class="lbl" style="margin-top:14px">Give {{ $key }} to</div>
-        <div class="row" style="gap:8px;margin-top:6px;align-items:stretch">
-            <div class="field" style="flex:1;margin:0">
-                <select wire:model="assignTo" aria-label="Give this key to" style="width:100%;background:none;border:0;color:inherit;font:inherit;color-scheme:dark">
-                    @foreach ($assignable as $p)
-                        <option value="{{ $p->id }}">{{ $p->id === auth()->id() ? 'Me · '.$p->name : $p->name }}@if ($p->id !== auth()->id()) · {{ $p->role->label() }}@endif</option>
-                    @endforeach
-                </select>
+        @if ($leaders === [])
+            <p class="note">No leader keys yet.@can('edit-songs') Set one below.@endcan</p>
+        @endif
+        @can('edit-songs')
+            <div class="lbl" style="margin-top:16px">Set a leader's key</div>
+            <div class="row" style="gap:8px;margin-top:6px;align-items:stretch">
+                <div class="field" style="flex:1;min-width:0;margin:0">
+                    <select wire:model="assignTo" aria-label="Who leads it" style="width:100%;background:none;border:0;color:inherit;font:inherit;color-scheme:dark">
+                        <option value="0">Who leads it?</option>
+                        @foreach ($assignable as $p)
+                            <option value="{{ $p->id }}">{{ $p->name }}{{ $p->id === auth()->id() ? ' (you)' : '' }} · {{ $p->role->label() }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div class="field" style="flex:0 0 84px;margin:0">
+                    <select wire:model="assignAs" aria-label="In which key" style="width:100%;background:none;border:0;color:inherit;font:inherit;font-weight:700;color-scheme:dark">
+                        @foreach ($keyChoices as $k)
+                            <option value="{{ $k }}">{{ $k }}</option>
+                        @endforeach
+                    </select>
+                </div>
             </div>
-            <button type="button" class="btn" style="flex:0 0 auto;width:auto;margin:0;padding:0 18px" wire:click="assignKey" x-on:click="$dispatch('close-sheet')"><x-ui.icon name="check" />Assign</button>
-        </div>
-        <p class="note">Setlists use the leader's key when you pick who's leading.</p>
+            <button type="button" class="btn acc" style="margin-top:10px" wire:click="assignKey"><x-ui.icon name="check" />Save leader key</button>
+        @endcan
+        <p class="note">Everyone sees these keys. Tap one to show the song in that key; setlists use it when you pick who's leading.</p>
     </x-ui.sheet>
 
     {{-- Practice: which version --}}

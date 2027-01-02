@@ -131,14 +131,6 @@ class SongChartTest extends TestCase
         $this->assertNull(UserSongSetting::where('user_id', $me->id)->first()->key);                         // back to original = no choice stored
     }
 
-    public function test_saving_my_key_lists_me_among_the_leaders(): void
-    {
-        $song = Song::firstWhere('slug', 'amazing-grace');
-        Livewire::test(Show::class, ['song' => $song])->call('keyUp')->call('saveMyKey')
-            ->assertSee('Tester')->assertDispatched('toast');
-        $this->assertDatabaseHas('leader_keys', ['song_id' => $song->id, 'user_id' => auth()->id(), 'key' => 'Ab']);
-    }
-
     public function test_editor_page_loads_the_chart_and_the_shared_editor(): void
     {
         $this->get('/songs/amazing-grace/edit')->assertOk()
@@ -218,34 +210,65 @@ class SongChartTest extends TestCase
         $this->assertStringContainsString('[G]Oh Amazing [G7]grace!', app(\App\Services\SongBook::class)->export($song->fresh()));
     }
 
-    public function test_the_key_can_be_given_to_any_leader(): void
+    public function test_an_editor_sets_a_leader_key_for_anyone_on_the_team(): void
     {
         $song = Song::firstWhere('slug', 'amazing-grace');
-        $leader = User::factory()->role(\App\Enums\Role::Leader)->create(['name' => 'Lena Leader']);
-        $member = User::factory()->role(\App\Enums\Role::Member)->create(['name' => 'Mia Member']);
+        $this->signIn(\App\Enums\Role::Editor);
+        $john = User::factory()->role(\App\Enums\Role::Member)->create(['name' => 'John Doe']);
 
-        $lw = Livewire::test(Show::class, ['song' => $song])
-            ->assertSee('Lena Leader')->assertDontSee('Mia Member')   // the list is the leaders (and admins), not everyone
-            ->call('keyUp')->set('assignTo', $leader->id)->call('assignKey')->assertDispatched('toast');
+        Livewire::test(Show::class, ['song' => $song])
+            ->assertSee('Set a leader')->assertSee('Who leads it?')->assertSet('assignTo', 0)   // nobody chosen: not "me"
+            ->assertSee('John Doe')                                                                // anyone can lead, whatever their role
+            ->set('assignTo', $john->id)->set('assignAs', 'E')->call('assignKey')
+            ->assertDispatched('toast')->assertSet('assignTo', 0)
+            ->assertSeeHtml('<span class="kp">E</span>');
 
-        $this->assertDatabaseHas('leader_keys', ['song_id' => $song->id, 'user_id' => $leader->id, 'key' => 'Ab', 'last_used_at' => null]);
-        $this->assertDatabaseMissing('leader_keys', ['song_id' => $song->id, 'user_id' => auth()->id()]);   // not mine: nothing saved for me
-
-        $lw->set('assignTo', $member->id)->call('assignKey')->assertForbidden();
-        $this->assertDatabaseMissing('leader_keys', ['song_id' => $song->id, 'user_id' => $member->id]);
+        $this->assertDatabaseHas('leader_keys', ['song_id' => $song->id, 'user_id' => $john->id, 'key' => 'E']);
+        $this->assertDatabaseMissing('leader_keys', ['song_id' => $song->id, 'user_id' => auth()->id()]);   // nothing saved for me
+        $this->assertNull(\App\Models\LeaderKey::where('user_id', $john->id)->value('last_used_at'));
     }
 
-    public function test_a_member_can_only_save_their_own_key(): void
+    public function test_the_key_on_screen_is_offered_and_nobody_chosen_saves_nothing(): void
     {
         $song = Song::firstWhere('slug', 'amazing-grace');
-        $leader = User::factory()->role(\App\Enums\Role::Leader)->create();
+        $grace = User::firstWhere('name', 'Grace');
+
+        $lw = Livewire::test(Show::class, ['song' => $song])->assertSet('assignAs', 'G')
+            ->call('keyDown')->call('keyDown')->assertSet('assignAs', 'F');     // follows the key on screen
+        $lw->call('keyDown')->assertSet('key', 'E')->assertSet('assignAs', 'E');
+        $lw->call('assignKey')->assertDispatched('toast', message: 'Choose who leads it first.');
+        $this->assertDatabaseCount('leader_keys', \App\Models\LeaderKey::count());
+
+        $lw->set('assignTo', $grace->id)->call('assignKey');
+        $this->assertSame('E', \App\Models\LeaderKey::where(['song_id' => $song->id, 'user_id' => $grace->id])->value('key'));
+    }
+
+    public function test_a_leader_key_can_be_removed(): void
+    {
+        $song = Song::firstWhere('slug', 'amazing-grace');
+        $grace = User::firstWhere('name', 'Grace');
+        \App\Models\LeaderKey::updateOrCreate(['song_id' => $song->id, 'user_id' => $grace->id], ['key' => 'A']);
+
+        Livewire::test(Show::class, ['song' => $song])->call('useLeader', (string) $grace->id)->assertSet('who', (string) $grace->id)
+            ->call('removeLeaderKey', $grace->id)->assertSet('who', '');
+        $this->assertDatabaseMissing('leader_keys', ['song_id' => $song->id, 'user_id' => $grace->id]);
+    }
+
+    public function test_members_see_leader_keys_but_cannot_set_or_remove_them(): void
+    {
+        $song = Song::firstWhere('slug', 'amazing-grace');
+        $grace = User::firstWhere('name', 'Grace');
+        \App\Models\LeaderKey::updateOrCreate(['song_id' => $song->id, 'user_id' => $grace->id], ['key' => 'A']);
         $me = $this->signIn(\App\Enums\Role::Member);
 
-        Livewire::test(Show::class, ['song' => $song])->call('keyUp')
-            ->set('assignTo', $leader->id)->call('assignKey')->assertForbidden();
-        $this->assertDatabaseMissing('leader_keys', ['user_id' => $leader->id]);
+        Livewire::test(Show::class, ['song' => $song])
+            ->assertSee('Grace')->assertSeeHtml('<span class="kp">A</span>')
+            ->assertDontSee('Set a leader')->assertDontSee('removeLeaderKey')
+            ->call('useLeader', (string) $grace->id)->assertSet('key', 'A');   // and can show the song in that key
 
-        Livewire::test(Show::class, ['song' => $song])->call('saveMyKey');   // the Ab picked above is remembered for me
-        $this->assertDatabaseHas('leader_keys', ['song_id' => $song->id, 'user_id' => $me->id, 'key' => 'Ab']);
+        Livewire::test(Show::class, ['song' => $song])->set('assignTo', $me->id)->call('assignKey')->assertForbidden();
+        Livewire::test(Show::class, ['song' => $song])->call('removeLeaderKey', $grace->id)->assertForbidden();
+        $this->assertDatabaseHas('leader_keys', ['song_id' => $song->id, 'user_id' => $grace->id]);
+        $this->assertDatabaseMissing('leader_keys', ['user_id' => $me->id]);
     }
 }

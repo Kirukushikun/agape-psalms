@@ -5,7 +5,6 @@ namespace App\Livewire\Songs;
 use App\Models\LeaderKey;
 use App\Models\Setlist;
 use App\Enums\RequestStatus;
-use App\Enums\Role;
 use App\Models\Song;
 use App\Models\SongRequest;
 use App\Models\User;
@@ -42,7 +41,6 @@ class Show extends Component
         $mine = $this->mine();
         $this->key = $mine?->key ?: $song->key;
         $this->capo = $mine?->capo ?? 0;
-        $this->assignTo = (int) auth()->id();
     }
 
     public function keyUp(): void
@@ -70,6 +68,7 @@ class Show extends Component
     public function quick(string $key, int $capo): void
     {
         if ($key !== $this->key && in_array($key, Chords::keyChoices($this->song->key), true)) {
+            $this->assignAs = '';
             $this->key = $key;
             $this->who = '';
         }
@@ -99,48 +98,68 @@ class Show extends Component
         }
 
         $leader = $this->song->leaderKeys()->with('user')->where('user_id', (int) $who)->firstOrFail();
+        $this->assignAs = '';
         $this->key = $leader->key;
         $this->who = (string) $leader->user_id;
         $this->remember();
     }
 
-    /** Who the key on screen is given to (a user id); starts as me. */
+    // ---- leader keys: who leads this song in which key. Editors, Leaders and Admins set them for anyone
+    //      on the team ("Ana leads it in E"); everyone sees them and can show the song in that key.
+
+    /** The person a leader key is being set for (a user id), 0 until someone is chosen. */
     public int $assignTo = 0;
 
-    /** Keep the key I am showing as my own key for this song, and list it among the leader keys. */
-    public function saveMyKey(): void
-    {
-        $this->assignTo = (int) auth()->id();
-        $this->assignKey();
-    }
+    /** The key being set for them; '' means the key on screen. */
+    public string $assignAs = '';
 
-    /** People the key can be given to: the leaders (and admins) on the team, and always me. Anyone but an editor or above can only give it to themselves. */
+    /** Everyone on the team can be given a key (the one who leads may be any role); only editors and up set them. */
     private function assignable(): \Illuminate\Support\Collection
     {
-        $me = auth()->user();
         if (! Gate::allows('edit-songs')) {
-            return collect([$me]);
+            return collect();
         }
 
-        return User::where('active', true)->whereIn('role', [Role::Leader, Role::Admin])->orWhere('id', $me->id)
-            ->orderBy('name')->get()->unique('id')->sortBy(fn ($u) => $u->id === $me->id ? 0 : 1)->values();   // me first
+        return User::where('active', true)->orderBy('name')->get();
     }
 
-    /** Give the key on screen to the chosen person as their key for this song. */
+    /** $key spelled the way the key list spells it (Gb -> F#), or null when it is not a key. */
+    private function choice(string $key): ?string
+    {
+        $i = Chords::index($key);
+
+        return $i === null ? null : collect(Chords::keyChoices($this->song->key))->first(fn ($k) => Chords::index($k) === $i);
+    }
+
+    /** Set the chosen person's key for this song. */
     public function assignKey(): void
     {
-        $target = $this->assignable()->firstWhere('id', $this->assignTo ?: auth()->id());
-        abort_unless($target, 403);
+        Gate::authorize('edit-songs');
 
-        $mine = $target->id === auth()->id();
-        LeaderKey::updateOrCreate(
-            ['song_id' => $this->song->id, 'user_id' => $target->id],
-            ['key' => $this->key, 'last_used_at' => $mine ? now() : null],
-        );
-        if ($mine) {
-            $this->who = (string) $target->id;
+        $target = $this->assignable()->firstWhere('id', $this->assignTo);
+        if (! $target) {
+            $this->dispatch('toast', message: 'Choose who leads it first.');
+
+            return;
         }
-        $this->dispatch('toast', message: $mine ? "Saved {$this->key} as your key for this song" : "{$this->key} is now {$target->name}'s key for this song");
+        $key = $this->choice($this->assignAs !== '' ? $this->assignAs : $this->key);
+        abort_unless($key, 422);
+
+        LeaderKey::updateOrCreate(['song_id' => $this->song->id, 'user_id' => $target->id], ['key' => $key]);
+        $this->assignTo = 0;
+        $this->assignAs = '';
+        $this->dispatch('toast', message: "{$target->name} leads {$this->song->title} in {$key}");
+    }
+
+    /** Take a person's key for this song off the list. */
+    public function removeLeaderKey(int $userId): void
+    {
+        Gate::authorize('edit-songs');
+
+        $this->song->leaderKeys()->where('user_id', $userId)->delete();
+        if ($this->who === (string) $userId) {
+            $this->who = '';
+        }
     }
 
     // ---- the order the song is sung in (live mode's section buttons) --------------------------
@@ -220,6 +239,7 @@ class Show extends Component
 
     private function setKey(string $key): void
     {
+        $this->assignAs = '';
         $this->key = $key;
         $this->who = '';
         $this->remember();
@@ -253,6 +273,10 @@ class Show extends Component
 
     public function render()
     {
+        // the leader-key form offers the key on screen until another is picked
+        if ($this->assignAs === '' || ! in_array($this->assignAs, Chords::keyChoices($this->song->key), true)) {
+            $this->assignAs = $this->choice($this->key) ?? '';
+        }
         $leaders = $this->song->leaderKeys()->with('user')->get()->sortBy(fn ($l) => $l->user->name)->map(fn ($l) => [
             'id' => (string) $l->user_id,
             'name' => $l->user->name,
@@ -275,6 +299,7 @@ class Show extends Component
             'sections' => $this->sections($chart),
             'leaders' => $leaders,
             'assignable' => $this->assignable(),
+            'keyChoices' => Chords::keyChoices($this->song->key),
             'slug' => $this->song->slug,
             'chart' => $chart,
             'codes' => collect($chart)->map(fn ($c) => app(Live::class)->code($c['type'], $c['label']))->all(),

@@ -86,25 +86,31 @@ document.addEventListener('alpine:init', () => {
             this.choose({ capo: Math.max(0, Math.min(7, this.want.capo + n)) });
         },
 
+        // taps not yet saved: until the server has them, its redraws are older than what the phone shows
+        dirty: false,
+
         choose(change) {
             this.want = { ...this.want, ...change };
+            this.dirty = true;
             this.paint(this.shown, this.want);
             clearTimeout(this.timer);
             this.timer = setTimeout(() => this.save(), 350);
         },
 
         save() {
-            const w = this.want;
-            if (w.item !== '') this.$wire.quick(+w.item, w.key, w.capo);
-            else this.$wire.quick(w.key, w.capo);
+            const w = { ...this.want };
+            const sent = w.item !== '' ? this.$wire.quick(+w.item, w.key, w.capo) : this.$wire.quick(w.key, w.capo);
+            const same = () => this.want.key === w.key && this.want.capo === w.capo;
+            Promise.resolve(sent).finally(() => { if (same()) this.dirty = false; });
         },
 
         morphed() {
             if (!document.contains(this.$root)) return;
             const r = this.read();
             this.shown = r;                                     // the server has just drawn the page in r
-            if (r.item !== this.want.item) { this.want = { ...r }; clearTimeout(this.timer); return; }   // another song now
-            if (r.key !== this.want.key || r.capo !== this.want.capo) this.paint(r, this.want);
+            // another song now, or the key was changed some other way (a leader's key, the live band): take the server's
+            if (r.item !== this.want.item || !this.dirty) { this.want = { ...r }; this.dirty = false; clearTimeout(this.timer); return; }
+            if (r.key !== this.want.key || r.capo !== this.want.capo) this.paint(r, this.want);   // taps still on their way: keep them
         },
 
         paint(from, to) {

@@ -56,6 +56,12 @@
 .lead .kp{min-width:44px;height:34px;padding:0 10px;border-radius:11px;background:var(--s2);display:grid;place-items:center;font-weight:800;font-size:15px}
 .lead button.on{background:rgba(201,243,106,.06)}
 .lead button.on .kp{background:var(--acc);color:var(--accInk)}
+/* a leader row with its remove button beside it */
+.lead .lrow{display:flex;border-bottom:1px solid var(--line)}
+.lead .lrow:last-child{border-bottom:0}
+.lead .lrow button{border-bottom:0}
+.lead .lrow .rm{width:46px;flex:none;justify-content:center;padding:0;color:var(--t3)}
+.lead .lrow .rm svg{width:16px;height:16px}
 .golive{height:36px;padding:0 12px;border-radius:999px;display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700;background:rgba(255,92,92,.14);color:#FF7A7A}
 .chart{--cfs:var(--chart-fs,19px);padding-bottom:120px;touch-action:pan-x pan-y}
 .chart .ln{font-size:var(--cfs)}
