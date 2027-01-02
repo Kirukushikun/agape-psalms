@@ -244,7 +244,14 @@ export function initPractice(cfg) {
   }
 
   // ---- practice lyrics: the timeline; the current line follows playback ---------------------------------------
-  const sgs = (l) => parse(l).map(([c, t]) => `<span class="sg"><span class="ch">${c ? shiftChord(c, semis) : '&nbsp;'}</span><span>${t || '&nbsp;'}</span></span>`).join('');
+  // pieces are grouped into words (as App\Services\Chords::words), so a line never wraps inside a word
+  const words = (segs) => {
+    const out = []; let w = [];
+    segs.forEach(([c, t]) => t.split(/(?<= )(?=[^ ])/).forEach((p, k) => { w.push([k === 0 ? c : '', p]); if (p.endsWith(' ')) { out.push(w); w = []; } }));
+    if (w.length) out.push(w);
+    return out;
+  };
+  const sgs = (l) => words(parse(l)).map((w) => `<span class="wd">${w.map(([c, t]) => `<span class="sg"><span class="ch">${c ? shiftChord(c, semis) : '&nbsp;'}</span><span>${t || '&nbsp;'}</span></span>`).join('')}</span>`).join('');
   let LYR = [], lyrCur = -1;
   // a line with no time (just added or copied) is left out until it is timed; a section with no timed line has no length
   const firstTimed = (k) => { const end = k < PMK.length - 1 ? PMK[k + 1].at : PLINE.length; for (let n = PMK[k].at; n < end; n++) if (PLINE[n].t != null) return n; return -1; };

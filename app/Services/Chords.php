@@ -82,6 +82,34 @@ class Chords
     }
 
     /**
+     * Group a line's segments into words, so a line only wraps between words and never inside one
+     * ("grace ap|pear" when a chord sits on "pear"). Each word is a list of [chord, text] pieces;
+     * spaces stay at the end of the piece before them.
+     *
+     * @param  list<array{0:string,1:string}>  $segments  from parse()
+     * @return list<list<array{0:string,1:string}>>
+     */
+    public static function words(array $segments): array
+    {
+        $words = [];
+        $word = [];
+        foreach ($segments as [$chord, $text]) {
+            foreach (preg_split('/(?<= )(?=[^ ])/', $text) as $k => $part) {
+                $word[] = [$k === 0 ? $chord : '', $part];
+                if (str_ends_with($part, ' ')) {
+                    $words[] = $word;
+                    $word = [];
+                }
+            }
+        }
+        if ($word) {
+            $words[] = $word;
+        }
+
+        return $words;
+    }
+
+    /**
      * Split a ChordPro line into [chord, text] segments; the chord is shown above its text.
      *
      * @return list<array{0:string,1:string}>
