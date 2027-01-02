@@ -22,7 +22,9 @@
             <a href="{{ route('library') }}" wire:navigate class="ib sm" aria-label="Back"><x-ui.icon name="chl" /></a>
             <div class="tt"></div>
             @can('lead-live')
-                <form method="post" action="{{ route('live.start') }}" style="display:contents">@csrf<input type="hidden" name="song" value="{{ $slug }}"><button type="submit" class="golive"><span class="dot"></span>Go live</button></form>
+                <form method="post" action="{{ route('live.start') }}" style="display:contents">@csrf<input type="hidden" name="song" value="{{ $slug }}"><button type="submit" class="golive"><span class="dot"></span><span class="gl-go">Go live</span><span class="gl-join">Join live</span></button></form>
+            @else
+                <a href="{{ route('live') }}" class="golive joinonly"><span class="dot"></span>Join live</a>
             @endcan
             <button type="button" class="ib sm" :class="{ on: scrolling }" aria-label="Auto-scroll" x-on:click="toggleScroll()"><x-ui.icon name="scroll" /></button>
             @can('edit-songs')
@@ -42,7 +44,7 @@
 
     {{-- Key, capo and practice: a small stack on the right; tap Key or Capo to open the full controls.
          Open, tapping the key itself shows every key to jump to. --}}
-    <div class="dock glass" :class="{ open: dock }" x-data="quickKey" x-on:click.outside="dock = false" x-on:keydown.escape.window="dock = false"
+    <div class="dock kdock glass" :class="{ open: dock }" x-data="quickKey" x-on:click.outside="dock = false" x-on:keydown.escape.window="dock = false"
          data-key="{{ $key }}" data-capo="{{ $capo }}" data-original="{{ $song->key }}">
         <div class="stp">
             <button type="button" class="pm" x-on:click="keyBy(-1)" aria-label="Key down"><x-ui.icon name="minus" /></button>

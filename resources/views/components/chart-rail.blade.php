@@ -14,7 +14,7 @@
     @endphp
     <nav class="srail" aria-label="Jump to a section" x-data="{
             at: 0, hold: 0,
-            fit() { const d = document.querySelector('.dock:not(.open)'); if (!d) return; const t = d.getBoundingClientRect().top; $el.style.bottom = (innerHeight - t + 8) + 'px'; $el.style.maxHeight = Math.max(100, t - 8 - 72) + 'px' },
+            fit() { const d = document.querySelector('.kdock:not(.open)'); if (!d) return; const t = d.getBoundingClientRect().top; $el.style.bottom = (innerHeight - t + 8) + 'px'; $el.style.maxHeight = Math.max(100, t - 8 - 72) + 'px' },
             track() {
                 if (!document.contains($el) || Date.now() < this.hold) return;
                 const secs = document.querySelectorAll('.chart .sec:not(.slghost *)'), end = innerHeight + scrollY >= document.documentElement.scrollHeight - 8;

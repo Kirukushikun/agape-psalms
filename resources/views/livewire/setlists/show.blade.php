@@ -8,7 +8,9 @@
             <a href="{{ route('setlists', ['s' => $setlist->id]) }}" wire:navigate class="ib sm" aria-label="Back to setlist"><x-ui.icon name="chl" /></a>
             <div class="tt"></div>
             @can('lead-live')
-                <form method="post" action="{{ route('live.start') }}" style="display:contents">@csrf<input type="hidden" name="song" value="{{ $song['slug'] }}"><input type="hidden" name="setlist" value="{{ $setlist->id }}"><button type="submit" class="golive"><span class="dot"></span>Go live</button></form>
+                <form method="post" action="{{ route('live.start') }}" style="display:contents">@csrf<input type="hidden" name="song" value="{{ $song['slug'] }}"><input type="hidden" name="setlist" value="{{ $setlist->id }}"><button type="submit" class="golive"><span class="dot"></span><span class="gl-go">Go live</span><span class="gl-join">Join live</span></button></form>
+            @else
+                <a href="{{ route('live') }}" class="golive joinonly"><span class="dot"></span>Join live</a>
             @endcan
             <button type="button" class="ib sm" aria-label="Auto-scroll" :class="{ on: scrolling }" x-data="{
                     scrolling: false, raf: null,
@@ -68,7 +70,7 @@
 
     {{-- Key, capo and practice: a small stack on the right; tap Key or Capo to open the full controls.
          Open, tapping the key itself shows every key to jump to. --}}
-    <div class="dock glass" :class="{ open: dock }" x-data="quickKey" x-on:click.outside="dock = false" x-on:keydown.escape.window="dock = false"
+    <div class="dock kdock glass" :class="{ open: dock }" x-data="quickKey" x-on:click.outside="dock = false" x-on:keydown.escape.window="dock = false"
          data-item="{{ $song['id'] }}" data-key="{{ $song['key'] }}" data-capo="{{ $capo }}" data-original="{{ $song['original'] }}" @cannot('edit-setlists') data-key-locked @endcannot>
         <div class="stp">
             <button type="button" class="pm" aria-label="Key down" x-on:click="keyBy(-1)"><x-ui.icon name="minus" /></button>

@@ -52,3 +52,13 @@
 .sdock{justify-content:safe center;overflow-x:auto;scrollbar-width:none}.sdock::-webkit-scrollbar{display:none}
 .sc{flex:0 1 52px;width:52px;min-width:40px}   /* width, not just flex-basis: the dock sizes itself from it */
 .live-nav .tt > span span{display:inline}
+
+/* Someone is live. On a chart page the header's Go live button becomes Join live (starting while live joins),
+   so the floating pill would only cover the header's buttons: it steps aside there. On the tabbed pages it
+   sits above the tab bar, clear of each page's own header. */
+body:has(.golive) .livepill{display:none}
+.golive .gl-join,.golive.joinonly{display:none}
+body:has(#livePill:not([hidden])) .golive .gl-go{display:none}
+body:has(#livePill:not([hidden])) .golive .gl-join{display:inline}
+body:has(#livePill:not([hidden])) .golive.joinonly{display:inline-flex;text-decoration:none}
+body:has(.tabbar) .livepill{top:auto;bottom:calc(74px + env(safe-area-inset-bottom))}

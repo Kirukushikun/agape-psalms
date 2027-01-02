@@ -68,27 +68,27 @@
 .note{margin:10px 0 0;text-align:center;font-size:12.5px;color:var(--t3)}
 
 /* Key / capo / practice: folded, a narrow stack on the right; open, the full row with - and + */
-.dock:not(.open){left:auto;right:12px;transform:none;flex-direction:column;width:58px;height:auto;padding:5px;gap:5px;border-radius:20px}
-.dock:not(.open) .stp{flex-direction:column;height:auto;width:100%;border-radius:16px}
-.dock:not(.open) .stp .pm{display:none}
-.dock:not(.open) .stp .v{width:100%;padding:8px 0;min-width:0}
-.dock:not(.open) .pp{width:100%;height:42px;padding:0;justify-content:center;border-radius:16px}
-.dock:not(.open) .pp span{display:none}
-.dock .v{display:block;color:inherit;background:none;border:0;font:inherit;cursor:pointer;padding:0}
-.dock.open .stp .v .kdd{display:block;width:0;height:0;margin:3px auto 0;border-left:4px solid transparent;border-right:4px solid transparent;border-top:4px solid var(--t3)}
-.dock .kdd{display:none}
+.kdock:not(.open){left:auto;right:12px;transform:none;flex-direction:column;width:58px;height:auto;padding:5px;gap:5px;border-radius:20px}
+.kdock:not(.open) .stp{flex-direction:column;height:auto;width:100%;border-radius:16px}
+.kdock:not(.open) .stp .pm{display:none}
+.kdock:not(.open) .stp .v{width:100%;padding:8px 0;min-width:0}
+.kdock:not(.open) .pp{width:100%;height:42px;padding:0;justify-content:center;border-radius:16px}
+.kdock:not(.open) .pp span{display:none}
+.kdock .v{display:block;color:inherit;background:none;border:0;font:inherit;cursor:pointer;padding:0}
+.kdock.open .stp .v .kdd{display:block;width:0;height:0;margin:3px auto 0;border-left:4px solid transparent;border-right:4px solid transparent;border-top:4px solid var(--t3)}
+.kdock .kdd{display:none}
 .kgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:14px}
 .kgrid button{height:56px;border-radius:14px;background:var(--s2);font-size:18px;font-weight:700;color:var(--t1);display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1}
 .kgrid button small{font-size:10px;font-weight:700;color:var(--t3);letter-spacing:.04em;text-transform:uppercase;margin-top:2px}
 .kgrid button.on{background:var(--acc);color:var(--accInk)}
 .kgrid button.on small{color:rgba(18,24,5,.6)}
-.dock .stp button.v{width:auto;height:auto;min-width:40px}
-.dock:not(.open) .stp button.v{width:100%}
+.kdock .stp button.v{width:auto;height:auto;min-width:40px}
+.kdock:not(.open) .stp button.v{width:100%}
 /* open: it stays on the right and grows to the left - each control becomes a row with its - and + */
-.dock.open{left:auto;right:12px;transform:none;flex-direction:column;align-items:stretch;width:176px;max-width:calc(100% - 24px);height:auto;padding:6px;gap:6px;border-radius:22px}
-.dock.open .stp{width:100%;justify-content:space-between;border-radius:16px}
-.dock.open .stp .pm{width:44px}
-.dock.open .pp{width:100%;height:46px;justify-content:center;border-radius:16px;padding:0 12px}
+.kdock.open{left:auto;right:12px;transform:none;flex-direction:column;align-items:stretch;width:176px;max-width:calc(100% - 24px);height:auto;padding:6px;gap:6px;border-radius:22px}
+.kdock.open .stp{width:100%;justify-content:space-between;border-radius:16px}
+.kdock.open .stp .pm{width:44px}
+.kdock.open .pp{width:100%;height:46px;justify-content:center;border-radius:16px;padding:0 12px}
 
 /* the section rail: one panel on the key stack's own column (same edge, width and look), sitting just above it */
 .chart.has-rail .sec{padding-right:78px}
@@ -96,4 +96,4 @@
 .srail::-webkit-scrollbar{display:none}
 .srail button{flex:none;width:100%;height:38px;border-radius:15px;font-size:13px;font-weight:800;letter-spacing:.02em;color:var(--c);background:rgba(255,255,255,.07);border:0;transition:background .2s,color .2s}
 .srail button.on{background:var(--c);color:#111}
-body:has(.dock.open) .srail{opacity:0;pointer-events:none}
+body:has(.kdock.open) .srail{opacity:0;pointer-events:none}
