@@ -42,6 +42,8 @@ class Live
      */
     public function start(User $by, Song $song, ?Setlist $setlist = null): array
     {
+        LiveSession::endForgotten();
+
         return DB::transaction(function () use ($by, $song, $setlist) {
             $live = LiveSession::live()->lockForUpdate()->latest('id')->first();
 

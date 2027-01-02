@@ -124,6 +124,46 @@ class LiveModeTest extends TestCase
         $this->assertTrue($this->live->start($this->ben->fresh(), $this->grace)[1]);
     }
 
+    public function test_an_admin_can_end_someone_elses_live_from_the_follower_screen(): void
+    {
+        Event::fake([LiveEnded::class]);
+        $s = $this->start($this->ana);
+
+        $this->actingAs($this->mark);
+        $this->get('/live/follower')->assertOk()->assertSee('wire:click="endForEveryone"', false)->assertSee('Ana started it');
+        Livewire::test(Follower::class, ['session' => $s->id])->call('endForEveryone')->assertRedirect(route('library'));
+
+        $this->assertFalse($s->fresh()->isLive());
+        Event::assertDispatched(LiveEnded::class);
+    }
+
+    public function test_only_an_admin_sees_or_can_use_end_on_the_follower_screen(): void
+    {
+        $s = $this->start($this->mark);
+
+        foreach ([$this->ana, $this->ben] as $who) {
+            $this->actingAs($who);
+            $this->get('/live/follower')->assertOk()->assertDontSee('endForEveryone');
+            try {
+                Livewire::test(Follower::class, ['session' => $s->id])->call('endForEveryone');
+            } catch (AuthorizationException) {
+            }
+            $this->assertTrue($s->fresh()->isLive());
+        }
+    }
+
+    public function test_a_session_forgotten_for_12_hours_ends_by_itself(): void
+    {
+        $s = $this->start($this->ana);
+        $this->travel(11)->hours();
+        $this->assertNotNull($this->live->active());
+
+        $this->travel(2)->hours();
+        $this->assertNull($this->live->active());
+        $this->assertFalse($s->fresh()->isLive());
+        $this->assertTrue($this->live->start($this->ben->fresh(), $this->grace)[1]);   // anyone may start again
+    }
+
     public function test_nothing_can_be_done_to_an_ended_session(): void
     {
         $s = $this->start();

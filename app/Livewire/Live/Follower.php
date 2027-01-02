@@ -29,6 +29,15 @@ class Follower extends Component
         return LiveSession::findOrFail($this->sessionId)->load('song', 'setlist');
     }
 
+    /** An Admin ends live mode for everyone, for when whoever started it has gone (Live::end checks the role). */
+    public function endForEveryone(Live $live)
+    {
+        $live->end($this->session(), auth()->user());
+        session()->flash('toast', 'Live mode ended for everyone.');
+
+        return $this->redirectRoute('library');
+    }
+
     public function leave(): void
     {
         $this->following = false;

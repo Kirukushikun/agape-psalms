@@ -20,7 +20,17 @@ class LiveSession extends Model
     /** The one session that is live right now, if any. */
     public static function active(): ?self
     {
+        static::endForgotten();
+
         return static::whereNull('ended_at')->latest('id')->first();
+    }
+
+    /** No service runs this long: a session still open 12 hours after it started was forgotten, so it is ended. */
+    public const FORGOTTEN_AFTER_HOURS = 12;
+
+    public static function endForgotten(): void
+    {
+        static::whereNull('ended_at')->where('started_at', '<', now()->subHours(self::FORGOTTEN_AFTER_HOURS))->update(['ended_at' => now()]);
     }
 
     public function scopeLive(Builder $q): Builder

@@ -9,6 +9,10 @@
             <a href="{{ route('songs.show', $v['slug']) }}" class="ib sm" aria-label="Back to the chart"><x-ui.icon name="chl" /></a>
             <div class="tt"><b>{{ $v['title'] }}</b><span>{{ $v['setlist'] ?? 'One song' }}@if ($v['total']) · song {{ $v['position'] + 1 }} of {{ $v['total'] }}@endif</span></div>
             <span @class(['live', 'idle' => ! $following])><span class="dot"></span>LIVE</span>
+            @can('manage-people')
+                <button type="button" class="txtbtn" style="color:var(--red);font-size:15px;font-weight:600;margin-left:4px"
+                        wire:click="endForEveryone" data-confirm="End live mode for everyone? {{ $operator->name }} started it." data-confirm-ok="End live">End</button>
+            @endcan
         </div>
     </div>
 
