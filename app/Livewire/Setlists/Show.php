@@ -82,7 +82,22 @@ class Show extends Component
         $this->shift(-1);
     }
 
+    /** Jump straight to a key from the key list. */
+    public function jumpKey(string $key): void
+    {
+        $item = $this->item($this->i);
+        if (! in_array($key, Chords::keyChoices($item->song->key), true)) {
+            return;
+        }
+        $this->applyKey($key);
+    }
+
     private function shift(int $by): void
+    {
+        $this->applyKey(Chords::shiftKey($this->item($this->i)->key(), $by));
+    }
+
+    private function applyKey(string $key): void
     {
         if (! Gate::allows('edit-setlists')) {
             $this->dispatch('toast', message: 'Only an editor can change the key for the whole setlist.');
@@ -90,7 +105,7 @@ class Show extends Component
             return;
         }
         $item = $this->item($this->i);
-        app(Setlists::class)->setKey($item, Chords::shiftKey($item->key(), $by));
+        app(Setlists::class)->setKey($item, $key);
         $item->update(['leader_user_id' => null]);   // a hand-picked key is no longer a leader's key
         Revisions::bump('setlist', $this->setlist->id, $this->setlist->name);   // after both writes, so a phone that refreshes at once sees both
     }
@@ -251,6 +266,7 @@ class Show extends Component
             'last' => Resolver::lastChord($song),
             'leaders' => LeaderKey::with('user')->where('song_id', $song['song_id'])->get()->sortBy(fn ($l) => $l->user->name)->values(),
             'leaderId' => $item?->leader_user_id,
+            'versions' => \App\Models\Song::find($song['song_id'])?->references()->where('song_requests.status', \App\Enums\RequestStatus::Ready)->orderBy('title')->get() ?? collect(),
             'watch' => array_merge(['setlist:'.$this->setlist->id], array_map(fn ($s) => 'song:'.$s['song_id'], $songs)),
         ]);
     }

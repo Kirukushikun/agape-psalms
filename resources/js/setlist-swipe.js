@@ -13,7 +13,11 @@ document.addEventListener('alpine:init', () => {
             this.$refs.peekL.style.opacity = dx > 0 && i > 0 ? Math.min(1, dx / 90) : 0;
         },
 
+        pts: 0,
+
         down(e) {
+            this.pts++;
+            if (this.pts > 1) { this.cancel(); return; }   // a second finger: it is a pinch, not a swipe
             if (e.target.closest('input, button, a, [data-tropen]')) return;
             this.g = { x: e.clientX, y: e.clientY, h: false, dx: 0 };
         },
@@ -36,7 +40,14 @@ document.addEventListener('alpine:init', () => {
             this.peeks(dx);
         },
 
+        cancel() {
+            if (this.g?.h) { this.track.style.transition = 'transform .2s ease-out'; this.track.style.transform = ''; }
+            this.g = null;
+            this.peeks(0);
+        },
+
         up() {
+            this.pts = Math.max(0, this.pts - 1);
             const g = this.g;
             if (!g) return;
             this.g = null;

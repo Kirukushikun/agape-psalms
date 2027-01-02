@@ -10,7 +10,18 @@
             @can('lead-live')
                 <form method="post" action="{{ route('live.start') }}" style="display:contents">@csrf<input type="hidden" name="song" value="{{ $song['slug'] }}"><input type="hidden" name="setlist" value="{{ $setlist->id }}"><button type="submit" class="golive"><span class="dot"></span>Go live</button></form>
             @endcan
-            <button type="button" class="ib sm" aria-label="Auto-scroll" data-toast="Auto-scroll is on the song chart (scaffold)"><x-ui.icon name="scroll" /></button>
+            <button type="button" class="ib sm" aria-label="Auto-scroll" :class="{ on: scrolling }" x-data="{
+                    scrolling: false, raf: null,
+                    destroy() { this.stop() },
+                    stop() { this.scrolling = false; cancelAnimationFrame(this.raf); document.querySelectorAll('.ln.now').forEach((l) => l.classList.remove('now')) },
+                    toggle() {
+                        if (this.scrolling) return this.stop();
+                        this.scrolling = true;
+                        const mark = () => { const y = innerHeight / 3; const lines = [...document.querySelectorAll('.ln')]; const now = lines.find((l) => { const r = l.getBoundingClientRect(); return r.top <= y && r.bottom >= y }); lines.forEach((l) => l.classList.toggle('now', l === now)) };
+                        const step = () => { if (!this.scrolling) return; window.scrollBy(0, 0.6); mark(); this.raf = requestAnimationFrame(step) };
+                        this.raf = requestAnimationFrame(step);
+                    } }"
+                x-on:click="toggle()" x-on:wheel.window="scrolling && stop()" x-on:touchstart.window.passive="scrolling && !$el.contains($event.target) && stop()"><x-ui.icon name="scroll" /></button>
             @can('edit-songs')
                 <a href="{{ route('songs.edit', $song['slug']) }}" class="ib sm" aria-label="Edit"><x-ui.icon name="edit" /></a>
             @endcan
@@ -22,7 +33,7 @@
     <div class="sltrack" x-ref="track" style="padding-bottom:170px">
         <div class="ctitle"><h1>{{ $song['title'] }}</h1><p>{{ $song['artist'] }}@if ($song['leader'])<span class="lk"> · {{ $song['leader'] }}'s key</span>@endif</p></div>
 
-        <x-chart :sections="$sections" />
+        <div @class(['chart', 'has-rail' => count($sections) > 1])><x-chart :sections="$sections" /></div>
 
         @if ($next)
             @if ($transition)
@@ -41,6 +52,8 @@
         @endif
     </div>
 
+    <x-chart-rail :sections="$sections" />
+
     <div class="peek l" x-ref="peekL"><x-ui.icon name="chl" /><span>{{ $prev['title'] ?? '' }}</span></div>
     <div class="peek r" x-ref="peekR"><x-ui.icon name="chr" /><span>{{ $next['title'] ?? '' }}</span></div>
 
@@ -50,19 +63,51 @@
         <button type="button" class="upnext glass">Last song in the setlist</button>
     @endif
 
-    <div class="dock glass">
+    {{-- Key, capo and practice: a small stack on the right; tap Key or Capo to open the full controls.
+         Open, tapping the key itself shows every key to jump to. --}}
+    <div class="dock glass" :class="{ open: dock }" x-data="{ dock: false }" x-on:click.outside="dock = false" x-on:keydown.escape.window="dock = false">
         <div class="stp">
-            <button type="button" aria-label="Key down" wire:click="keyDown"><x-ui.icon name="minus" /></button>
-            <div class="v"><small>Key</small><b id="slKey">{{ $song['key'] }}</b></div>
-            <button type="button" aria-label="Key up" wire:click="keyUp"><x-ui.icon name="plus" /></button>
+            <button type="button" class="pm" aria-label="Key down" wire:click="keyDown"><x-ui.icon name="minus" /></button>
+            <button type="button" class="v" x-on:click="dock ? $dispatch('open-sheet', { name: 'slkeyjump' }) : dock = true" :aria-label="dock ? 'Choose a key' : 'Key {{ $song['key'] }}. Tap for key and capo'"><small>Key</small><b id="slKey" class="kv">{{ $song['key'] }}</b><i class="kdd" aria-hidden="true"></i></button>
+            <button type="button" class="pm" aria-label="Key up" wire:click="keyUp"><x-ui.icon name="plus" /></button>
         </div>
         <div class="stp">
-            <button type="button" aria-label="Capo down" wire:click="capoDown"><x-ui.icon name="minus" /></button>
-            <div class="v"><small>Capo</small><b>{{ $capo }}</b></div>
-            <button type="button" aria-label="Capo up" wire:click="capoUp"><x-ui.icon name="plus" /></button>
+            <button type="button" class="pm" aria-label="Capo down" wire:click="capoDown"><x-ui.icon name="minus" /></button>
+            <button type="button" class="v" x-on:click="dock = true" aria-label="Capo {{ $capo }}. Tap for key and capo"><small>Capo</small><b>{{ $capo }}</b></button>
+            <button type="button" class="pm" aria-label="Capo up" wire:click="capoUp"><x-ui.icon name="plus" /></button>
         </div>
-        <a href="{{ route('practice', $song['slug']) }}" class="pp"><x-ui.icon name="wave" />Practice</a>
+        @if ($versions->count() === 1)
+            <a href="{{ route('practice', $versions->first()) }}" class="pp" aria-label="Practice"><x-ui.icon name="wave" /><span>Practice</span></a>
+        @elseif ($versions->count() > 1)
+            <button type="button" class="pp" data-sheet="slversions" aria-label="Practice"><x-ui.icon name="wave" /><span>Practice</span></button>
+        @else
+            <button type="button" class="pp" aria-disabled="true" aria-label="Practice" style="opacity:.4" x-on:click="window.toast('No practice tracks for this song yet.')"><x-ui.icon name="wave" /><span>Practice</span></button>
+        @endif
     </div>
+
+    <x-ui.sheet name="slkeyjump" title="Key" sub="Written in {{ $song['original'] }}">
+        <div class="kgrid">
+            @foreach (\App\Services\Chords::keyChoices($song['original']) as $k)
+                <button type="button" wire:key="slkey-{{ $k }}" @class(['on' => $k === $song['key']]) wire:click="jumpKey('{{ $k }}')" x-on:click="setTimeout(() => $dispatch('close-sheet'), 180)">
+                    {{ $k }}@if ($k === $song['original'])<small>Original</small>@endif
+                </button>
+            @endforeach
+        </div>
+    </x-ui.sheet>
+
+    @if ($versions->count() > 1)
+        <x-ui.sheet name="slversions" title="Practice" sub="Pick the version to practise with">
+            <div class="lead">
+                @foreach ($versions as $v)
+                    <a href="{{ route('practice', $v) }}" wire:key="slver-{{ $v->id }}" style="display:flex;align-items:center;gap:14px;padding:12px 14px;border-bottom:1px solid var(--line);color:inherit;text-decoration:none">
+                        <span class="av" style="background:#33333B"><x-ui.icon name="wave" :size="18" /></span>
+                        <span class="tx"><b>{{ $v->title }}</b><span>{{ $v->artist ?: 'Practice track' }}</span></span>
+                        <x-ui.icon name="chr" class="ch" />
+                    </a>
+                @endforeach
+            </div>
+        </x-ui.sheet>
+    @endif
 
     {{-- the transition sheet --}}
     <x-ui.sheet name="trn">

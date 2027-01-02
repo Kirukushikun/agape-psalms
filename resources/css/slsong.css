@@ -73,3 +73,8 @@
 .sltrack{overflow-x:clip}
 .trsec .sec-h{align-items:center}
 .row .btn.acc{flex:1}
+
+/* the key stack now sits on the right, so "Next" moves down to the bottom left */
+.upnext{left:12px;right:auto;transform:none;bottom:calc(16px + env(safe-area-inset-bottom));max-width:calc(100% - 104px)}
+.upnext b{overflow:hidden;text-overflow:ellipsis}
+.sltrack .chart{padding-bottom:0}
